@@ -107,14 +107,21 @@ export async function startBossQrLogin(userId) {
       const el = [...document.querySelectorAll("*")].find((e) => (e.innerText || "").trim() === "APP扫码登录" && e.children.length === 0);
       if (el) el.click();
     });
-    await sleep(2500);
-    const box = await page.evaluate(() => {
-      const img = [...document.querySelectorAll("img")].find((i) => String(i.src || "").startsWith("blob:") && i.width >= 120);
-      if (!img) return null;
-      const r = img.getBoundingClientRect();
-      return { x: Math.max(0, r.x - 20), y: Math.max(0, r.y - 20), width: r.width + 40, height: r.height + 40 };
-    });
-    const buf = await page.screenshot(box ? { clip: box } : {});
+    await sleep(1500);
+    // 等二维码图片加载完成（blob img，宽 ≥ 150）
+    let qrEl = null;
+    for (let i = 0; i < 40; i++) {
+      const h = await page.evaluateHandle(() => {
+        const list = [...document.querySelectorAll("img")].filter(
+          (x) => String(x.src || "").startsWith("blob:") && x.width >= 150 && x.complete && x.naturalWidth > 0
+        );
+        return list[0] || null;
+      });
+      qrEl = h.asElement();
+      if (qrEl) break;
+      await sleep(250);
+    }
+    const buf = qrEl ? await qrEl.screenshot({ type: "png" }) : await page.screenshot({ type: "png" });
     sessions.set(userId, { browser, page, cdp, at: Date.now() });
     return { qr: `data:image/png;base64,${Buffer.from(buf).toString("base64")}` };
   } catch (e) {

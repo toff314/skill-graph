@@ -40,6 +40,52 @@ async function onFile(e) {
   }
 }
 
+// BOSS 直聘扫码登录（COE / 管理员：全局一份登录态，用于 JD 采集）
+const showBossQr = ref(false);
+const bossQr = ref("");
+const bossQrMsg = ref("");
+let bossQrTimer = null;
+
+async function openBossQr() {
+  showBossQr.value = true;
+  bossQr.value = "";
+  bossQrMsg.value = "正在生成二维码…";
+  clearInterval(bossQrTimer);
+  try {
+    const out = await api.bossQrStart();
+    bossQr.value = out.qr;
+    bossQrMsg.value = "请用 BOSS 直聘 App 扫码登录";
+    bossQrTimer = setInterval(async () => {
+      try {
+        const st = await api.bossQrStatus();
+        if (st.status === "ok") {
+          clearInterval(bossQrTimer);
+          bossQrMsg.value = "登录成功";
+          showBossQr.value = false;
+          store.toast("BOSS 直聘登录成功", "ok");
+          await store.load();
+        } else if (st.status === "expired") {
+          clearInterval(bossQrTimer);
+          bossQrMsg.value = "二维码已过期，请关闭后重新打开";
+        } else if (st.status === "error") {
+          clearInterval(bossQrTimer);
+          bossQrMsg.value = "登录失败：" + (st.error || "");
+        }
+      } catch {
+        /* keep polling */
+      }
+    }, 2000);
+  } catch (e) {
+    bossQrMsg.value = e.message || "二维码生成失败";
+  }
+}
+function closeBossQr() {
+  clearInterval(bossQrTimer);
+  bossQrTimer = null;
+  api.bossQrCancel().catch(() => {});
+  showBossQr.value = false;
+}
+
 async function analyze() {
   busy.value = true;
   try {
@@ -75,6 +121,7 @@ async function apply() {
       <div class="inline-actions" v-if="canWrite">
         <button class="btn ghost small" :disabled="busy" @click="fileInput.click()">导入 JD（boss-jobs.json）</button>
         <input ref="fileInput" type="file" accept=".json,application/json" style="display: none" @change="onFile" />
+        <button class="btn ghost small" :disabled="busy" @click="openBossQr">BOSS 扫码登录</button>
         <button v-if="jds.length" class="btn primary small" :disabled="busy" @click="analyze">分析 JD</button>
         <button v-if="analysis" class="btn primary small" :disabled="busy" @click="apply">一键合入词典 / 岗位矩阵</button>
       </div>
@@ -135,5 +182,16 @@ async function apply() {
         </table>
       </div>
     </template>
+
+    <div v-if="showBossQr" class="modal-mask" @click.self="closeBossQr">
+      <div class="modal" style="width: 420px; text-align: center">
+        <h3>BOSS 直聘扫码登录</h3>
+        <img v-if="bossQr" :src="bossQr" alt="qr" style="width: 260px; height: 260px; border: 1px solid #e2e8f0; border-radius: 8px" />
+        <p class="small muted" style="margin: 8px 0">{{ bossQrMsg }}</p>
+        <div class="modal-actions">
+          <button class="btn" @click="closeBossQr">关闭</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

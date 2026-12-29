@@ -264,6 +264,7 @@ export function createApp(store) {
     delete data.sessions; // 不要把会话 token 发给前端
     delete data.users; // 不要暴露账号（含 salt/hash）
     delete data.pluginConfig; // 插件配置值只通过 plugins[].values 给管理员
+    delete data.bossSession; // BOSS 登录态（cookie）只在服务端用
     data.llm = can(req.roleId, "*")
       ? { ...(store.data.llm || {}), configured: llmConfigured(store.data.llm) }
       : { configured: llmConfigured(store.data.llm) };
@@ -844,7 +845,6 @@ export function createApp(store) {
     tengyunMcpUrl: z.string().trim().max(500).optional(),
     wikiMcpUrl: z.string().trim().max(500).optional(),
     jiraMcpUrl: z.string().trim().max(500).optional(),
-    bossPhone: z.string().trim().max(30).optional(),
   });
 
   app.put("/api/me/creds", async (req, res) => {
@@ -889,10 +889,8 @@ export function createApp(store) {
     ok(res, out);
   });
 
-  // BOSS 直聘扫码登录（服务端 Xvfb + Chrome：打开登录页 → 二维码 → 轮询 cookie → 存 creds.bossSession）
-  app.post("/api/me/boss/qr", async (req, res) => {
-    const person = store.data.people.find((p) => p.id === req.account.personId);
-    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+  // BOSS 直聘扫码登录（招聘 JD 数据源，COE / 管理员用；全局一份登录态）
+  app.post("/api/boss/qr", requirePerm("skill:write"), async (req, res) => {
     try {
       const out = await startBossQrLogin(req.account.id);
       ok(res, out);
@@ -901,22 +899,18 @@ export function createApp(store) {
     }
   });
 
-  app.get("/api/me/boss/qr/status", async (req, res) => {
-    const person = store.data.people.find((p) => p.id === req.account.personId);
-    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+  app.get("/api/boss/qr/status", requirePerm("skill:write"), async (req, res) => {
     const out = await pollBossQrLogin(req.account.id);
     if (out.status === "ok") {
-      person.creds = { ...(person.creds || {}) };
-      person.creds.bossSession = out.session;
-      person.creds.bossLoginAt = new Date().toISOString();
-      store.audit(req.actor, "me.boss.login", person.id, `cookies ${out.session.cookies.length}`);
+      store.data.bossSession = { ...out.session, by: req.actor };
+      store.audit(req.actor, "boss.login", "", `cookies ${out.session.cookies.length}`);
       store.save();
       return ok(res, { status: "ok" });
     }
     ok(res, { status: out.status, error: out.error });
   });
 
-  app.post("/api/me/boss/qr/cancel", async (req, res) => {
+  app.post("/api/boss/qr/cancel", requirePerm("skill:write"), async (req, res) => {
     await closeBossLogin(req.account.id);
     ok(res, { ok: true });
   });

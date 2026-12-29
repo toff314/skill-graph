@@ -76,9 +76,9 @@ export const api = {
   // 我的采集凭据（每人填自己的 token）
   saveCreds: (body) => request("PUT", "/api/me/creds", body),
   // BOSS 扫码登录
-  bossQrStart: () => request("POST", "/api/me/boss/qr"),
-  bossQrStatus: () => request("GET", "/api/me/boss/qr/status"),
-  bossQrCancel: () => request("POST", "/api/me/boss/qr/cancel"),
+  bossQrStart: () => request("POST", "/api/boss/qr"),
+  bossQrStatus: () => request("GET", "/api/boss/qr/status"),
+  bossQrCancel: () => request("POST", "/api/boss/qr/cancel"),
   // personal-data.json（采集 skill 产物）
   collectImport: (body) => request("POST", "/api/me/collect-import", body),
   // settings

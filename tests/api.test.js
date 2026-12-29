@@ -606,11 +606,14 @@ test("采集配置：填 MCP 地址保存后自动采集（工时系统 + wiki�
   }
 });
 
-test("BOSS 扫码登录：没有会话时 status=none；没有档案 400", async () => {
-  const st = await req("GET", "/api/me/boss/qr/status", undefined, "employee");
+test("BOSS 扫码登录（COE/管理员）：无会话时 status=none；普通员工 403", async () => {
+  const denied = await req("GET", "/api/boss/qr/status", undefined, "employee");
+  assert.equal(denied.status, 403);
+
+  const st = await req("GET", "/api/boss/qr/status", undefined, "coe");
   assert.equal(st.status, 200);
   assert.equal(st.json.data.status, "none");
 
-  const noPerson = await req("GET", "/api/me/boss/qr/status", undefined, "admin");
-  assert.equal(noPerson.status, 400);
+  const denied2 = await req("POST", "/api/boss/qr", undefined, "employee");
+  assert.equal(denied2.status, 403);
 });

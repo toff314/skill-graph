@@ -138,9 +138,9 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | PUT | `/api/settings/llm` | `*` | 保存 `{baseUrl, apiKey, model}`（仅 admin；不传 apiKey 保留原值） |
 | PUT | `/api/me/creds` | 登录（本人） | 保存个人采集配置（`tengyunMcpUrl`/`wikiMcpUrl`/`jiraMcpUrl`/`gitToken`/`jixiaoToken`/`bossPhone`）；保存后**自动采集**工时系统 + Wiki |
 | POST | `/api/me/collect` | 登录（本人） | 手动重新采集（按 creds 的 MCP 地址调工时系统 / wiki） |
-| POST | `/api/me/boss/qr` | 登录（本人） | BOSS 扫码登录：服务端 Xvfb+Chrome 打开登录页 → 返回二维码（dataURL） |
-| GET | `/api/me/boss/qr/status` | 登录（本人） | 轮询扫码结果；成功后 cookies+token 存 `creds.bossSession` |
-| POST | `/api/me/boss/qr/cancel` | 登录（本人） | 取消扫码（关掉 Chrome） |
+| POST | `/api/boss/qr` | `skill:write` | BOSS 扫码登录（招聘 JD 数据源，COE / 管理员）：服务端 Xvfb+Chrome 打开登录页 → 返回二维码（dataURL） |
+| GET | `/api/boss/qr/status` | `skill:write` | 轮询扫码结果；成功后 cookies+token 存全局 `store.data.bossSession` |
+| POST | `/api/boss/qr/cancel` | `skill:write` | 取消扫码（关掉 Chrome） |
 | GET | `/api/bootstrap` | — | 数据（含 `rbacRoles`）；`people` 按角色裁剪（见「数据可见性」） |
 | GET | `/api/audits?limit=50` | `audit:read` | 审计日志（admin / COE·HR） |
 | POST | `/api/skills` | `skill:write` | 新增技能 |

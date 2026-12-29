@@ -82,13 +82,19 @@ test("xp: 过程分公式 + 总分开方（过程≤80 + 自评10 + 领导评10�
     },
   };
   const p = processScore(person, "SK01");
-  assert.equal(p, 15 + 10 + 2.5 + 2.5 + 2.5); // 简历 L4 → 15
+  assert.equal(p, 77.8); // 简历 L4 → 70 起分 + 证据增量 7.75（保留 1 位小数）
   const s = skillScore(person, "SK01");
-  assert.equal(s.score, 32.5 + 6 + 8);
-  assert.equal(s.level, 3, "46.5 → L3");
+  assert.equal(s.score, 91.8); // 77.8 + 自评 6 + 领导评 8
+  assert.equal(s.level, 5, "91.8 → L5");
   recalcPerson(person);
-  assert.equal(person.skills.SK01.score, 46.5);
-  assert.equal(person.skills.SK01.level, 3);
+  assert.equal(person.skills.SK01.score, 91.8);
+  assert.equal(person.skills.SK01.level, 5);
+
+  // 简历初评等级直接对应分数段：L4 → 70 → L4
+  assert.equal(processScore({ skills: { X: { resumeLevel: 4, ev: [] } } }, "X"), 70);
+  assert.equal(skillScore({ skills: { X: { resumeLevel: 4, ev: [] } } }, "X").level, 4);
+  // 无简历、无证据 → 0 → 未掌握
+  assert.equal(skillScore({ skills: { X: {} } }, "X").level, 0);
 });
 
 test("xp: Boss 战（HP=Σ需求×20）+ 结项击杀发经验", () => {

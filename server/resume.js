@@ -69,7 +69,7 @@ export function extractResumeKeywords(text) {
 
 // ---------------- AI 简历分析（输出固定结构：技能 + 等级） ----------------
 
-const RESUME_MAX_LLM_CHARS = 8000;
+const RESUME_MAX_LLM_CHARS = 12000;
 const RESUME_LEVEL_DEFS =
   "L1 了解（了解基本概念，能在指导下完成任务）；L2 熟练（能独立完成任务）；L3 精通（能负责模块设计、解决复杂问题）；L4 专家（能主导架构、技术攻关、带教他人）；L5 引领（公司/行业级影响力）";
 
@@ -96,25 +96,56 @@ function ruleResumeSkills(text, skills) {
 
 export function buildResumePrompt(text, { skills = [], gradeT = "" } = {}) {
   const dict = (skills || []).map((s) => s && s.name).filter(Boolean).slice(0, 120).join("、");
-  return `你是网络安全企业的人力资源技能评估助手。请根据候选人简历，提取其技能并评定等级。
+  // 压缩排版空白（pdftotext -layout 会有很多空格），减少 token 与思考量
+  const body = String(text || "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, RESUME_MAX_LLM_CHARS);
+  return `你是资深技术招聘与技能评估专家。请逐段通读候选人简历（自我评价、职业技能、工作经历、项目经历、获奖经历、资格证书、专利等），提取技能与等级，并整理简历画像。
 
-技能等级定义：${RESUME_LEVEL_DEFS}
-${gradeT ? `候选人职级：${gradeT}（仅作参考，等级以简历证据为准；高职级不要一律给低分）` : ""}
-${dict ? `公司现有技能词典（技能名，优先选用）：${dict}` : ""}
+技能等级标准（1-5，按证据定级，不要一律给低分）：
+- L5 引领：公司 / 行业级影响力 —— 集团级个人荣誉（年度之星 / 年度之星等）、专利第一作者、技术委员会负责人、制定公司级规范
+- L4 专家：主导架构 / 技术攻关 / 带教 —— 项目 Owner / 架构师，主导系统或核心模块设计，量化成果（性能/效率成倍提升），带团队或导师
+- L3 精通：能负责模块设计、解决复杂问题 —— 简历明确写「精通某技术」，或独立负责核心模块设计开发
+- L2 熟练：能独立完成任务 —— 简历写「熟练」「熟悉」，或在多个项目中反复使用
+- L1 了解：了解基本概念、在指导下完成（「了解」或一笔带过）
+
+⚠ 定级硬要求：简历里明确写「精通」、或承担 Owner / 架构师 / 团队负责人、或成果有量化数据的技能，**至少 L3-L4**；有集团级获奖 / 专利 / 技术委员会 / 导师职责的，给 L4-L5。不要因为保守把所有技能压到 L1-L2。
+
+${gradeT ? `候选人职级：${gradeT}（仅作参考；高职级不要一律给低分，以简历证据为准）` : ""}
+${dict ? `公司现有技能词典（name 优先选用这些名称；词典没有的用通用技能名，≤20 字）：${dict}` : ""}
 
 简历原文：
-${String(text || "").slice(0, RESUME_MAX_LLM_CHARS)}
+${body}
+
+只输出 JSON，不要任何解释文字。固定结构：
+{"summary":"2-3 句候选人画像（职级/职位、核心领域、代表项目与荣誉）",
+ "skills":[{"name":"技能名","level":1,"evidence":"简历原文依据（≤80 字）","source":"职业技能|工作经历|项目经历|获奖|证书|专利"}],
+ "highlights":{"positions":["公司 / 职位 / 时间"],"projects":["项目名（角色 / 亮点）"],"awards":["奖项（年份）"],"certs":["证书"],"patents":["专利"]}}
 
 要求：
-1. 只输出 JSON，不要任何解释文字。固定结构：{"skills":[{"name":"技能名","level":1,"evidence":"简历依据"}]}
-2. 从简历中提取 5-25 项真实技能（需有项目/职责/成果支撑），按重要性从高到低排序。
-3. level 取 1-5 的整数，严格按上面的等级定义，依据简历中的项目深度、职责范围、年限和影响力判定。
-4. name 优先使用公司技能词典里的名称；词典没有的用通用技能名（≤20 字）。
-5. evidence 用一句话引用简历中的事实依据（≤80 字）。
-6. 不要编造简历里没有的技能。`;
+1. skills 8-30 项，必须覆盖「职业技能」里逐项列出的技术（精通/熟练/熟悉/掌握 都要提，别漏 MySQL/PostgreSQL/Redis/Elasticsearch/ClickHouse/Nginx/OpenStack/Docker/K8s/CI-CD 等）；按重要度排序。
+2. level 取 1-5 整数，按上面标准并结合「精通/熟练/熟悉」措辞、项目角色（Owner/架构师/负责人）、量化成果、获奖与带教；「精通」+ Owner 的技能不能给 L1/L2。
+3. evidence 用简历原文事实（可缩写），不要编造。
+4. highlights 只列简历中真实出现的内容，每类最多 8 条，没有就给 []；「获奖经历」必须提取。
+5. 「工作经历」里的职位、「项目经历」「资格证书」「专利」都要在 highlights 里体现。`;
 }
 
-/** 校验 / 截断 LLM 返回的固定结构：{skills:[{name, level, evidence}]} */
+const HL_KEYS = ["positions", "projects", "awards", "certs", "patents"];
+
+/** 校验简历画像 highlights（职位 / 项目 / 获奖 / 证书 / 专利） */
+export function sanitizeHighlights(parsed) {
+  const h = parsed && parsed.highlights && typeof parsed.highlights === "object" ? parsed.highlights : {};
+  const out = {};
+  for (const k of HL_KEYS) {
+    const arr = Array.isArray(h[k]) ? h[k] : [];
+    out[k] = [...new Set(arr.map((x) => String(x || "").trim().slice(0, 120)).filter(Boolean))].slice(0, 8);
+  }
+  return out;
+}
+
+/** 校验 / 截断 LLM 返回的固定结构：{skills:[{name, level, evidence, source}]} */
 export function sanitizeResumeLlm(parsed) {
   const list = parsed && Array.isArray(parsed.skills) ? parsed.skills : [];
   const out = [];
@@ -128,8 +159,9 @@ export function sanitizeResumeLlm(parsed) {
     seen.add(low);
     const level = Math.max(1, Math.min(5, Math.round(Number(raw.level) || 2)));
     const evidence = String(raw.evidence || "").trim().slice(0, 160);
-    out.push({ name, level, evidence });
-    if (out.length >= 25) break;
+    const source = String(raw.source || "").trim().slice(0, 12);
+    out.push({ name, level, evidence, ...(source ? { source } : {}) });
+    if (out.length >= 30) break;
   }
   return out;
 }
@@ -139,15 +171,21 @@ export function sanitizeResumeLlm(parsed) {
  * 未配置或失败时降级为规则（mode=rule）。
  */
 export async function analyzeResumeWithLlm(text, { skills = [], gradeT = "", llm } = {}) {
-  const fallback = { mode: "rule", skills: ruleResumeSkills(text, skills) };
+  const fallback = { mode: "rule", skills: ruleResumeSkills(text, skills), summary: "", highlights: sanitizeHighlights(null) };
   try {
-    // k2.x 等带思考块的模型，思考也占 max_tokens：给小了会把 JSON 截断成半截
-    const res = await callLlm(llm, buildResumePrompt(text, { skills, gradeT }), { maxTokens: 6000, timeoutMs: 90000 });
+    // k2.x 等带思考块的模型，思考也占 max_tokens：给小了会只吐 thinking / 把 JSON 截断（实测完整简历要 ~15k）
+    const res = await callLlm(llm, buildResumePrompt(text, { skills, gradeT }), { maxTokens: 16000, timeoutMs: 180000 });
     if (!res || !res.text) return fallback;
     const parsed = parseJsonLoose(res.text);
     const list = sanitizeResumeLlm(parsed);
     if (!list.length) throw new Error("LLM 返回格式不符合要求");
-    return { mode: "llm", model: res.model, skills: list };
+    return {
+      mode: "llm",
+      model: res.model,
+      skills: list,
+      summary: String((parsed && parsed.summary) || "").trim().slice(0, 300),
+      highlights: sanitizeHighlights(parsed),
+    };
   } catch (e) {
     return { ...fallback, error: String(e && e.message ? e.message : e) };
   }

@@ -7,18 +7,25 @@ import { levelOfScore } from "./standards.js";
 
 const round1 = (x) => Math.round((Number(x) || 0) * 10) / 10;
 
-/** 过程分（每个数据源一个公式，上限合计 80） */
+/** 简历 AI 等级 → 起始分（等级区间中点：L1 10 / L2 30 / L3 50 / L4 70 / L5 90） */
+export const RESUME_BASE = [0, 10, 30, 50, 70, 90];
+
+/** 过程分（简历初评基准分 + 证据增量，上限 80） */
 export function processScore(person, sid) {
   const entry = (person.skills || {})[sid] || {};
   const ev = entry.ev || [];
   const n = (t) => ev.filter((e) => e && e.t === t).length;
-  const resume = Math.min(20, Math.max(0, ((Number(entry.resumeLevel) || 0) - 1) * 5)); // 简历 AI 初评：L1 0 → L5 20
-  const tengyun = Math.min(20, 5 * n("工时系统")); // 工时：每条证据 5 分
-  const wiki = Math.min(10, 2.5 * n("Wiki")); // Wiki：每篇 2.5 分
-  const git = Math.min(10, 2.5 * n("GitLab")); // Git：每次 2.5 分
-  const jira = Math.min(10, 2.5 * n("Jira")); // Jira：每 issue 2.5 分
-  const project = Math.min(10, ev.filter((e) => e && e.t === "项目").reduce((s, e) => s + (Number(e.pts) || 3), 0));
-  return Math.min(80, round1(resume + tengyun + wiki + git + jira + project));
+  const rl = Math.max(0, Math.min(5, Number(entry.resumeLevel) || 0));
+  const resume = RESUME_BASE[rl] || 0; // 简历初评直接对应分数段：L4 专家 → 70，L5 引领 → 90
+  const bonus = Math.min(
+    20,
+    Math.min(10, 2 * n("工时系统")) + // 工时：每条证据 2 分
+      Math.min(5, 1.25 * n("Wiki")) + // Wiki：每篇 1.25 分
+      Math.min(5, 1.25 * n("GitLab")) + // Git：每次 1.25 分
+      Math.min(5, 1.25 * n("Jira")) + // Jira：每 issue 1.25 分
+      Math.min(10, ev.filter((e) => e && e.t === "项目").reduce((s, e) => s + (Number(e.pts) || 3), 0))
+  );
+  return Math.min(80, round1(resume + bonus));
 }
 
 /** 技能分 = 过程分 + 自评（≤10）+ 领导评（≤10），上限 100；level 由分数门槛推导（20/40/60/80） */

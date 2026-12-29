@@ -780,6 +780,8 @@ export function createApp(store) {
       chars,
       skills: used,
       keywords: used.map((sid) => (d.skills.find((s) => s.id === sid) || {}).name).filter(Boolean).slice(0, 12),
+      summary: analysis.summary || "",
+      highlights: analysis.highlights || null,
       mode: analysis.mode || "rule",
       ...(analysis.model ? { model: analysis.model } : {}),
       at: today,

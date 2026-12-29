@@ -244,6 +244,17 @@ function switchPerson(e) {
 }
 
 // 游戏化评分：本人自评（0–10）+ 领导评（0–10）
+const hl = computed(() => {
+  const h = (person.value && person.value.resume && person.value.resume.highlights) || {};
+  return {
+    positions: h.positions || [],
+    projects: h.projects || [],
+    awards: h.awards || [],
+    certs: h.certs || [],
+    patents: h.patents || [],
+  };
+});
+
 const canLeader = computed(() => ["manager", "hrbp", "coe", "admin"].includes(store.role));
 async function rateSkill(body) {
   if (!evidence.value) return;
@@ -356,6 +367,19 @@ const spark = computed(() => {
           </span>
         </div>
       </div>
+    </div>
+
+    <div v-if="person.resume && (person.resume.summary || hl.positions.length || hl.projects.length || hl.awards.length || hl.certs.length || hl.patents.length)" class="card mt14">
+      <h3>
+        简历画像
+        <span class="hint">{{ person.resume.file }} · {{ person.resume.mode === "llm" ? "AI 分析" : "规则分析" }}</span>
+      </h3>
+      <p v-if="person.resume.summary" class="small" style="margin: 0 0 8px">{{ person.resume.summary }}</p>
+      <div v-if="hl.positions.length" class="kv-row"><span class="k">职位</span><span class="v small">{{ hl.positions.join("；") }}</span></div>
+      <div v-if="hl.projects.length" class="kv-row"><span class="k">项目</span><span class="v small">{{ hl.projects.join("；") }}</span></div>
+      <div v-if="hl.awards.length" class="kv-row"><span class="k">获奖</span><span class="v small">{{ hl.awards.join("；") }}</span></div>
+      <div v-if="hl.certs.length" class="kv-row"><span class="k">证书</span><span class="v small">{{ hl.certs.join("；") }}</span></div>
+      <div v-if="hl.patents.length" class="kv-row"><span class="k">专利</span><span class="v small">{{ hl.patents.join("；") }}</span></div>
     </div>
 
     <div class="grid-2 mt14">

@@ -2,9 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildResumePrompt, sanitizeResumeLlm, analyzeResumeWithLlm } from "../server/resume.js";
 
-test("resume AI: prompt 声明固定 JSON 结构（技能 + 等级）并带上职级", () => {
+test("resume AI: prompt 声明固定 JSON 结构（summary + skills + highlights）并带上职级/定级硬要求", () => {
   const p = buildResumePrompt("简历正文", { skills: [{ id: "SEC01", name: "云安全架构" }], gradeT: "T7" });
-  assert.ok(p.includes('{"skills":[{"name":"技能名","level":1,"evidence":"简历依据"}]}'));
+  assert.ok(p.includes('"summary"'));
+  assert.ok(p.includes('"skills":[{"name":"技能名","level":1,"evidence":"简历原文依据'));
+  assert.ok(p.includes('"highlights":{"positions"'));
+  assert.ok(p.includes("获奖"));
+  assert.ok(p.includes("精通") && p.includes("至少 L3-L4"), "定级硬要求（精通/Owner 不能压到 L1-L2）");
   assert.ok(p.includes("T7"));
   assert.ok(p.includes("云安全架构"));
 });

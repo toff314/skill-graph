@@ -1,0 +1,13 @@
+{
+  "name": "har-capture",
+  "version": "1.0.0",
+  "description": "用 CDP（puppeteer）抓 HAR 的小工具：不依赖 DevTools 界面，支持体积限制/URL 过滤",
+  "main": "har-capture.js",
+  "bin": {
+    "har-capture": "./har-capture.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  },
+  "private": true
+}

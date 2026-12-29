@@ -30,14 +30,6 @@
       "required": true,
       "where": "全局参数（租户级，存表）",
       "how": "wiki-mcp MCP 服务地址；Agent 调 confluence_search 时使用"
-    },
-    {
-      "key": "mcpToken",
-      "label": "wiki MCP token",
-      "type": "secret",
-      "required": false,
-      "where": "全局参数（租户级，存表）",
-      "how": "MCP 访问 token（可选）"
     }
   ]
 }

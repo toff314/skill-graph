@@ -73,6 +73,8 @@ export const api = {
   importJd: (body) => request("POST", "/api/jd/import", body),
   analyzeJd: () => request("POST", "/api/jd/analyze"),
   applyJd: () => request("POST", "/api/jd/apply"),
+  // 我的采集凭据（每人填自己的 token）
+  saveCreds: (body) => request("PUT", "/api/me/creds", body),
   // personal-data.json（采集 skill 产物）
   collectImport: (body) => request("POST", "/api/me/collect-import", body),
   // settings

@@ -12,9 +12,17 @@
  */
 export const FULL_PEOPLE_ROLES = new Set(["admin", "coe", "hrbp"]);
 
+function stripCreds(p) {
+  if (!p || !p.creds) return p;
+  const { creds, ...rest } = p;
+  return rest;
+}
+
 export function peopleForRole(people, roleId, selfPersonId) {
   const list = people || [];
-  if (FULL_PEOPLE_ROLES.has(roleId)) return list;
+  if (FULL_PEOPLE_ROLES.has(roleId)) {
+    return list.map((p) => (selfPersonId && p.id === selfPersonId ? p : stripCreds(p)));
+  }
   return list.map((p) => {
     if (selfPersonId && p.id === selfPersonId) return p;
     const out = { id: p.id, name: p.name, role: p.role, title: p.title, projects: p.projects || [] };

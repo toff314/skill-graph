@@ -154,28 +154,29 @@ const radar = computed(() => {
 
 const canSwitchPerson = computed(() => store.role !== "employee");
 
-// 导入个人采集数据（skillgraph-collect 产出的 personal-data.json）
-const collectInput = ref(null);
-async function onCollectFile(e) {
-  const f = e.target.files && e.target.files[0];
-  e.target.value = "";
-  if (!f) return;
-  let data;
-  try {
-    data = JSON.parse(await f.text());
-  } catch {
-    return store.toast("文件不是合法 JSON", "error");
-  }
-  store.busy = true;
-  try {
-    const out = await api.collectImport(data);
-    store.toast(`采集数据已导入：命中技能 ${out.matched.length} 项（待确认）`, "ok");
-    await store.load();
-  } catch (err) {
-    store.toast(err.message || "导入失败", "error");
-  } finally {
-    store.busy = false;
-  }
+// 我的采集凭据（per-person token）
+const showCreds = ref(false);
+const credsForm = ref({ gitToken: "", jixiaoToken: "", tengyunToken: "", wikiToken: "", bossPhone: "" });
+const credsCfg = [
+  { key: "gitToken", label: "Git Token", placeholder: "GitLab Personal Access Token" },
+  { key: "jixiaoToken", label: "绩效系统 Token（authorization）", placeholder: "jixiao authorization 头" },
+  { key: "tengyunToken", label: "工时系统 Token", placeholder: "工时 MCP token" },
+  { key: "wikiToken", label: "Wiki Token", placeholder: "wiki MCP token" },
+];
+function openCreds() {
+  const c = (person.value && person.value.creds) || {};
+  credsForm.value = {
+    gitToken: c.gitToken || "",
+    jixiaoToken: c.jixiaoToken || "",
+    tengyunToken: c.tengyunToken || "",
+    wikiToken: c.wikiToken || "",
+    bossPhone: c.bossPhone || "",
+  };
+  showCreds.value = true;
+}
+async function saveCreds() {
+  const out = await store.run(() => api.saveCreds(credsForm.value), "采集凭据已保存");
+  if (out) showCreds.value = false;
 }
 
 const evidence = computed(() => {
@@ -205,8 +206,7 @@ function switchPerson(e) {
             <option v-for="x in D.people" :key="x.id" :value="x.id">{{ x.name }} · {{ roleName(D, x.role) }}</option>
           </select>
         </label>
-        <button v-if="isSelf" class="btn ghost small" :disabled="store.busy" @click="collectInput.click()">导入采集数据（personal-data.json）</button>
-        <input v-if="isSelf" ref="collectInput" type="file" accept=".json,application/json" style="display: none" @change="onCollectFile" />
+        <button v-if="isSelf" class="btn ghost small" @click="openCreds">采集配置</button>
         <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
       </div>
     </div>
@@ -325,6 +325,27 @@ function switchPerson(e) {
         <div class="modal-actions">
           <button class="btn" @click="showInit = false">取消</button>
           <button class="btn primary" :disabled="store.busy" @click="saveInit">创建</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="showCreds" class="modal-mask" @click.self="showCreds = false">
+      <div class="modal" style="width: 520px">
+        <h3>我的采集配置 <span class="hint">每个人填自己的 token；只本人可见</span></h3>
+        <div v-for="c in credsCfg" :key="c.key" class="form-row">
+          <label>{{ c.label }}</label>
+          <input v-model="credsForm[c.key]" type="password" :placeholder="c.placeholder" />
+        </div>
+        <div class="form-row">
+          <label>BOSS 手机号（可选）</label>
+          <input v-model="credsForm.bossPhone" placeholder="手机号" />
+        </div>
+        <p class="small muted" style="margin: 4px 0 0">
+          BOSS 验证码登录接口还没接（boss-cli 目前是 Chrome 窗口扫码/验证码登录）；接入后这里可以输手机号 + 验证码登录。
+        </p>
+        <div class="modal-actions">
+          <button class="btn" @click="showCreds = false">取消</button>
+          <button class="btn primary" :disabled="store.busy" @click="saveCreds">保存</button>
         </div>
       </div>
     </div>

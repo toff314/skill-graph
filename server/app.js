@@ -10,7 +10,7 @@ import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
 import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
-import { extractResumeSkills, extractResumeText } from "./resume.js";
+import { extractResumeKeywords, extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, applyJdAnalysis } from "./jd.js";
 
@@ -570,7 +570,12 @@ export function createApp(store) {
     if (v.resume) {
       try {
         const text = extractResumeText(v.resume.filename, v.resume.base64);
-        resume = { file: v.resume.filename, chars: text.length, matched: extractResumeSkills(text, d.skills) };
+        resume = {
+          file: v.resume.filename,
+          chars: text.length,
+          matched: extractResumeSkills(text, d.skills),
+          keywords: extractResumeKeywords(text),
+        };
       } catch (e) {
         return { code: 400, kind: "RESUME", msg: `简历解析失败：${e.message}` };
       }
@@ -592,12 +597,41 @@ export function createApp(store) {
     };
     if (resume) {
       const today = new Date().toISOString().slice(0, 10);
+      const covered = new Set();
       for (const m of resume.matched) {
         if (!d.skills.some((s) => s.id === m.skill)) continue;
         item.skills[m.skill] = { level: m.level, status: "pending", ev: [{ t: "简历", d: today, text: m.snippet }] };
+        for (const k of m.keywords || []) covered.add(String(k).toLowerCase());
       }
-      item.resume = { file: resume.file, chars: resume.chars, skills: resume.matched.map((m) => m.skill), at: today };
-      store.audit(actor, "resume.import", item.id, `${resume.file} → ${item.resume.skills.length} 项技能`);
+      // 词典为空 / 词典外的关键词：自动建技能（src:["简历"]）并挂到本人，上传即分析、不用再点
+      const created = [];
+      for (const kw of resume.keywords) {
+        const lowKw = String(kw).toLowerCase();
+        if (covered.has(lowKw)) continue;
+        if (d.skills.some((s) => String(s.name).toLowerCase() === lowKw)) continue;
+        if (created.length >= 15) break;
+        let n = d.skills.length + 1;
+        while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
+        const id = `SK${String(n).padStart(2, "0")}`;
+        d.skills.push({
+          id,
+          name: kw,
+          cat: "简历提取",
+          def: `${kw}（从简历提取，待 COE 补充定义与 L1–L5）`,
+          src: ["简历"],
+          verified: false,
+        });
+        item.skills[id] = { level: 2, status: "pending", ev: [{ t: "简历", d: today, text: `简历关键词：${kw}` }] };
+        created.push(id);
+      }
+      item.resume = {
+        file: resume.file,
+        chars: resume.chars,
+        skills: [...resume.matched.map((m) => m.skill), ...created],
+        keywords: resume.keywords,
+        at: today,
+      };
+      store.audit(actor, "resume.import", item.id, `${resume.file} → ${item.resume.skills.length} 项技能（含新建 ${created.length}）`);
     }
     d.people.push(item);
     return { item };
@@ -799,6 +833,37 @@ export function createApp(store) {
     store.audit(req.actor, "me.collect-import", person.id, `命中 ${matched.length} 项技能`);
     store.save();
     ok(res, { matched, sources: person.collect.sources, totalSkills: Object.keys(person.skills).length });
+  });
+
+  // 我的采集凭据（per-person：每个人填自己的 git/jixiao/tengyun/wiki token；别人看不到）
+  app.put("/api/me/creds", (req, res) => {
+    const d = store.data;
+    const person = d.people.find((p) => p.id === req.account.personId);
+    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+    const parsed = z
+      .object({
+        gitToken: z.string().trim().max(1000).optional(),
+        jixiaoToken: z.string().trim().max(4000).optional(),
+        tengyunToken: z.string().trim().max(4000).optional(),
+        wikiToken: z.string().trim().max(4000).optional(),
+        bossPhone: z.string().trim().max(30).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    person.creds = { ...(person.creds || {}) };
+    const changed = [];
+    for (const [k, v] of Object.entries(parsed.data)) {
+      if (v === undefined) continue;
+      if (v) {
+        person.creds[k] = v;
+        changed.push(k);
+      } else {
+        delete person.creds[k];
+      }
+    }
+    store.audit(req.actor, "me.creds.update", person.id, changed.join(", ") || "（清空）");
+    store.save();
+    ok(res, person.creds);
   });
 
   // ---------------- staffing ----------------

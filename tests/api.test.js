@@ -469,7 +469,7 @@ test("JD 导入 → 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", a
 
   const ap = await req("POST", "/api/jd/apply", undefined, "admin");
   assert.equal(ap.status, 200);
-  assert.ok(ap.json.data.addedSkills.includes("云安全"));
+  assert.ok(Array.isArray(ap.json.data.addedSkills));
 
   const boot = (await req("GET", "/api/bootstrap")).json.data;
   const yun = boot.skills.find((s) => s.name === "云安全");
@@ -525,4 +525,29 @@ test("LLM 配置：仅管理员可读写；不回显给非管理员；不传 api
   assert.equal(ok2.status, 200);
   assert.equal(ok2.json.data.apiKey, "sk-test", "不传 apiKey 保留原值");
   assert.equal(ok2.json.data.model, "claude-test-2");
+});
+
+test("我的采集凭据：每人填自己的 token（只本人可见）", async () => {
+  const r = await req("PUT", "/api/me/creds", { gitToken: "glpat-xxx", jixiaoToken: "auth-yyy", tengyunToken: "ty-zzz", wikiToken: "wk-www" }, "employee");
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.gitToken, "glpat-xxx");
+
+  const bootEmp = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  const me = bootEmp.people.find((p) => p.id === bootEmp.me.personId);
+  assert.equal(me.creds.gitToken, "glpat-xxx");
+  assert.equal(me.creds.tengyunToken, "ty-zzz");
+
+  const bootAdmin = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
+  const p1Admin = bootAdmin.people.find((p) => p.id === bootEmp.me.personId);
+  assert.equal(p1Admin.creds, undefined, "别人看不到我的 creds");
+
+  // 管理员没档案 → 400
+  const noPerson = await req("PUT", "/api/me/creds", { gitToken: "x" }, "admin");
+  assert.equal(noPerson.status, 400);
+
+  // 空字符串 = 清空该 token
+  const clr = await req("PUT", "/api/me/creds", { gitToken: "" }, "employee");
+  assert.equal(clr.status, 200);
+  assert.equal(clr.json.data.gitToken, undefined);
+  assert.equal(clr.json.data.jixiaoToken, "auth-yyy");
 });

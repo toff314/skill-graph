@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { KEYWORD_HINTS } from "./ai.js";
+import { JD_SKILL_KEYWORDS } from "./jd.js";
 
 const MAX_TEXT = 200_000;
 
@@ -54,4 +55,14 @@ export function extractResumeSkills(text, skills) {
     out.push({ skill: s.id, keywords: hits, level: hits.length >= 2 ? 3 : 2, snippet });
   }
   return out;
+}
+
+/** 从简历文本抽通用技能关键词（不依赖技能词典；用于词典为空/词典外关键词自动建技能） */
+export function extractResumeKeywords(text) {
+  const low = String(text || "").toLowerCase();
+  const out = [];
+  for (const kw of JD_SKILL_KEYWORDS) {
+    if (low.includes(kw.toLowerCase())) out.push(kw);
+  }
+  return [...new Set(out)];
 }

@@ -98,15 +98,17 @@ plugins/
 | `how` | ✅ | 怎么填 |
 | `default` | ❌ | 默认值（页面 placeholder） |
 
-| 插件 | 全局参数（config 表） | 个人数据（people 表） |
+| 插件 | 全局参数（config 表） | 个人数据（`people` 表：`creds` / 字段） |
 |---|---|---|
-| `tengyun` | `mcpServer`、`mcpToken` | — |
-| `wiki` | `mcpServer`、`mcpToken` | — |
-| `jixiao` | `baseUrl` | `jixiaoAuth`（个人 authorization） |
-| `boss` | `session`（登录态） | — |
-| `git` | — | `repo`（代码仓库）、`email` |
+| `tengyun` | `mcpServer`（地址） | `creds.tengyunToken`（每人填自己的） |
+| `wiki` | `mcpServer`（地址） | `creds.wikiToken` |
+| `jixiao` | `baseUrl` | `creds.jixiaoToken`（个人 authorization） |
+| `boss` | — | `creds.bossPhone` + 登录态（页面手机号+验证码登录，接口待接入） |
+| `git` | — | `creds.gitToken`、`repo`（代码仓库）、`email` |
 | `resume` | — | `resume`（简历解析结果：onboarding / 初始化用户上传时存） |
 | `onet` | —（默认目录 `server/data/onet`） | — |
+
+个人凭据在「我的档案 → 采集配置」填（`PUT /api/me/creds`），**只本人可见**（`/api/bootstrap` 会裁掉别人的 `creds`）。
 
 ### install（安装动作）
 

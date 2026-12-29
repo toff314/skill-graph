@@ -25,14 +25,5 @@
   ],
   "schema": "boss-cli/schema/boss-jobs.schema.json",
   "docs": "README.md",
-  "config": [
-    {
-      "key": "session",
-      "label": "BOSS 直聘登录态（session）",
-      "type": "secret",
-      "required": true,
-      "where": "全局参数（租户级，存表）",
-      "how": "boss-cli login 后的 session（cookie）内容；招聘账号一份，租户共用"
-    }
-  ]
+  "config": []
 }

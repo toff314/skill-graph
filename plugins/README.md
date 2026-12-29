@@ -199,3 +199,21 @@ cp -r plugins/_template plugins/acme-hr
 | `resume` | collector | 通用 | script（`parse_resume.py`） | `resume.json` |
 | `boss` | jd | 通用 | script（`boss-cli`） | `boss-jobs.json` |
 | `onet` | reference | 通用 | — | `server/data/onet` |
+| `grade` | reference | 示例公司 | — | `plugins/grade/grade-standards.json`（安装时写入 `meta.gradeStandards`） |
+
+## 9. 插件边界（谁拉什么 · 必采/可选 · 用在哪一步 · 谁用）
+
+详见 `docs/prd-gamification.md` §4。速查：
+
+| 插件 | 必采 | 可选 | 用在哪一步 | 谁触发 | AI / 程序 |
+|---|---|---|---|---|---|
+| `tengyun` | 近 90 天工时 / 任务 / 项目 | — | 技能证据 → 技能分（工时公式） | 本人配置后自动 / 手动 | 程序（MCP） |
+| `wiki` | 我创建的文章 | — | 技能证据 → 技能分 | 本人 | 程序（MCP） |
+| `git` | 我的提交 / 项目 | — | 技能证据 → 技能分 | 本人 | 程序（GitLab API） |
+| `jixiao` | 当前期绩效指标 / 自评 | 过程 / 复盘 | 绩效闭环 + 技能分 | 本人（token） | 程序 |
+| `resume` | 简历文本 | — | 初始技能与等级（onboarding） | 本人 / COE | 程序（提文本）+ **AI**（技能+等级） |
+| `boss` | 搜索职位 (`jobs`) | 搜索公司 (`companies`) | JD → 词典 / 岗位 / 岗位矩阵 | COE / 管理员 | 程序（BOSS 接口 + 网关校验）+ **AI**（JD 分析） |
+| `onet` | 离线基准（安装时下载） | — | 技能 `refs` 锚点 / RIASEC 测评 / 岗位匹配 | 全员 | 程序（离线 CSV） |
+| `grade` | 任职资格标准 | — | 职级 ↔ 能力等级、`gradeExpect` | HRBP / COE | 程序（插件数据） |
+
+> 插件驱动界面：`installed` 里没有的插件不显示对应入口/配置项（没装 `boss` 不显示 JD 洞察；没装 `grade` 不显示任职资格；采集配置只显示已装插件的字段）。

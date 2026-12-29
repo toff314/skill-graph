@@ -35,11 +35,14 @@ xhr.setRequestHeader("zp_token", n);                                   // cookie
 Chrome 127+ 的 cookie 是 **v20 App-Bound 加密**，只有 Chrome 在**默认 user-data-dir** 下才能解密（Chromium 源码 `GetAppBoundEncryptionSupportLevel` 里 `kNotUsingDefaultUserDataDir` 直接禁用）。
 把 Default 配置复制一份给 puppeteer 用是解不开的（实测 cookie 会被清空），所以绕开：**让 CLI 自己开一个 Chrome 窗口登录，用 CDP 直接从浏览器内存里拿 cookie**。
 
-## 用法
+## 安装 & 用法
 
 ```powershell
-cd C:\path\to\boss-cli
+cd boss-cli
+npm i        # 装 puppeteer-core；需要本机有 Chrome/Edge（找不到就设 CHROME_PATH）
+```
 
+```powershell
 # 方式 A：打开登录窗口（扫码/验证码），登录成功后自动保存登录态并关窗口
 node boss-cli.js login
 

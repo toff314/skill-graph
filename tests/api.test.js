@@ -745,3 +745,13 @@ test("成长历程 + 关系图 + Neo4j 同步（未装插件 400）", async () =
   const noPlugin = await req("POST", "/api/neo4j/sync", {}, "admin");
   assert.equal(noPlugin.status, 400);
 });
+
+test("BOSS 搜索公司：employee 403；空关键词 400；没登录态 400", async () => {
+  const denied = await req("POST", "/api/boss/company/search", { keyword: "示例公司" }, "employee");
+  assert.equal(denied.status, 403);
+  const bad = await req("POST", "/api/boss/company/search", { keyword: "" }, "coe");
+  assert.equal(bad.status, 400);
+  const noSession = await req("POST", "/api/boss/company/search", { keyword: "示例公司" }, "coe");
+  assert.equal(noSession.status, 400);
+  assert.equal(noSession.json.error.code, "BOSS_LOGIN");
+});

@@ -15,6 +15,7 @@ function normalizeData(d) {
   d.pluginInstalled = d.pluginInstalled || [];
   d.jds = d.jds || [];
   d.xpEvents = d.xpEvents || [];
+  d.companies = d.companies || [];
   ensureStandards(d);
   d.llm = d.llm || { baseUrl: "", apiKey: "", model: "" };
   d.users = d.users || [];

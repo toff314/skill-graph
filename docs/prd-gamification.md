@@ -161,7 +161,7 @@
 | 能力 | 接口 | 必选/可选 | 产物 | 用途 |
 |---|---|---|---|---|
 | `jobs` 搜索职位 | `/wapi/zpgeek/search/joblist.json` + `detail.json` | **必选**（核心） | JD 列表 | 技能词典、岗位、岗位技能矩阵 |
-| `companies` 搜索公司 | 公司搜索接口（boss-cli 扩展） | **可选**（默认关） | 公司列表 | 公司画像 / 行业分布（后续分析用） |
+| `companies` 搜索公司 | `/wapi/zpgeek/autocomplete/company.json`（BOSS 联想接口，复用同一登录态 + code=37 网关校验） | **可选** | 公司列表 `{code, name}` → `store.data.companies` | 公司列表 / 公司画像（`POST /api/boss/company/search`，JD 洞察页「搜索公司」） |
 
 - 登录：扫码或手机号验证码（COE/管理员，登录态全局 `bossSession`）
 - 反爬：code=37 → `solveBossGateway` 浏览器解 `__zp_stoken__` 后重放
@@ -394,4 +394,4 @@
 | 3 | Boss 战是否要「开战进度」分阶段扣血，还是结项一次性击杀？ | v1 一次性（结项 = 击杀） |
 | 4 | 现有 29 个技能去重后如剩余名称有争议，是否要 COE 逐条确认？ | AI 补全后 `verified:false`，COE 点确认才 `verified:true` |
 | 5 | Neo4j 是否本期就投入实现？ | 本期只做设计 + 降级（内存/SVG），下期实现 |
-| 6 | `boss` 的 `companies` 能力是否本期拉通？ | 本期只登记边界为「可选」，接口留 TODO |
+| 6 | `boss` 的 `companies` 能力是否本期拉通？ | 已拉通：`POST /api/boss/company/search` → autocomplete/company.json（按关键词搜公司） |

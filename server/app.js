@@ -17,7 +17,7 @@ import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensu
 import { dedupeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
-import { searchBossJd } from "./bossjd.js";
+import { searchBossJd, searchBossCompanies } from "./bossjd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
 
@@ -1029,6 +1029,36 @@ export function createApp(store) {
     } catch (e) {
       store.save(); // 网关校验可能已刷新 session cookie，失败也落盘
       fail(res, 500, "BOSS_JD", `拉取 JD 失败：${e.message}`);
+    }
+  });
+
+  // 搜索公司（BOSS 联想接口）：按关键词搜公司 → 存 store.data.companies
+  app.post("/api/boss/company/search", requirePerm("skill:write"), async (req, res) => {
+    const parsed = z.object({ keyword: z.string().trim().min(1).max(40) }).safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const session = store.data.bossSession;
+    if (!session || !session.cookies || !session.cookies.length) {
+      return fail(res, 400, "BOSS_LOGIN", "还没有 BOSS 登录态：先在「JD 洞察 → BOSS 扫码登录」里登录");
+    }
+    try {
+      const list = await searchBossCompanies(session, { keyword: parsed.data.keyword });
+      const d = store.data;
+      d.companies = d.companies || [];
+      let added = 0;
+      for (const c of list) {
+        const hit = d.companies.find((x) => (c.code && x.code === c.code) || x.name === c.name);
+        if (hit) Object.assign(hit, c, { at: new Date().toISOString() });
+        else {
+          d.companies.push({ ...c, keyword: parsed.data.keyword, at: new Date().toISOString() });
+          added++;
+        }
+      }
+      store.audit(req.actor, "company.search", parsed.data.keyword, `${list.length} 家（+${added}）`);
+      store.save();
+      ok(res, { fetched: list.length, added, companies: list, total: d.companies.length });
+    } catch (e) {
+      store.save();
+      fail(res, 500, "BOSS_COMPANY", `搜索公司失败：${e.message}`);
     }
   });
 

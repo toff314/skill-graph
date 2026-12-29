@@ -62,6 +62,16 @@ async function bossGet(session, pathname, params) {
   return json.zpData || {};
 }
 
+/** 按关键词搜公司（BOSS 联想接口 autocomplete/company.json）：返回 [{ code, name }] */
+export async function searchBossCompanies(session, { keyword, limit = 20 } = {}) {
+  const data = await bossGet(session, "/wapi/zpgeek/autocomplete/company.json", { query: keyword });
+  const list = Array.isArray(data.data) ? data.data : [];
+  return list
+    .slice(0, limit)
+    .map((x) => ({ code: String((x && x.code) || ""), name: String((x && x.name) || "").trim() }))
+    .filter((x) => x.name);
+}
+
 function toSkills(v) {
   return String(v || "")
     .split(/[,，]/)

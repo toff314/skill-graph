@@ -139,6 +139,24 @@ function closeBossQr() {
 }
 
 const jdKeyword = ref("");
+const companyKeyword = ref("");
+const companies = ref([]);
+
+async function searchCompany() {
+  const kw = companyKeyword.value.trim();
+  if (!kw) return store.toast("请输入公司关键词（如：示例公司）", "error");
+  busy.value = true;
+  try {
+    const out = await api.bossCompanySearch({ keyword: kw });
+    companies.value = out.companies || [];
+    store.toast(`搜索到 ${out.fetched} 家公司（新增 ${out.added}，累计 ${out.total}）`, "ok");
+    await store.load();
+  } catch (e) {
+    store.toast(e.message || "搜索公司失败", "error");
+  } finally {
+    busy.value = false;
+  }
+}
 
 async function searchJd() {
   const kw = jdKeyword.value.trim();
@@ -189,13 +207,25 @@ async function apply() {
         <p class="sub">招聘 JD（BOSS 直聘 <code>boss-jobs.json</code>）→ 技能频次 + 岗位要求 → 一键合入 词典 / 岗位 / 岗位矩阵</p>
       </div>
       <div class="inline-actions" v-if="canWrite">
-        <input v-model="jdKeyword" placeholder="搜索关键词，如 安全架构师" style="width: 170px" @keyup.enter="searchJd" />
+        <input v-model="jdKeyword" placeholder="搜索职位，如 安全架构师" style="width: 150px" @keyup.enter="searchJd" />
         <button class="btn primary small" :disabled="busy" @click="searchJd">拉取 JD</button>
+        <input v-model="companyKeyword" placeholder="搜索公司，如 示例公司" style="width: 140px" @keyup.enter="searchCompany" />
+        <button class="btn ghost small" :disabled="busy" @click="searchCompany">搜索公司</button>
         <button class="btn ghost small" :disabled="busy" title="离线/批量：boss-cli --template 导出的 boss-jobs.json" @click="fileInput.click()">导入 JD（boss-jobs.json）</button>
         <input ref="fileInput" type="file" accept=".json,application/json" style="display: none" @change="onFile" />
         <button class="btn ghost small" :disabled="busy" @click="openBossQr">BOSS 扫码登录</button>
         <button v-if="jds.length" class="btn primary small" :disabled="busy" @click="analyze">分析 JD</button>
         <button v-if="analysis" class="btn primary small" :disabled="busy" @click="apply">一键合入词典 / 岗位矩阵</button>
+      </div>
+    </div>
+
+    <div v-if="companies.length" class="card" style="margin-bottom: 14px">
+      <h3>公司搜索结果 <span class="hint">{{ companies.length }} 家</span>
+        <button class="btn ghost small" @click="companies = []">收起</button>
+      </h3>
+      <div v-for="c in companies" :key="c.code || c.name" class="kv-row">
+        <span class="k"><b>{{ c.name }}</b></span>
+        <span class="v small muted">code {{ c.code || "—" }}</span>
       </div>
     </div>
 

@@ -12,6 +12,7 @@ function normalizeData(d) {
   d.skillCandidates = d.skillCandidates || [];
   d.pluginConfig = d.pluginConfig || {};
   d.pluginInstalled = d.pluginInstalled || [];
+  d.jds = d.jds || [];
   d.users = d.users || [];
   d.sessions = d.sessions || {};
   if (d.interestResult === undefined) d.interestResult = null;

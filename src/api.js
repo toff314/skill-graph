@@ -69,6 +69,12 @@ export const api = {
   setPlugins: (installed) => request("PUT", "/api/plugins", { installed }),
   installPlugin: (id) => request("POST", `/api/plugins/${encodeURIComponent(id)}/install`),
   savePluginConfig: (id, values) => request("PUT", `/api/plugins/${encodeURIComponent(id)}/config`, { values }),
+  // jd（BOSS 直聘招聘 JD → 词典/岗位）
+  importJd: (body) => request("POST", "/api/jd/import", body),
+  analyzeJd: () => request("POST", "/api/jd/analyze"),
+  applyJd: () => request("POST", "/api/jd/apply"),
+  // personal-data.json（采集 skill 产物）
+  collectImport: (body) => request("POST", "/api/me/collect-import", body),
   // export / import
   exportData: () => request("GET", "/api/export"),
   importData: (bundle) => request("POST", "/api/import", bundle),

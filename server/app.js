@@ -5,13 +5,14 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { rankCandidates, computeGaps, autoPick } from "./matching.js";
-import { suggestProjectSkills } from "./ai.js";
+import { suggestProjectSkills, KEYWORD_HINTS } from "./ai.js";
 import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
 import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
+import { analyzeJds, applyJdAnalysis } from "./jd.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const execFileAsync = promisify(execFile);
@@ -656,6 +657,111 @@ export function createApp(store) {
     store.audit(req.actor, "roleReqs.update", req.params.rid, `${reqs.length} 项`);
     store.save();
     ok(res, reqs);
+  });
+
+  // ---------------- JD（BOSS 直聘招聘 JD：导入 → 分析 → 一键合入词典/岗位/岗位矩阵） ----------------
+  function normalizeJd(raw) {
+    const j = raw || {};
+    return {
+      jobId: String(j.jobId || j.encryptJobId || "").slice(0, 80),
+      title: String(j.title || j.jobName || "").slice(0, 120),
+      company: (j.company && j.company.name) || "",
+      city: (j.location && j.location.cityName) || j.city || "",
+      salary: (j.salary && j.salary.raw) || "",
+      experience: j.experience || "",
+      degree: j.degree || "",
+      skills: Array.isArray(j.skills) ? j.skills.slice(0, 30).map((x) => String(x).slice(0, 40)) : [],
+      description: j.description ? String(j.description).slice(0, 4000) : "",
+      url: j.url || "",
+      fetchedAt: j.fetchedAt || "",
+    };
+  }
+
+  app.post("/api/jd/import", requirePerm("skill:write"), (req, res) => {
+    const parsed = z
+      .object({ jobs: z.array(z.any()).min(1).max(5000) })
+      .passthrough()
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    d.jds = d.jds || [];
+    let added = 0;
+    let updated = 0;
+    for (const raw of parsed.data.jobs) {
+      const job = normalizeJd(raw);
+      if (!job.jobId && !job.title) continue;
+      if (!job.jobId) job.jobId = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      const idx = d.jds.findIndex((x) => x.jobId === job.jobId);
+      if (idx >= 0) {
+        d.jds[idx] = job;
+        updated++;
+      } else {
+        d.jds.push(job);
+        added++;
+      }
+    }
+    if (d.jds.length > 2000) d.jds = d.jds.slice(-2000);
+    store.audit(req.actor, "jd.import", "", `+${added} / ~${updated}（共 ${d.jds.length}）`);
+    store.save();
+    ok(res, { added, updated, total: d.jds.length });
+  });
+
+  app.post("/api/jd/analyze", requirePerm("skill:write"), (req, res) => {
+    const d = store.data;
+    const jds = d.jds || [];
+    if (!jds.length) return fail(res, 400, "VALIDATION", "还没有导入 JD（先导入 boss-jobs.json）");
+    ok(res, analyzeJds(jds));
+  });
+
+  app.post("/api/jd/apply", requirePerm("skill:write"), (req, res) => {
+    const d = store.data;
+    const jds = d.jds || [];
+    if (!jds.length) return fail(res, 400, "VALIDATION", "还没有导入 JD");
+    const analysis = analyzeJds(jds);
+    const out = applyJdAnalysis(d, analysis);
+    store.audit(req.actor, "jd.apply", "", `技能 +${out.addedSkills.length} / 岗位 +${out.addedRoles.length}`);
+    store.save();
+    ok(res, { ...out, totalSkills: d.skills.length, roles: d.roles.length });
+  });
+
+  // ---------------- personal-data.json 导入（采集 skill 的产物 → 我的档案） ----------------
+  app.post("/api/me/collect-import", (req, res) => {
+    const d = store.data;
+    const person = d.people.find((p) => p.id === req.account.personId);
+    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+    const body = req.body || {};
+    const src = body.sources || {};
+    if (!body.sources && !body.raw) return fail(res, 400, "VALIDATION", "不是 personal-data.json（缺 sources / raw）");
+
+    // 线索：简历关键词 + wiki 标题 + 工时系统项目 + git 目录
+    const clues = new Set();
+    const resumeKw = (src.resume && src.resume.keywords) || (body.raw && body.raw.resume && body.raw.resume.keywords) || [];
+    for (const k of resumeKw) clues.add(String(k));
+    for (const t of (src.wiki && src.wiki.top) || []) clues.add(String(t));
+    for (const t of (src.tengyun && src.tengyun.topProjects) || []) clues.add(String(t && t.name ? t.name : t));
+    for (const t of (src.git && src.git.topDirs) || []) clues.add(String(t));
+    const lowerClues = [...clues].map((x) => x.toLowerCase()).join(" ");
+
+    const matched = [];
+    const today = new Date().toISOString().slice(0, 10);
+    for (const sk of d.skills || []) {
+      const words = [sk.name, ...(KEYWORD_HINTS[sk.id] || [])].filter(Boolean);
+      const hits = words.filter((w) => lowerClues.includes(String(w).toLowerCase()));
+      if (!hits.length) continue;
+      matched.push(sk.id);
+      if (!person.skills[sk.id]) person.skills[sk.id] = { level: 2, status: "pending", ev: [] };
+      const ev = person.skills[sk.id].ev || (person.skills[sk.id].ev = []);
+      ev.push({ t: "采集", d: today, text: `采集命中：${hits.join("、")}` });
+    }
+
+    person.collect = {
+      at: new Date().toISOString(),
+      sources: Object.keys(src).filter((k) => src[k] && src[k].available !== false),
+      matched,
+    };
+    store.audit(req.actor, "me.collect-import", person.id, `命中 ${matched.length} 项技能`);
+    store.save();
+    ok(res, { matched, sources: person.collect.sources, totalSkills: Object.keys(person.skills).length });
   });
 
   // ---------------- staffing ----------------

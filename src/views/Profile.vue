@@ -154,6 +154,30 @@ const radar = computed(() => {
 
 const canSwitchPerson = computed(() => store.role !== "employee");
 
+// 导入个人采集数据（skillgraph-collect 产出的 personal-data.json）
+const collectInput = ref(null);
+async function onCollectFile(e) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  let data;
+  try {
+    data = JSON.parse(await f.text());
+  } catch {
+    return store.toast("文件不是合法 JSON", "error");
+  }
+  store.busy = true;
+  try {
+    const out = await api.collectImport(data);
+    store.toast(`采集数据已导入：命中技能 ${out.matched.length} 项（待确认）`, "ok");
+    await store.load();
+  } catch (err) {
+    store.toast(err.message || "导入失败", "error");
+  } finally {
+    store.busy = false;
+  }
+}
+
 const evidence = computed(() => {
   const p = person.value;
   const keys = Object.keys(p.skills || {});
@@ -181,6 +205,8 @@ function switchPerson(e) {
             <option v-for="x in D.people" :key="x.id" :value="x.id">{{ x.name }} · {{ roleName(D, x.role) }}</option>
           </select>
         </label>
+        <button v-if="isSelf" class="btn ghost small" :disabled="store.busy" @click="collectInput.click()">导入采集数据（personal-data.json）</button>
+        <input v-if="isSelf" ref="collectInput" type="file" accept=".json,application/json" style="display: none" @change="onCollectFile" />
         <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
       </div>
     </div>

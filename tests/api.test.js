@@ -440,3 +440,64 @@ test("账号：bootstrap 不泄露 users / sessions / pluginConfig；管理员�
   assert.equal(boot.pluginConfig, undefined);
   assert.equal(boot.me.username, "admin");
 });
+
+test("JD 导入 → 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", async () => {
+  const jds = {
+    schemaVersion: "1.0",
+    source: "boss.zhipin.com",
+    jobs: [
+      { jobId: "j1", title: "安全架构师", company: { name: "A" }, location: { cityName: "北京" }, salary: { raw: "50-80K" }, skills: ["云安全", "Kubernetes"], description: "负责云安全架构设计，熟悉 Kubernetes 与渗透测试" },
+      { jobId: "j2", title: "安全运营工程师", company: { name: "B" }, location: { cityName: "上海" }, skills: ["云安全"], description: "安全运营、应急响应、合规" },
+      { jobId: "j3", title: "后端开发工程师", company: { name: "C" }, skills: ["Go", "MySQL"], description: "Go 后端开发，微服务，MySQL" },
+      { jobId: "j4", title: "高级后端开发", company: { name: "D" }, skills: ["Go", "Redis"], description: "Go/Redis/微服务" },
+    ],
+  };
+
+  const denied = await req("POST", "/api/jd/import", jds, "employee");
+  assert.equal(denied.status, 403);
+
+  const imp = await req("POST", "/api/jd/import", jds, "admin");
+  assert.equal(imp.status, 200);
+  assert.equal(imp.json.data.added, 4);
+
+  const an = await req("POST", "/api/jd/analyze", undefined, "admin");
+  assert.equal(an.status, 200);
+  assert.ok(an.json.data.skills.some((s) => s.name === "云安全" && s.count >= 2));
+  const sec = an.json.data.roles.find((r) => r.id === "sec");
+  assert.ok(sec && sec.jobs >= 2);
+  assert.ok(sec.reqs.some((r) => r.skill === "云安全"));
+
+  const ap = await req("POST", "/api/jd/apply", undefined, "admin");
+  assert.equal(ap.status, 200);
+  assert.ok(ap.json.data.addedSkills.includes("云安全"));
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  const yun = boot.skills.find((s) => s.name === "云安全");
+  assert.ok(yun, "词典应新增「云安全」");
+  assert.ok(boot.roles.some((r) => r.id === "sec"));
+  assert.ok((boot.roleReqs.sec || []).some(([sid]) => sid === yun.id), "岗位矩阵应写入该技能");
+  assert.ok(boot.audits.some((a) => a.action === "jd.apply"));
+  // JD 列表进 bootstrap
+  assert.equal(boot.jds.length, 4);
+});
+
+test("个人采集数据导入：personal-data.json → 我的档案技能证据（pending）", async () => {
+  const personal = {
+    format: "skillgraph-personal-v1",
+    sources: {
+      resume: { available: true, chars: 5000, keywords: ["Go", "Kubernetes", "云安全平台"] },
+      git: { available: true, total: 100, topDirs: ["app/services"] },
+      wiki: { available: true, pages: 3, top: ["《云安全平台 3.2.0 设计》"] },
+    },
+    raw: {},
+  };
+  const r = await req("POST", "/api/me/collect-import", personal, "employee");
+  assert.equal(r.status, 200);
+  assert.ok(r.json.data.matched.length > 0, "应命中若干技能");
+
+  const boot = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  const me = boot.people.find((p) => p.id === boot.me.personId);
+  const evSkills = Object.entries(me.skills).filter(([, s]) => (s.ev || []).some((e) => e.t === "采集"));
+  assert.ok(evSkills.length > 0, "应写入「采集」证据");
+  assert.ok(boot.audits.some((a) => a.action === "me.collect-import"));
+});

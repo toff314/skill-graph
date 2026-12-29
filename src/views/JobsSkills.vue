@@ -5,6 +5,7 @@ import { useAppStore } from "../store.js";
 import Jobs from "./Jobs.vue";
 import Dictionary from "./Dictionary.vue";
 import GradeStd from "./GradeStd.vue";
+import Jd from "./Jd.vue";
 
 const store = useAppStore();
 const route = useRoute();
@@ -17,6 +18,7 @@ const perms = computed(() => {
 const canSkill = computed(() => perms.value.includes("*") || perms.value.includes("skill:write"));
 const TABS = computed(() => [
   ["jobs", "岗位"],
+  ["jd", "JD 洞察"],
   ...(canSkill.value ? [["dictionary", "技能词典"]] : []),
   ["grade", "任职资格"],
 ]);
@@ -32,6 +34,7 @@ const tab = computed({
       <button v-for="[k, n] in TABS" :key="k" class="tab-btn" :class="{ active: tab === k }" @click="tab = k">{{ n }}</button>
     </div>
     <Jobs v-if="tab === 'jobs'" />
+    <Jd v-else-if="tab === 'jd'" />
     <Dictionary v-else-if="tab === 'dictionary'" />
     <GradeStd v-else />
   </div>

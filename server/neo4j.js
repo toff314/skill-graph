@@ -31,19 +31,21 @@ export function buildRelations(d) {
   return { nodes, links };
 }
 
-const NODE_LABELS = { person: "Person", skill: "Skill", project: "Project", team: "Team" };
+// 全部加 SG 前缀 + sg:true 标记，避免和同库里的业务数据碰撞（如 cloudsec 库的 CloudPolicy 等）
+const NODE_LABELS = { person: "SGPerson", skill: "SGSkill", project: "SGProject", team: "SGTeam" };
 
 export async function syncNeo4j(d, cfg = {}) {
   const uri = String(cfg.uri || "").replace(/\/+$/, "");
   if (!uri) throw new Error("未配置 Neo4j 地址（系统 → 插件 → Neo4j 关系图分析 → 配置）");
+  const database = String(cfg.database || "neo4j");
   const rel = buildRelations(d);
-  const statements = [{ statement: "MATCH (n) DETACH DELETE n" }];
+  const statements = [{ statement: "MATCH (n) WHERE n.sg = true DETACH DELETE n" }];
 
   for (const [type, label] of Object.entries(NODE_LABELS)) {
     const list = rel.nodes.filter((n) => n.type === type);
     if (!list.length) continue;
     statements.push({
-      statement: `UNWIND $rows AS row MERGE (n:${label} {id: row.id}) SET n += row.props`,
+      statement: `UNWIND $rows AS row MERGE (n:${label} {id: row.id}) SET n += row.props, n.sg = true`,
       parameters: {
         rows: list.map((n) => ({
           id: n.id,
@@ -63,7 +65,7 @@ export async function syncNeo4j(d, cfg = {}) {
     const list = rel.links.filter((l) => l.type === type);
     if (!list.length) continue;
     statements.push({
-      statement: `UNWIND $rows AS row MATCH (a {id: row.from}), (b {id: row.to}) MERGE (a)-[r:${type}]->(b) SET r += row.props`,
+      statement: `UNWIND $rows AS row MATCH (a {id: row.from}), (b {id: row.to}) WHERE a.sg = true AND b.sg = true MERGE (a)-[r:${type}]->(b) SET r += row.props`,
       parameters: {
         rows: list.map((l) => ({
           from: l.from,
@@ -75,7 +77,7 @@ export async function syncNeo4j(d, cfg = {}) {
   }
 
   const auth = Buffer.from(`${cfg.user || "neo4j"}:${cfg.password || ""}`).toString("base64");
-  const resp = await fetch(`${uri}/db/neo4j/tx/commit`, {
+  const resp = await fetch(`${uri}/db/${encodeURIComponent(database)}/tx/commit`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Basic ${auth}` },
     body: JSON.stringify({ statements }),

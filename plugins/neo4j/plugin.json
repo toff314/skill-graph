@@ -5,9 +5,13 @@
   "kind": "graph",
   "description": "可选：把 人—技能—项目—团队 投影到 Neo4j（HTTP Transaction API），用 Cypher 做关系分析（技能分布 / 单点风险 / 成长）；不装也能用内置图",
   "author": "core",
-  "tenants": ["*"],
+  "tenants": [
+    "*"
+  ],
   "docs": "README.md",
-  "capabilities": ["graph"],
+  "capabilities": [
+    "graph"
+  ],
   "config": [
     {
       "key": "uri",
@@ -32,6 +36,15 @@
       "required": false,
       "where": "全局参数（租户级，存表）",
       "how": "Neo4j 登录密码"
+    },
+    {
+      "key": "database",
+      "label": "Neo4j 数据库名",
+      "type": "text",
+      "required": false,
+      "where": "全局参数（租户级，存表）",
+      "how": "默认 neo4j；同库有其他业务数据（如 cloudsec 库）时填对应库名（节点带 SG* 前缀 + sg:true，只清自己的节点）",
+      "default": "neo4j"
     }
   ]
 }

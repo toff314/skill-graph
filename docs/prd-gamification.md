@@ -182,6 +182,8 @@
 
 #### `neo4j`（可选图分析插件）
 - 不装也能用主流程；装了可把 `人—技能—项目—团队` 投影成图，跑关系分析（见 §6.7）
+- 配置：`uri`（http://host:7474）/ `user` / `password` / `database`（默认 neo4j；同库有业务数据时填业务库名，如 `cloudsec`）
+- 节点统一 `SGPerson/SGSkill/SGProject/SGTeam` + `sg:true`，同步只删 `sg:true` 的节点，不动同库其它业务数据（如 cloudsec 的 CloudPolicy）
 
 ### 4.3 AI vs 程序 边界
 

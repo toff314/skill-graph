@@ -137,13 +137,16 @@ const radar = computed(() => {
   };
 });
 
+const canSwitchPerson = computed(() => store.role !== "employee");
+
 const evidence = computed(() => {
   const p = person.value;
-  const sid = skillId.value && p.skills[skillId.value] ? skillId.value : Object.keys(p.skills)[0];
+  const keys = Object.keys(p.skills || {});
+  if (!keys.length) return null;
+  const sid = skillId.value && p.skills[skillId.value] ? skillId.value : keys[0];
   const s = p.skills[sid];
   const sk = skillOf(D.value, sid);
-  const evs = s.ev && s.ev.length ? s.ev : [{ t: s.status === "pending" ? "规则" : "项目", d: "2026-10", text: "2026 Q4 项目 / 绩效证据（示例）" }];
-  return { sid, s, sk, evs };
+  return { sid, s, sk, evs: s.ev || [] };
 });
 
 function switchPerson(e) {
@@ -157,7 +160,7 @@ function switchPerson(e) {
     <div class="page-head">
       <div><h1>我的技能档案</h1><p class="sub">数据 → 标签 → 画像 → 证据链 · 本人可见全量</p></div>
       <div class="inline-actions">
-        <label class="small muted">
+        <label v-if="canSwitchPerson" class="small muted">
           切换人物：
           <select :value="person.id" @change="switchPerson">
             <option v-for="x in D.people" :key="x.id" :value="x.id">{{ x.name }} · {{ roleName(D, x.role) }}</option>
@@ -215,7 +218,7 @@ function switchPerson(e) {
               v-for="sid in g.items"
               :key="sid"
               class="skill-row"
-              :class="{ active: evidence.sid === sid }"
+              :class="{ active: evidence && evidence.sid === sid }"
               @click="skillId = sid"
             >
               <span class="sk-name">{{ skillOf(D, sid).name }}</span>
@@ -229,7 +232,7 @@ function switchPerson(e) {
       </div>
     </div>
 
-    <div class="card mt14">
+    <div class="card mt14" v-if="evidence">
       <h3>
         证据链 · {{ evidence.sk.name }}
         <span class="badge" :class="STATUS_CLS[evidence.s.status]">{{ STATUS_TXT[evidence.s.status] }}</span>
@@ -240,6 +243,7 @@ function switchPerson(e) {
           <span class="ev-type">{{ e.t }}</span>
           <div class="ev-body">{{ e.text }}<span class="ev-date">{{ e.d || "" }}</span></div>
         </div>
+        <p v-if="!evidence.evs.length" class="small muted">🔒 无证据可见（仅本人 / HR / 管理员可查看证据原文）</p>
       </div>
       <p class="small muted" style="margin: 8px 0 0">
         规则：技能等级来自「证据 + 上级/评委确认」，不自动认定；AI 抽取结果只进入待确认队列。

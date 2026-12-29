@@ -44,7 +44,7 @@ const side = computed(() => {
   return { type: "project", pr };
 });
 
-const hit = computed(() => D.value.people.filter((p) => levelOf(p, qa.value) > 0 && levelOf(p, qb.value) > 0 && p.load <= maxLoad.value));
+const hit = computed(() => D.value.people.filter((p) => levelOf(p, qa.value) > 0 && levelOf(p, qb.value) > 0 && (p.load == null || p.load <= maxLoad.value)));
 
 function switchMode(m) {
   mode.value = m;
@@ -94,7 +94,7 @@ function switchMode(m) {
         <template v-else-if="side.type === 'person'">
           <h3>人物 · {{ side.p.name }}</h3>
           <div class="kv"><span>角色</span><b>{{ roleName(D, side.p.role) }}</b></div>
-          <div class="kv"><span>当前负荷</span><b>{{ side.p.load }}%</b></div>
+          <div class="kv"><span>当前负荷</span><b>{{ side.p.load != null ? side.p.load + "%" : "—" }}</b></div>
           <div class="kv"><span>技能数</span><b>{{ Object.keys(side.p.skills || {}).length }}</b></div>
           <div class="mt14"><RouterLink class="btn primary small" to="/profile">查看技能档案 →</RouterLink></div>
         </template>
@@ -137,7 +137,7 @@ function switchMode(m) {
           <template v-if="hit.length">
             <span v-for="p in hit" :key="p.id" class="qm">
               {{ p.name }}
-              <small>{{ skillOf(D, qa).name }} L{{ levelOf(p, qa) }} · {{ skillOf(D, qb).name }} L{{ levelOf(p, qb) }} · 负荷 {{ p.load }}%</small>
+              <small>{{ skillOf(D, qa).name }} L{{ levelOf(p, qa) }} · {{ skillOf(D, qb).name }} L{{ levelOf(p, qb) }} · 负荷 {{ p.load != null ? p.load + "%" : "—" }}</small>
             </span>
           </template>
           <span v-else class="muted">没有命中（试试放宽负荷阈值）</span>

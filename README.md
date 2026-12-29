@@ -85,11 +85,11 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 
 | 端 | 角色 | 默认页 | 可见页面 | 能写的操作 |
 |---|---|---|---|---|
-| 用户端 | 员工 employee | 我的技能档案 | 我的技能档案 / 概览 / 团队技能地图 / 技能图谱 / 绩效闭环 | 确认/驳回自己的 AI 技能证据 |
+| 用户端 | 员工 employee | 我的技能档案 | 我的技能档案 / 概览 / 团队技能地图 / 技能图谱 / 绩效闭环 / 任职资格 / 职业兴趣测评 / 插件 | 确认/驳回自己的 AI 证据；绩效过程记录 / 复盘；保存自己的 RIASEC 测评 |
 | 管理端 | 主管 / 项目负责人 manager | 概览 | 全部 + 排兵布阵 | 项目 / 需求 / 组队 / AI 拆解、绩效过程/复盘、确认证据 |
-| 管理端 | HRBP hrbp | 概览 | 概览 / 团队技能地图 / 技能图谱 / 我的技能档案 / 绩效闭环 | 绩效过程/复盘、确认证据 |
-| 管理端 | COE / HR coe | 概览 | 概览 / 技能词典 / 我的技能档案 / 团队技能地图 / 技能图谱 | 技能词典 CRUD、人员技能等级 |
-| 管理端 | 管理员 admin | 概览 | 全部 8 页 | 全部（含审计日志、重置演示数据） |
+| 管理端 | HRBP hrbp | 概览 | 概览 / 团队技能地图 / 技能图谱 / 我的技能档案 / 绩效闭环 / 任职资格 / 职业兴趣测评 / 插件 | 绩效过程/复盘、确认证据、**岗位技能矩阵（role:write）** |
+| 管理端 | COE / HR coe | 概览 | 概览 / 技能词典 / 我的技能档案 / 团队技能地图 / 技能图谱 / 任职资格 / 职业兴趣测评 / 插件 / **审计日志** | 技能词典 CRUD、人员技能等级、岗位技能矩阵、审计查看 |
+| 管理端 | 管理员 admin | 概览 | 全部 | 全部（含审计日志、导出/导入、重置、插件安装） |
 
 - 用户端（员工）：登录后默认进「我的技能档案」，看不看得到管理页由 `pages` 限制；
 - 管理端（主管/HR）：主管进「排兵布阵」「绩效闭环」；COE 进「技能词典」；管理员进「审计日志」。
@@ -102,8 +102,8 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
 | GET | `/api/health` | — | 健康检查 |
-| GET | `/api/bootstrap` | — | 全量数据（含 `rbacRoles`） |
-| GET | `/api/audits?limit=50` | — | 审计日志 |
+| GET | `/api/bootstrap` | — | 数据（含 `rbacRoles`）；`people` 按角色裁剪（见「数据可见性」） |
+| GET | `/api/audits?limit=50` | `audit:read` | 审计日志（admin / COE·HR） |
 | POST | `/api/skills` | `skill:write` | 新增技能 |
 | PUT | `/api/skills/:id` | `skill:write` | 编辑技能 |
 | DELETE | `/api/skills/:id` | `skill:write` | 删除技能（被引用 → 409） |
@@ -114,13 +114,15 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | PUT | `/api/projects/:id/team` | `project:write` | 保存组队 |
 | POST | `/api/projects/:id/ai-suggest` | `project:write` | **AI 拆解项目 → 技能需求**（LLM 失败降级规则） |
 | PUT | `/api/people/:pid/skills/:sid` | `people:write` | 调整成员技能等级/状态（level=0 删除） |
-| POST | `/api/staffing/match` | — | 服务端匹配：候选排序 + 缺口 |
-| POST | `/api/staffing/auto` | — | 一键推荐组队 |
+| POST | `/api/staffing/match` | `project:write` | 服务端匹配：候选排序 + 缺口 |
+| POST | `/api/staffing/auto` | `project:write` | 一键推荐组队 |
+| PUT | `/api/roles/:rid/reqs` | `role:write` | 保存岗位技能矩阵（M2：HRBP / COE） |
 | POST | `/api/performance/suggestions/:id/confirm` | `suggest:confirm` | 确认 AI 技能证据（回写档案证据） |
 | POST | `/api/performance/suggestions/:id/reject` | `suggest:confirm` | 驳回 |
 | POST | `/api/performance/checkins` | `perf:write` | 新增过程记录 |
 | PUT | `/api/performance/retro` | `perf:write` | 保存复盘记录 |
 | POST | `/api/admin/reset` | `*` | 重置演示数据 |
+| GET | `/api/export` | `*` | 导出全部数据（仅管理员） |
 
 ### 角色权限
 
@@ -128,11 +130,27 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 |---|---|
 | 管理员 admin | `*` |
 | 主管 / 项目负责人 manager | `project:write`, `suggest:confirm`, `perf:write` |
-| COE / HR coe | `skill:write`, `people:write` |
-| HRBP hrbp | `perf:write`, `suggest:confirm` |
-| 员工 employee | `suggest:confirm`（只读其余） |
+| COE / HR coe | `skill:write`, `people:write`, `role:write`, `audit:read` |
+| HRBP hrbp | `perf:write`, `suggest:confirm`, `role:write` |
+| 员工 employee | `suggest:confirm`, `perf:write`（只读其余） |
 
 左侧栏可切换当前角色验证权限；服务端始终校验 `X-Role`。
+
+### 数据可见性（按角色裁剪）
+
+`GET /api/bootstrap` 的 `people` 按角色裁剪（`server/visibility.js`），对应需求「隐私与合规：员工本人可见全量，直接主管只看到技能和负荷，同事只能看到技能标签」：
+
+| 视角 | 可见内容 |
+|---|---|
+| 本人（`isMe`） | 全量（技能 + 证据原文 + 职级 + 负荷 + 测评 + 简历） |
+| admin / COE / HRBP | 全量 |
+| manager（直接主管） | 别人：技能（等级 + 状态）+ 负荷；无证据原文 / 职级 / 测评 |
+| employee（同事） | 别人：只有技能标签（等级 + 状态）；无证据 / 负荷 / 职级 / 测评 |
+
+- `people[].projects` 保留（技能图谱「人—项目」边全员可见）
+- 「我的技能档案」：employee 不显示「切换人物」；无证据时显示「🔒 无证据可见」，不再回退假数据
+- `riasec` 保存：本人或 `people:write`（HR / 管理员可代保存）
+- 审计日志页（admin / COE）另有「角色权限矩阵」（读 `ROLE_DEFS`）+「使用与效果指标」
 
 ## AI 拆解（项目 → 技能需求）
 

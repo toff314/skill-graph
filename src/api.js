@@ -50,6 +50,7 @@ export const api = {
   updatePersonSkill: (pid, sid, body) => request("PUT", `/api/people/${pid}/skills/${sid}`, body),
   // staffing
   match: (projectId) => request("POST", "/api/staffing/match", { projectId }),
+  updateRoleReqs: (rid, reqs) => request("PUT", `/api/roles/${encodeURIComponent(rid)}/reqs`, { reqs }),
   autoPick: (projectId, selected) => request("POST", "/api/staffing/auto", { projectId, selected }),
   // performance
   confirmSuggestion: (id) => request("POST", `/api/performance/suggestions/${id}/confirm`),

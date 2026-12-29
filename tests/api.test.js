@@ -93,12 +93,14 @@ test("suggestion confirm: works once, second is conflict", async () => {
   assert.equal(two.status, 409);
 });
 
-test("retro save: forbidden for employee, ok for manager", async () => {
-  const denied = await req("PUT", "/api/performance/retro", { note: "x" }, "employee");
-  assert.equal(denied.status, 403);
-  const ok = await req("PUT", "/api/performance/retro", { note: "本期亮点：云安全平台 发布" }, "manager");
+test("绩效闭环（M8）：员工可加过程记录 / 保存复盘，manager 也可", async () => {
+  const ck = await req("POST", "/api/performance/checkins", { date: "2026-12-20", stage: "过程管理", text: "员工补一条过程记录" }, "employee");
+  assert.equal(ck.status, 200);
+  const ok = await req("PUT", "/api/performance/retro", { note: "本期亮点：云安全平台 发布" }, "employee");
   assert.equal(ok.status, 200);
   assert.equal(ok.json.data.retroNote, "本期亮点：云安全平台 发布");
+  const mg = await req("PUT", "/api/performance/retro", { note: "主管复盘" }, "manager");
+  assert.equal(mg.status, 200);
 });
 
 test("skill delete is blocked when in use, allowed when unused", async () => {
@@ -242,4 +244,68 @@ test("plugins: 列表接口 + 非管理员不能改安装列表 + 未知插件 4
 
   const bad = await req("PUT", "/api/plugins", { installed: ["no-such-plugin"] }, "admin");
   assert.equal(bad.status, 400);
+});
+
+
+test("权限封口：audits 需 audit:read、export 需 admin、staffing 需 project:write", async () => {
+  const yes = async (m, u, b, role) => (await req(m, u, b, role)).status;
+
+  assert.equal(await yes("GET", "/api/audits", undefined, "employee"), 403);
+  assert.equal(await yes("GET", "/api/audits", undefined, "manager"), 403);
+  assert.equal(await yes("GET", "/api/audits", undefined, "coe"), 200);
+
+  assert.equal(await yes("GET", "/api/export", undefined, "employee"), 403);
+  assert.equal(await yes("GET", "/api/export", undefined, "coe"), 403);
+  assert.equal(await yes("GET", "/api/export", undefined, "admin"), 200);
+
+  assert.equal(await yes("POST", "/api/staffing/match", { projectId: "P-CLOUD" }, "employee"), 403);
+  assert.equal(await yes("POST", "/api/staffing/auto", { projectId: "P-CLOUD" }, "employee"), 403);
+  assert.equal(await yes("POST", "/api/staffing/match", { projectId: "P-CLOUD" }, "manager"), 200);
+});
+
+test("riasec: 员工只能保存自己的测评，不能改别人", async () => {
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  const me = boot.people.find((p) => p.isMe) || boot.people[0];
+  const other = boot.people.find((p) => p.id !== me.id);
+  const scored = { scores: { R: 1, I: 2, A: 3, S: 4, E: 5, C: 1 }, code: "IES" };
+
+  const denied = await req("POST", `/api/people/${other.id}/riasec`, scored, "employee");
+  assert.equal(denied.status, 403);
+
+  const mine = await req("POST", `/api/people/${me.id}/riasec`, scored, "employee");
+  assert.equal(mine.status, 200);
+});
+
+test("隐私分级：employee 看别人只有技能标签；manager 多负荷；HR/管理员全量", async () => {
+  const emp = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  const meE = emp.people.find((p) => p.isMe);
+  assert.ok(Object.values(meE.skills).some((s) => s.ev && s.ev.length), "本人应看到证据原文");
+  const otherE = emp.people.find((p) => !p.isMe);
+  assert.ok(Object.keys(otherE.skills).length > 0, "同事仍能看到技能标签（等级/状态）");
+  for (const s of Object.values(otherE.skills)) assert.ok(!s.ev, "同事不应看到 ev 证据");
+  assert.equal(otherE.load, undefined, "同事不应看到负荷");
+  assert.equal(otherE.gradeT, undefined, "同事不应看到职级");
+
+  const mgr = (await req("GET", "/api/bootstrap", undefined, "manager")).json.data;
+  const otherM = mgr.people.find((p) => !p.isMe);
+  assert.ok(otherM.load > 0, "主管应看到负荷");
+  for (const s of Object.values(otherM.skills)) assert.ok(!s.ev, "主管不应看到 ev 证据");
+
+  const hrbp = (await req("GET", "/api/bootstrap", undefined, "hrbp")).json.data;
+  assert.equal(typeof hrbp.people.find((p) => !p.isMe).load, "number", "HRBP 看全量（含负荷）");
+  const admin = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
+  assert.equal(typeof admin.people.find((p) => !p.isMe).load, "number", "管理员看全量");
+});
+
+test("岗位技能矩阵（M2）：HRBP 可维护（role:write），employee 403，未知技能 400", async () => {
+  const denied = await req("PUT", "/api/roles/backend/reqs", { reqs: [["BE01", 3]] }, "employee");
+  assert.equal(denied.status, 403);
+  const bad = await req("PUT", "/api/roles/backend/reqs", { reqs: [["NOPE", 3]] }, "hrbp");
+  assert.equal(bad.status, 400);
+  const ok = await req("PUT", "/api/roles/backend/reqs", { reqs: [["BE01", 3], ["SEC01", 2]] }, "hrbp");
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.json.data, [["BE01", 3], ["SEC01", 2]]);
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.deepEqual(boot.roleReqs.backend, [["BE01", 3], ["SEC01", 2]]);
+  assert.ok(boot.audits.some((a) => a.action === "roleReqs.update"));
 });

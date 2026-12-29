@@ -5,6 +5,7 @@ import { suggestProjectSkills } from "./ai.js";
 import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
 import { pluginsForTenant, readTenantInstalled, writeTenantInstalled } from "./plugins.js";
+import { peopleForRole } from "./visibility.js";
 import { extractResumeSkills, extractResumeText } from "./resume.js";
 
 const ok = (res, data) => res.json({ ok: true, data });
@@ -111,7 +112,10 @@ export function createApp(store) {
   }
 
   app.get("/api/bootstrap", (req, res) => {
-    ok(res, { ...store.data, rbacRoles: ROLE_DEFS, interest: loadInterest(), plugins: pluginsForTenant(tenantId()) });
+    // 数据可见性分级：按角色裁剪 people（本人全量 / HR 全量 / 主管技能+负荷 / 同事技能标签）
+    const data = { ...store.data, rbacRoles: ROLE_DEFS, interest: loadInterest(), plugins: pluginsForTenant(tenantId()) };
+    data.people = peopleForRole(store.data.people, req.roleId);
+    ok(res, data);
   });
 
   // ---------------- plugins（插件注册表 + 租户安装列表；标准见 plugins/README.md） ----------------
@@ -133,7 +137,7 @@ export function createApp(store) {
     }
   });
 
-  app.get("/api/audits", (req, res) => {
+  app.get("/api/audits", requirePerm("audit:read"), (req, res) => {
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
     ok(res, store.data.audits.slice(0, limit));
   });
@@ -463,14 +467,36 @@ export function createApp(store) {
     const d = store.data;
     const p = d.people.find((x) => x.id === req.params.id);
     if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    if (!can(req.roleId, "people:write") && !p.isMe) {
+      return fail(res, 403, "FORBIDDEN", "只能保存自己的测评结果（HR / 管理员可代保存）");
+    }
     p.riasec = { ...parsed.data, at: new Date().toISOString().slice(0, 10) };
     store.audit(req.user.name, "riasec.save", p.id, parsed.data.code);
     store.save();
     ok(res, p.riasec);
   });
 
+  // 岗位技能矩阵（M2：HRBP / COE 维护）
+  app.put("/api/roles/:rid/reqs", requirePerm("role:write"), (req, res) => {
+    const parsed = z
+      .object({ reqs: z.array(z.tuple([z.string().min(1), z.number().int().min(1).max(5)])).max(60) })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    if (!d.roles.some((r) => r.id === req.params.rid)) return fail(res, 404, "NOT_FOUND", `未知岗位：${req.params.rid}`);
+    const ids = new Set(d.skills.map((s) => s.id));
+    const bad = parsed.data.reqs.find(([sid]) => !ids.has(sid));
+    if (bad) return fail(res, 400, "VALIDATION", `未知技能：${bad[0]}`);
+    const seen = new Set();
+    const reqs = parsed.data.reqs.filter(([sid]) => (seen.has(sid) ? false : (seen.add(sid), true)));
+    d.roleReqs[req.params.rid] = reqs;
+    store.audit(req.user.name, "roleReqs.update", req.params.rid, `${reqs.length} 项`);
+    store.save();
+    ok(res, reqs);
+  });
+
   // ---------------- staffing ----------------
-  app.post("/api/staffing/match", (req, res) => {
+  app.post("/api/staffing/match", requirePerm("project:write"), (req, res) => {
     const parsed = z.object({ projectId: z.string().min(1) }).safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
@@ -482,7 +508,7 @@ export function createApp(store) {
     ok(res, { projectId: p.id, ranked, gaps });
   });
 
-  app.post("/api/staffing/auto", (req, res) => {
+  app.post("/api/staffing/auto", requirePerm("project:write"), (req, res) => {
     const parsed = z.object({ projectId: z.string().min(1), selected: z.array(z.string()).optional() }).safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
@@ -558,7 +584,7 @@ export function createApp(store) {
   });
 
   // ---------------- export / import（一键导出 / 一键导入全部数据） ----------------
-  app.get("/api/export", (req, res) => {
+  app.get("/api/export", requirePerm("*"), (req, res) => {
     const d = store.data;
     ok(res, {
       format: "skillgraph-export-v1",

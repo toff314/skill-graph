@@ -76,7 +76,9 @@ function openCell(pid, sid) {
           <template v-if="detail.s.ev && detail.s.ev.length">
             <span v-for="(e, i) in detail.s.ev" :key="i">[{{ e.t }}] {{ e.text }}　</span>
           </template>
-          <template v-else>2026 Q4 项目 / 绩效证据（示例）</template>
+          <template v-else>
+            <span class="small muted">🔒 无证据可见（仅本人 / HR / 管理员）</span>
+          </template>
         </div>
       </div>
     </div>

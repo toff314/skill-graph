@@ -1,161 +1,294 @@
-# skill-graph
+# SkillGraph v2 · 技能图谱与绩效闭环
 
-BOSS直聘 数据采集 + 浏览器反反调试 工具集（2026-12）。
+北邮《数字人力资源管理》结课作业 · 生产版实现。
 
-三个东西，各管一段：
+前端 Vue 3 + Vite，后端 Node.js + Express（JSON 文件持久化，可平滑替换为 PostgreSQL / SQLite）。
 
-| 目录 | 是什么 | 解决什么 |
+仓库同时包含**数据源插件**（`plugins/`，标准见 [plugins/README.md](./plugins/README.md)）：BOSS 直聘 JD（`boss`）、工时系统/绩效/Wiki（示例公司）（`tengyun` `jixiao` `wiki`）、Git/简历（`git` `resume`）、O*NET 离线基准（`onet`）。
+
+## 快速开始
+
+```bash
+npm install            # 安装依赖
+npm run dev            # 开发：后端 :19090 + Vite :5173（/api 代理到后端）
+# 或生产构建
+npm run build          # 构建前端到 dist/
+npm start              # 启动服务 http://localhost:19090（同时托管 dist）
+npm test               # 单元测试（matching + API）
+npm run reset          # 重置当前租户数据（db ← server/data/tenants/<tenant>/）
+npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/onet/（约 35MB）
+```
+
+访问：<http://localhost:19090>（宿主机对外为 `http://<host>:19090`）。
+
+## 环境变量
+
+| 变量 | 默认 | 说明 |
 |---|---|---|
-| [`boss-cli/`](./boss-cli/) | 命令行工具（Node） | 拿 BOSS直聘 的数据：登录态、推荐职位、搜索、职位详情、筛选条件、热词；支持直接吐归一化 JSON 模板给上游系统 |
-| [`chrome-extensions/keep-debug/`](./chrome-extensions/keep-debug/) | Chrome 扩展（MV3，全站生效） | 反反调试：还原被站点劫持的 **F12 / Ctrl+Shift+I**，阻止站点检测到 DevTools 后 **关页 / 回退 / 清空 / 模糊**，过滤 console 探针，伪装窗口尺寸，中和 `debugger` 死循环 |
-| [`har-capture/`](./har-capture/) | 抓 HAR 的小工具（Node + puppeteer/CDP） | **不靠 DevTools 界面**记录全部请求/响应，结束自动写 HAR 文件（不用手动点 Export HAR）；支持体积限制 / URL 过滤，专治大 HAR 和“一开 DevTools 就自毁”的站点 |
+| `PORT` | `19090` | 服务端口（绑定 0.0.0.0） |
+| `SKILLGRAPH_DB` | `server/data/db.json` | 数据文件路径 |
+| `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_MODEL` | — | AI「项目 → 技能需求」拆解用的 Anthropic 兼容接口；不配置时自动降级为规则 |
+| `SKILLGRAPH_AI_DISABLED` | — | 设为 `1` 强制走规则（测试用） |
 
-> **keep-debug 扩展和 har-capture 的关系**：不是二选一。
-> - 扩展装在你的**日常 Chrome** 里 → 你可以在日常 Chrome 里按 F12、开 DevTools 调试 / 手动导出 HAR。
-> - har-capture 会**另起一个 Chrome 窗口**（puppeteer 控制，独立 profile `~/.har-capture-profile`），不用开 DevTools、不用点导出，自动把接口流量写成 `.har.json`；它启动时会自动把 `keep-debug.js` 注入页面（防自毁效果一样），**所以跑 har-capture 时扩展开不开都行**。
-> - 需要登录的站点：har-capture 的窗口是独立 profile，第一次要在它窗口里登录一次（之后记住）；带不过来你日常 Chrome 的登录态。
+## 页面
 
----
+| 路由 | 页面 | 说明 |
+|---|---|---|
+| `/overview` | 概览 | KPI、证据来源、绩效闭环进度、待确认证据、项目、岗位缺口 |
+| `/profile` | 我的技能档案 | 雷达图、技能树、证据链（简历/绩效/Git/Wiki） |
+| `/heatmap` | 团队技能地图 | 人 × 技能热力图，筛选/点击看证据 |
+| `/graph` | 技能图谱 | 我的 / 全局图谱、节点详情、多跳查询 |
+| `/staffing` | 排兵布阵 | **项目 CRUD**、技能需求编辑（增删改）、**AI 拆解项目 → 技能需求**、候选匹配、组队、缺口、一键推荐 |
+| `/performance` | 绩效闭环 | 目标制定 / 过程管理 / 考核 / 复盘；AI 技能证据确认/驳回；新增过程记录；保存复盘 |
+| `/dictionary` | 技能词典 | 搜索、分类筛选、新增 / 编辑 / 删除（被引用时禁止删除） |
+| `/audit` | 审计日志 | 写操作审计（角色 / 动作 / 目标 / 时间），一键重置演示数据 |
+| `/interest` | 职业兴趣测评 | O*NET / My Next Move RIASEC 30 题 + 岗位方向匹配 + 存入个人档案 |
+| `/plugins` | 插件 | 数据源插件列表（已安装 / 未安装）；管理员可开关 |
 
-## 环境要求
+## 插件体系（数据源接入）
 
-- Node.js 16+（本机 v16.20 验证过）
-- 本机有 Chrome（或 Edge）；找不到时设环境变量 `CHROME_PATH` 指定浏览器路径
+引擎不认识任何具体系统；**每家公司 = 一组插件**。标准（清单字段 / entry / 产物契约 / 新增步骤）见 [`plugins/README.md`](./plugins/README.md)。
 
-依赖安装（各目录一次）：
+| 插件 | kind | 适用 | 入口 | 产物 |
+|---|---|---|---|---|
+| `tengyun` | collector | 示例公司 | agent（工时 MCP） | `tengyun.json` |
+| `jixiao` | collector | 示例公司 | agent（jixiao CLI） | `jixiao.json` |
+| `wiki` | collector | 示例公司 | agent（wiki MCP） | `wiki.json` |
+| `git` | collector | 通用 | script（`collect_git.mjs`） | `git.json` |
+| `resume` | collector | 通用 | script（`parse_resume.py`） | `resume.json` |
+| `boss` | jd | 通用 | script（`boss-cli`） | `boss-jobs.json` |
+| `onet` | reference | 通用 | — | `server/data/onet` |
 
-```powershell
-cd boss-cli            && npm i    # puppeteer-core
-cd ../har-capture      && npm i    # puppeteer-core
+- 租户装哪些：`server/data/tenants/<tenant>/plugins.json` → `{ "installed": ["tengyun", "jixiao", ...] }`
+  - 示例公司默认：`tengyun` `jixiao` `wiki` `git` `resume` `boss` `onet`
+  - demo 默认：`git` `resume` `boss` `onet`
+- 其他公司：`cp -r plugins/_template plugins/<id>` → 填 `plugin.json` / 实现采集 → 加进 `plugins.json`（或管理员在「插件」页安装）
+- API：`GET /api/plugins`（全部插件 + 已安装列表）、`PUT /api/plugins`（管理员，`{installed:[...]}`）
+- 新插件不要改引擎代码
+
+### BOSS 直聘 JD 插件（`plugins/boss`）
+
+`boss` 是一个 `jd` 类插件，内含 `boss-cli/`（登录态 / 搜索 / 详情 / `--template` 归一化输出）、`chrome-extensions/keep-debug/`（防反调试扩展）、`har-capture/`（CDP 抓 HAR）。详见 [`plugins/boss/README.md`](./plugins/boss/README.md) 与 [`plugins/boss/boss-cli/README.md`](./plugins/boss/boss-cli/README.md)。
+
+```bash
+cd plugins/boss/boss-cli && npm i
+node boss-cli.js login                                  # 扫码/验证码登录 → ~/.boss-cli/session.json
+node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.json
 ```
 
----
+- 产物 `boss-jobs.json` 遵循 `boss-cli/schema/boss-jobs.schema.json`（`schemaVersion: "1.0"`、`source: "boss.zhipin.com"`、`jobs[]`）
+- 仅 `detail --template` 才有 JD 全文 `description`
 
-## 一、chrome-extensions/keep-debug —— 反反调试扩展
+## 角色分工：用户端 / 管理端
 
-**什么时候用**：遇到拦 F12 的站点（按 F12 没反应），或一开 DevTools 页面就关掉 / 刷新 / 变白 / 变模糊。
+左侧栏可切换角色；角色决定 **可见页面**（导航 + 路由守卫）与 **可写权限**（服务端校验）。
 
-**安装**：
+| 端 | 角色 | 默认页 | 可见页面 | 能写的操作 |
+|---|---|---|---|---|
+| 用户端 | 员工 employee | 我的技能档案 | 我的技能档案 / 概览 / 团队技能地图 / 技能图谱 / 绩效闭环 | 确认/驳回自己的 AI 技能证据 |
+| 管理端 | 主管 / 项目负责人 manager | 概览 | 全部 + 排兵布阵 | 项目 / 需求 / 组队 / AI 拆解、绩效过程/复盘、确认证据 |
+| 管理端 | HRBP hrbp | 概览 | 概览 / 团队技能地图 / 技能图谱 / 我的技能档案 / 绩效闭环 | 绩效过程/复盘、确认证据 |
+| 管理端 | COE / HR coe | 概览 | 概览 / 技能词典 / 我的技能档案 / 团队技能地图 / 技能图谱 | 技能词典 CRUD、人员技能等级 |
+| 管理端 | 管理员 admin | 概览 | 全部 8 页 | 全部（含审计日志、重置演示数据） |
 
-1. Chrome 地址栏打开 `chrome://extensions`
-2. 打开右上角「开发者模式」
-3. 点「加载已解压的扩展程序」，选 `chrome-extensions/keep-debug/` 这个目录（里面有 `manifest.json`）
-4. 列表出现 **Keep Debug - 反反调试（防 F12 拦截 / 防页面被关闭）** 即成功
+- 用户端（员工）：登录后默认进「我的技能档案」，看不看得到管理页由 `pages` 限制；
+- 管理端（主管/HR）：主管进「排兵布阵」「绩效闭环」；COE 进「技能词典」；管理员进「审计日志」。
 
-**验证**：打开任意网页按 F12 能出 DevTools；控制台会打 `[KeepDebug] 已启用（top）`。
+## 后端 API
 
-**它做了什么**（细节见 [`keep-debug/README.md`](./chrome-extensions/keep-debug/README.md)）：
-- 在 document_start 抢先注册 window 捕获阶段的 keydown → 还原 F12 / Ctrl+Shift+I / J / Ctrl+U / S
-- 拦 `window.open('','_self')`、`window.close()`、`history.back()/go()/forward()`
-- 拦源码含 `blur(20px)` 等特征的自毁 setTimeout/setInterval 回调；防 `body.innerHTML=''`
-- 过滤 devtools-detector 的 console 探针（普通 `console.log` 不受影响）
-- `outerWidth/outerHeight` 伪装成 `innerWidth/innerHeight`（破窗口尺寸检测）
-- `setTimeout/setInterval/rAF` 回调里带 `debugger` 的直接不调度；`new Function('...debugger...')` 源码把 debugger 换掉
-- 真发生拦截才挂 beforeunload 兜底
+统一响应：成功 `{ ok: true, data }`，失败 `{ ok: false, error: { code, message } }`。
+鉴权：演示环境用请求头 `X-Role`（`admin` / `manager` / `coe` / `hrbp` / `employee`），写接口按 RBAC 校验，越权返回 403。
 
----
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| GET | `/api/health` | — | 健康检查 |
+| GET | `/api/bootstrap` | — | 全量数据（含 `rbacRoles`） |
+| GET | `/api/audits?limit=50` | — | 审计日志 |
+| POST | `/api/skills` | `skill:write` | 新增技能 |
+| PUT | `/api/skills/:id` | `skill:write` | 编辑技能 |
+| DELETE | `/api/skills/:id` | `skill:write` | 删除技能（被引用 → 409） |
+| POST | `/api/projects` | `project:write` | 新建项目 |
+| PUT | `/api/projects/:id` | `project:write` | 编辑项目（名称/状态/描述） |
+| DELETE | `/api/projects/:id` | `project:write` | 删除项目 |
+| PUT | `/api/projects/:id/needs` | `project:write` | 保存技能需求（校验：技能存在、不重复、L1–L5、人数 1–9） |
+| PUT | `/api/projects/:id/team` | `project:write` | 保存组队 |
+| POST | `/api/projects/:id/ai-suggest` | `project:write` | **AI 拆解项目 → 技能需求**（LLM 失败降级规则） |
+| PUT | `/api/people/:pid/skills/:sid` | `people:write` | 调整成员技能等级/状态（level=0 删除） |
+| POST | `/api/staffing/match` | — | 服务端匹配：候选排序 + 缺口 |
+| POST | `/api/staffing/auto` | — | 一键推荐组队 |
+| POST | `/api/performance/suggestions/:id/confirm` | `suggest:confirm` | 确认 AI 技能证据（回写档案证据） |
+| POST | `/api/performance/suggestions/:id/reject` | `suggest:confirm` | 驳回 |
+| POST | `/api/performance/checkins` | `perf:write` | 新增过程记录 |
+| PUT | `/api/performance/retro` | `perf:write` | 保存复盘记录 |
+| POST | `/api/admin/reset` | `*` | 重置演示数据 |
 
-## 二、har-capture —— 不靠 DevTools 抓 HAR
+### 角色权限
 
-**什么时候用**：
-- 站点拦 F12 / 开 DevTools 就自毁，抓不到 HAR
-- 不想手动点「Export HAR」
-- HAR 几百 MB（SSE 流 / 大响应，比如豆包）需要限制体积
+| 角色 | 权限 |
+|---|---|
+| 管理员 admin | `*` |
+| 主管 / 项目负责人 manager | `project:write`, `suggest:confirm`, `perf:write` |
+| COE / HR coe | `skill:write`, `people:write` |
+| HRBP hrbp | `perf:write`, `suggest:confirm` |
+| 员工 employee | `suggest:confirm`（只读其余） |
 
-**怎么用**（在 `har-capture/` 目录下，先 `npm i`）：
+左侧栏可切换当前角色验证权限；服务端始终校验 `X-Role`。
 
-```powershell
-# 1) 打开窗口，操作页面；回到终端按 Ctrl+C → 自动写 capture-<时间>.har.json
-node har-capture.js
+## AI 拆解（项目 → 技能需求）
 
-# 2) 直接打开地址 + 30 秒后自动结束 + 指定输出
-node har-capture.js --url https://www.zhipin.com/ --seconds 30 --out zhipin.har.json
+`POST /api/projects/:id/ai-suggest`：
 
-# 3) 只录某个接口 / 跳过埋点噪音
-node har-capture.js --include "chat/completion"
-node har-capture.js --exclude "log|metric|sentry|report"
+1. 取项目 `name` + `description`，把技能词典（29 个技能 id/名称/类别/定义）一起放入 prompt；
+2. 调 Anthropic 兼容接口（默认 `ANTHROPIC_MODEL=k2.6`），要求只输出 JSON：
+   `{"suggestions":[{"skill":"SEC02","min":4,"count":2,"reason":"…","confidence":0.99}]}`
+3. 服务端 `normalizeSuggestions` 校验：`skill` 必须在词典中、去重、`min`/`count` 限幅、按置信度排序；
+4. 未配置 LLM / 调用失败 / `SKILLGRAPH_AI_DISABLED=1` → 降级为关键词规则 `ruleSuggest`（`mode: "rule"`）；
+5. 前端展示结果，由项目负责人点「加入需求」确认后才写入需求表（不自动落库）。
 
-# 4) 大响应控制（默认单响应体 512KB）
-node har-capture.js --max-body 256     # 超了只写占位 + _truncated:true
-node har-capture.js --no-body          # 完全不要响应体（像 Export HAR sanitized）
+### 词典外技能候选（AI 拆解）
 
-# 5) 指定 profile（默认 ~/.har-capture-profile；首次登录态会记住）
-node har-capture.js --profile D:\my-profile
-```
+- AI 的 `suggestions` **只允许词典内技能 id**（才能进入需求、参与匹配）；
+- 模型认为项目需要但词典里没有的能力 → `newSkills` → 服务端归一化为 `newSkillCandidates`；
+- 前端显示「词典外候选」→「提交 COE 审核」→ `POST /api/skill-candidates`（manager 可提交）；
+- COE / HR 在「技能词典」页顶部审核：填定义 → 通过并入库（成为正式技能）/ 忽略；
+- 新技能刚入库时员工都没有 → 匹配为 0、显示为**缺口**（正常），走培训 / 招聘 / 降低等级 / 相邻技能替代，不伪造员工标签。
 
-完整参数和原理见 [`har-capture/README.md`](./har-capture/README.md)。
+## 数据与持久化
 
-**说明**：
-- 它自己起 Chrome（puppeteer）、挂 CDP `Network` 域，把每个请求的 URL/method/请求头/POST body/状态码/响应头/响应体记下来，结束时组装成 HAR 1.2 文件。
-- 不经过 DevTools UI，也不改系统代理（不需要装证书）。
-- 自动注入 `../chrome-extensions/keep-debug/keep-debug.js`，所以“检测到自动化/DevTools 就自毁”的站点也照抓。
-
----
-
-## 三、boss-cli —— BOSS直聘 数据 CLI
-
-```powershell
-cd boss-cli
-npm i
-
-# 登录（弹一个 Chrome 窗口，扫码/验证码登录后自动保存登录态到 ~/.boss-cli/session.json）
-node boss-cli.js login
-
-# 常用命令
-node boss-cli.js status                             # 登录态是否有效
-node boss-cli.js conditions                         # 推荐筛选条件（expectList 里拿 expectId）
-node boss-cli.js jobs                               # 推荐职位
-node boss-cli.js jobs --page 2 --json
-node boss-cli.js search 安全架构师 --city 101010100   # 搜索
-node boss-cli.js detail <securityId> --lid <lid>     # 职位详情
-node boss-cli.js hotwords                            # 搜索热词
-node boss-cli.js api /wapi/zpgeek/recommend/conditions.json   # 任意同站 GET
-
-# 给上游系统用的归一化 JSON 模板（schema/boss-jobs.schema.json）
-node boss-cli.js search 安全架构师 --city 101010100 --template
-node boss-cli.js jobs --page 1 --template
-node boss-cli.js detail <securityId> --lid <lid> --template
-```
-
-- 不加任何参数：文字列表；`--json`：BOSS 原始接口结构；`--template`：归一化模板（字段说明见 [`boss-cli/schema/README.md`](./boss-cli/schema/README.md)）
-- 接口自动处理：`code=37` 网关校验（自动开浏览器跑 `security.html` 拿 `__zp_stoken__` 后重放）、`code=7` 登录失效提示
-- `code=35`（IP 异常行为）= 被临时风控，换网络/等一会再试
-- 也可以 `import-curl` 从 DevTools 的 “Copy as cURL (bash)” 导入登录态
-- 细节 / 逆向结论 / 字段映射见 [`boss-cli/README.md`](./boss-cli/README.md)
-
----
+- 数据按 **租户（tenant）** 模块化：`server/data/tenants/<tenant>/`：
+  `tenant.json`（公司/组织/考核期）、`dictionary.json`（技能词典）、`roles.json`（岗位与矩阵）、
+  `grade-standards.json`（职级标准）、`evidence-sources.json`（证据源）、`people.json` / `projects.json` / `perf.json`。
+  默认租户 `qianxin`；`SKILLGRAPH_TENANT=demo` 可切到通用模板（`server/data/tenants/demo/`）。
+- `server/data/db.json`：运行时数据，启动时自动从 seed 生成；写操作原子落盘（tmp + rename）。
+- 重置：`npm run reset` 或 `POST /api/admin/reset`，或页面「审计日志 → 重置演示数据」。
 
 ## 目录结构
 
 ```
 skill-graph/
-├── README.md
-├── boss-cli/                 # BOSS直聘 CLI
-│   ├── boss-cli.js
-│   ├── package.json
-│   ├── README.md
-│   ├── lib/                  # api / http / session / login / gateway / normalize / keep-debug.js
-│   └── schema/               # 归一化 JSON 模板 + JSON Schema + 说明
-├── chrome-extensions/
-│   └── keep-debug/           # Chrome MV3 反反调试扩展
-│       ├── manifest.json
-│       ├── keep-debug.js
-│       └── README.md
-└── har-capture/              # 不靠 DevTools 的 HAR 抓取
-    ├── har-capture.js
-    ├── package.json
-    └── README.md
+├── server/            # Express API
+│   ├── app.js         # 路由 + 校验 + 权限 + 错误处理
+│   ├── matching.js    # 匹配度 / 负荷惩罚 / 缺口 / 一键推荐（纯函数）
+│   ├── ai.js          # AI 拆解 + 规则降级
+│   ├── onet.js        # O*NET 离线数据读取（search / occupation / interest / refs）
+│   ├── plugins.js     # 插件注册表（扫描 plugins/*/plugin.json + 租户安装列表）
+│   ├── resume.js      # 简历解析（PDF/DOCX/TXT/MD → 技能证据）
+│   ├── interest.js    # RIASEC 兴趣测评算分
+│   ├── permissions.js # RBAC
+│   ├── store.js       # JSON 存储（原子写 + 审计）
+│   ├── seed.js / tenant.js / index.js
+│   └── data/          # tenants/<tenant>/*.json（租户数据） + db.json（运行时） + onet/*.csv
+├── src/               # Vue 3 前端（views / graph.js / helpers.js / api.js / store.js / router.js）
+├── plugins/           # ★ 数据源插件（标准见 plugins/README.md）
+│   ├── _template/     # 新插件模板
+│   ├── tengyun/ jixiao/ wiki/       # 示例公司（collector · agent）
+│   ├── git/ resume/   # 通用（collector · script）
+│   ├── boss/          # BOSS 直聘 JD（jd · script；内含 boss-cli / chrome-extensions / har-capture）
+│   └── onet/          # O*NET 31.1 离线基准（reference）
+├── skills/            # skillgraph-collect：AI Agent 一句话采集编排（按插件逐个采集 → personal-data.json）
+├── scripts/           # fetch-onet.mjs 等
+├── tests/             # node:test（matching + API + tenants + onet + plugins）
+├── docs/              # 架构图 / 甘特图 HTML
+├── legacy-prototype/  # 第一版单文件原型（归档）
+└── dist/              # Vite 构建产物（npm run build 生成）
 ```
 
-## 常见问题
+## 测试
 
-- **按 F12 没反应 / 一开 DevTools 页面就被关** → 装 `keep-debug` 扩展。
-- **要存一份 HAR，又不想开 DevTools** → `har-capture`（自动写文件，不用点 Export HAR）。
-- **HAR 几百 MB / 导出卡死** → `har-capture --max-body 256` 或 `--no-body`，或用 `--include` 只录目标接口。
-- **`boss-cli` 报 `code=7`** → 登录态失效，重新 `node boss-cli.js login`。
-- **`boss-cli` 报 `code=37`** → 网关校验（会自动跑一次浏览器校验后重试；仍失败就重登录）。
-- **`boss-cli` 报 `code=35`** → IP 被临时风控，换网络或等一会。
+```bash
+npm test
+# ✔ matching（6）：matchPerson / 负荷惩罚 / rank / gaps / autoPick
+# ✔ API（11）：bootstrap / 权限 403 / 需求校验 / AI 降级 / 建议确认幂等 / retro / 技能删除保护 / 审计 / 初始化用户 / 职业兴趣测评 / 插件
+# ✔ tenants（2）：多租户加载与分模块
+# ✔ onet（5）：离线 O*NET 31.1 加载 / 职业 / 兴趣码 / refs / CSV 解析
+# ✔ plugins（2）：插件清单扫描 / 租户安装列表
+```
 
-## 免责
+## 说明
 
-仅供学习 / 内部研究使用，请遵守目标网站的条款与相关法律法规。
+- 数据为演示数据（本人数据来自简历 + 绩效 HAR 快照 + 工时快照 + Git 提交统计 + Wiki MCP），其余成员为化名。
+- 前端与服务端使用同一套匹配公式；以服务端 `/api/staffing/match` 为准。
+- 无真实登录：演示用 `X-Role` 头切换角色，生产接入公司统一登录后把 `req.user` 换为会话用户即可。
+
+## 技能词典来源与校验（O*NET）
+
+- 每个技能带 `refs`（定义依据）与 `verified` / `verifiedAt`（校验状态）。
+- O*NET OnLine（美国劳工部，公开数据）可引用的部分：
+  - 职业映射：后端 15-1252 Software Developers；测试 15-1253 QA Analysts and Testers；
+    安全研究 15-1212 Information Security Analysts；运维 15-1244 Network and Computer Systems Administrators；
+    系统分析 15-1211 Computer Systems Analysts；项目管理 13-1082 Project Management Specialists；
+    IT 管理 11-3021 Computer and Information Systems Managers
+  - 要素：Tasks、Knowledge、Skills、Technology Skills（如 15-1252 含 Kubernetes / GitLab / Python）、Work Activities
+- 局限：O*NET 是**职业级（SOC）**数据，没有云安全态势 / 等保 / K8s 安全这类中文细粒度技能定义，也没有技术技能的 L1–L5 等级描述。
+- 所以采用「**O*NET 职业级基准 + 内部证据（Wiki / 绩效 / JD / 简历）**」双来源，`refs` 里记录每一条引用的要素与链接。
+- `verified` 为交叉校验标记（2026-12-28），后续由 COE/HR 复审。
+
+## 职级（P/T）与技能等级的关系（草案）
+
+- 依据：示例职级标准：能力项评分 A/B/C ↔ P4/P3/P2，职级档位（P/T）与评委对应（示例数据）。
+- 员工数据：`people[].gradeP / gradeT`（如张三 P3 / T7）；档案页显示「职级 P3 / T7 · 期望 L3」。
+- 用途：作为**期望线**（差距分析）与**认证门槛**参考；**不直接覆盖**技能等级（技能仍需证据 + 上级/评委确认）。
+- 草案映射：C(P2)≈L2、B(P3)≈L3、A(P4)≈L4；T1–T6→L1–L2、T7–T8→L3、T9–T10→L4、T11+→L5（需 COE 确认）。
+
+## 技能等级行为描述（按技能定制）
+
+- 29 个技能每个都有 5 条 `levels`（L1–L5，可观察行为描述），口径参照公司任职资格档位草案（L2≈C/P2、L3≈B/P3、L4≈A/P4）。
+- 「技能词典 → 选技能」展示该技能自己的 L1–L5；未定制时回退 `meta.levels` 通用模板。
+
+## 岗位技能矩阵 · 职级期望线
+
+- 「任职资格」页新增「岗位技能矩阵 · 职级期望线」：6 类岗位 × 岗位基线（roleReqs）+ 职级期望线（C/P2→L2 · B/P3/T7→L3 · A/P4/T9→L4，草案）。
+
+
+## 多租户：换一家公司 = 换一个 tenant 目录
+
+引擎（代码）与公司无关；公司相关的一切数据都在 `server/data/tenants/<tenant>/`：
+
+```
+server/data/tenants/
+├── qianxin/                  # 当前默认租户
+│   ├── tenant.json           # 公司名 / 组织 / 考核期
+│   ├── dictionary.json       # 技能词典（categories / levels / skills）
+│   ├── roles.json            # 岗位 + 岗位技能矩阵
+│   ├── grade-standards.json  # 职级标准（可选，可为空）
+│   ├── evidence-sources.json # 证据源（绩效系统 / 工时系统 / Git / 知识库 / 简历）
+│   ├── plugins.json          # 已安装插件（tengyun / jixiao / wiki / git / resume / boss / onet）
+│   └── people.json / projects.json / perf.json
+└── demo/                     # 通用模板（示例科技），验证换租户可跑
+```
+
+- 切换租户：`SKILLGRAPH_TENANT=demo npm start`（默认 `qianxin`）；db 文件随租户区分（`db.<tenant>.json`），`SKILLGRAPH_DB` 可覆盖。
+- 新增公司：复制一个 tenant 目录 → 改 8 个 JSON（含 `plugins.json`）→ `SKILLGRAPH_TENANT=<id>` 启动，代码零改动；插件见 [plugins/README.md](./plugins/README.md)。
+- 租户缺省文件（如无职级标准）有 fallback：`grade-standards.json` 可为空对象，页面自动不显示。
+
+## 一键导出 / 一键导入全部数据
+
+- 入口：**审计日志页**（管理端）→「导出全部数据（JSON）」「一键导入数据」（仅管理员可导入，其余角色 403）。
+- `GET /api/export` → `{ format: "skillgraph-export-v1", exportedAt, meta, categories, levels, skills, roles, roleReqs, people, projects, perf, skillCandidates }`
+- `POST /api/import`（admin）→ 接受上面这份 JSON，**整体替换**当前租户数据；服务端先校验引用（技能存在、roleReqs/people/projects 的 skill 引用有效），失败返回 400 + 具体错误。
+- 使用流程：老环境「导出全部数据」→ 新环境（同一份代码）「一键导入数据」选择该 JSON → 确认覆盖 → 完成。
+- 导入会保留审计并追加一条 `data.import` 记录；`audits` 本身不进导出文件。
+
+## 个人数据采集 Skill（一句话）
+
+仓库内 `skills/skillgraph-collect/`（已同步到 `~/.qagent/skills/skillgraph-collect/`）：
+
+- 按租户 `server/data/tenants/<tenant>/plugins.json` 的已装插件逐个采集（`plugins/<id>/README.md` 有每个插件的步骤）
+
+- 用户一句「采集我的技能图谱数据」→ Agent 调 5 路数据：**工时 MCP**（工时/任务/项目）、**jixiao CLI**（绩效）、**wiki MCP**（文章）、`collect_git.mjs`（Git 提交）、`parse_resume.py`（PDF 简历）
+- 汇总：`build_personal.mjs` → `personal-data.json` + `summary.md`
+- 凭据只来自本机已配置（MCP 配置 / `~/.config/jixiao/auth` / 本地 git / 简历文件），skill 不索取、不保存、不打印任何 cookie/token
+
+## 初始化用户（新员工问卷 · 系统侧）
+
+- **我的技能档案** 页 → 「+ 初始化用户」（仅 COE / 管理员可见）→ 填：姓名、岗位（6 类）、职级 P/T、团队、负荷、邮箱，并**可选上传简历** → `POST /api/people` 创建档案。
+- **简历导入**：支持 PDF / DOCX / TXT / MD（≤ 5MB）。服务端 `server/resume.js` 提文本 → 按技能名 + `KEYWORD_HINTS` 匹配 → 写入 `people[].skills` 的「简历」证据（level 2–3，status=pending）与 `people[].resume`，审计 `resume.import`。
+- API：`POST /api/people` / `PUT /api/people/:id`（权限 `people:write`，COE 或管理员）；`role` 必须属于 `roles`，同名 409。
+- 新员工的岗位 / 职级 / 团队等问卷字段在系统里填，skill（skillgraph-collect）不再提供问卷。
+
+## 职业兴趣测评（O*NET / RIASEC）
+
+- 页面：`/interest`（所有角色可见）。30 题（R/I/A/S/E/C 各 5 题），1–5 分；答完「查看结果」→ 得分雷达 + RIASEC 前三代码 + 岗位方向匹配；结果可「保存到我的档案」。
+- 数据：`server/data/interest.json`（题目 / 六维说明 / 岗位方向映射 `roleHints`，公司无关）；算分：`server/interest.js#scoreInterest`（每题 1–5 归一到 0–100）。
+- API：`GET /api/bootstrap` 返回 `interest`；`POST /api/people/:id/riasec` 把 `{scores, code, top, hints}` 存到 `people[].riasec`，审计 `riasec.save`。
+- 说明：RIASEC 只代表兴趣偏好（不是能力），岗位匹配按「岗位 ↔ 两个 RIASEC 维度的均值」做提示，最终安排仍以技能证据 + 上级/评委确认为准。

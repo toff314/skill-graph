@@ -1,0 +1,281 @@
+<script setup>
+import { computed, ref } from "vue";
+import { useAppStore } from "../store.js";
+import { api } from "../api.js";
+import { roleName, skillOf, STATUS_TXT, STATUS_CLS } from "../helpers.js";
+
+const store = useAppStore();
+const D = computed(() => store.data);
+
+const personId = ref("p1");
+const skillId = ref(null);
+
+const showInit = ref(false);
+const initForm = ref({ name: "", role: "", email: "", gradeP: "", gradeT: "", unit: "", load: 60 });
+const initResume = ref(null);
+const canManage = computed(() => ["coe", "admin"].includes(store.role));
+
+function openInit() {
+  initForm.value = { name: "", role: (D.value.roles[0] || {}).id || "", email: "", gradeP: "", gradeT: "", unit: "", load: 60 };
+  initResume.value = null;
+  showInit.value = true;
+}
+function onResumePick(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) {
+    initResume.value = null;
+    return;
+  }
+  if (f.size > 5 * 1024 * 1024) {
+    store.toast("简历文件不能超过 5MB", "error");
+    e.target.value = "";
+    initResume.value = null;
+    return;
+  }
+  initResume.value = f;
+}
+async function fileToBase64(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < buf.length; i += chunk) bin += String.fromCharCode(...buf.subarray(i, i + chunk));
+  return btoa(bin);
+}
+async function saveInit() {
+  const f = initForm.value;
+  if (!f.name.trim()) return store.toast("姓名必填", "error");
+  if (!f.role) return store.toast("请选择岗位", "error");
+  const body = {
+    name: f.name.trim(),
+    role: f.role,
+    email: (f.email || "").trim(),
+    gradeP: (f.gradeP || "").trim(),
+    gradeT: (f.gradeT || "").trim(),
+    unit: (f.unit || "").trim(),
+    load: Number(f.load) || 60,
+  };
+  if (initResume.value) {
+    body.resume = { filename: initResume.value.name, base64: await fileToBase64(initResume.value) };
+  }
+  const out = await store.run(
+    () => api.createPerson(body),
+    initResume.value ? "已创建用户档案并导入简历技能（待确认）" : "已创建用户档案"
+  );
+  if (out) {
+    showInit.value = false;
+    personId.value = out.id;
+  }
+}
+
+const person = computed(() => D.value.people.find((p) => p.id === personId.value) || D.value.people[0]);
+
+const counts = computed(() => {
+  let verified = 0, pending = 0, self = 0;
+  Object.values(person.value.skills || {}).forEach((s) => {
+    if (s.status === "verified") verified++;
+    else if (s.status === "pending") pending++;
+    else self++;
+  });
+  return { verified, pending, self };
+});
+
+const groups = computed(() =>
+  D.value.categories
+    .map((c) => ({ c, items: Object.keys(person.value.skills || {}).filter((sid) => skillOf(D.value, sid).cat === c) }))
+    .filter((g) => g.items.length)
+);
+
+// 职级（P/T）→ 期望的技能等级（草案映射，需 COE 确认）
+const gradeExpect = computed(() => {
+  const tStr = person.value.gradeT;
+  if (!tStr) return null;
+  const t = Number(String(tStr).replace(/\D/g, ""));
+  if (!t) return null;
+  if (t <= 3) return 1;
+  if (t <= 6) return 2;
+  if (t <= 8) return 3;
+  if (t <= 10) return 4;
+  return 5;
+});
+
+const radar = computed(() => {
+  const p = person.value;
+  const cats = D.value.categories;
+  const n = cats.length;
+  const cx = 190, cy = 170, R = 114;
+  const pt = (i, r) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    return [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r];
+  };
+  const cur = cats.map((c) => {
+    let m = 0;
+    Object.keys(p.skills || {}).forEach((sid) => {
+      if (skillOf(D.value, sid).cat === c) m = Math.max(m, p.skills[sid].level);
+    });
+    return m / 5;
+  });
+  const req = cats.map((c) => {
+    let m = 0;
+    (D.value.roleReqs[p.role] || []).forEach(([sid, min]) => {
+      if (skillOf(D.value, sid).cat === c) m = Math.max(m, min);
+    });
+    return m / 5;
+  });
+  const poly = (arr) => arr.map((v, i) => pt(i, Math.max(v, 0.025)).map((x) => x.toFixed(1)).join(",")).join(" ");
+  const ring = (r) => cats.map((_, i) => pt(i, r).map((x) => x.toFixed(1)).join(",")).join(" ");
+  return {
+    rings: [0.25, 0.5, 0.75, 1].map(ring),
+    axes: cats.map((_, i) => { const [x, y] = pt(i, 1); return { x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) }; }),
+    curPts: poly(cur),
+    reqPts: poly(req),
+    dots: cur.map((v, i) => { const [x, y] = pt(i, Math.max(v, 0.025)); return { x: x.toFixed(1), y: y.toFixed(1) }; }),
+    labels: cats.map((c, i) => {
+      const [x, y] = pt(i, 1.16);
+      const anchor = Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
+      return { x: x.toFixed(1), y: y.toFixed(1), anchor, text: c === "产品/项目管理" ? "产品/项目" : c };
+    }),
+  };
+});
+
+const evidence = computed(() => {
+  const p = person.value;
+  const sid = skillId.value && p.skills[skillId.value] ? skillId.value : Object.keys(p.skills)[0];
+  const s = p.skills[sid];
+  const sk = skillOf(D.value, sid);
+  const evs = s.ev && s.ev.length ? s.ev : [{ t: s.status === "pending" ? "规则" : "项目", d: "2026-10", text: "2026 Q4 项目 / 绩效证据（示例）" }];
+  return { sid, s, sk, evs };
+});
+
+function switchPerson(e) {
+  personId.value = e.target.value;
+  skillId.value = null;
+}
+</script>
+
+<template>
+  <div>
+    <div class="page-head">
+      <div><h1>我的技能档案</h1><p class="sub">数据 → 标签 → 画像 → 证据链 · 本人可见全量</p></div>
+      <div class="inline-actions">
+        <label class="small muted">
+          切换人物：
+          <select :value="person.id" @change="switchPerson">
+            <option v-for="x in D.people" :key="x.id" :value="x.id">{{ x.name }} · {{ roleName(D, x.role) }}</option>
+          </select>
+        </label>
+        <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
+      </div>
+    </div>
+
+    <div class="card profile-hero">
+      <div class="avatar big">{{ person.name[0] }}</div>
+      <div class="ph-main">
+        <div class="ph-name">
+          {{ person.name }}
+          <span v-if="person.isMe" class="badge ok">本人</span>
+        </div>
+        <div class="ph-sub">{{ person.title || roleName(D, person.role) }} · {{ roleName(D, person.role) }} · {{ D.meta.unitShort }}</div>
+        <div class="ph-chips">
+          <span class="chip">上级：{{ D.perf.superior }}</span>
+          <span v-if="person.gradeT" class="chip" :title="D.meta.gradeNote || ''">
+            职级 {{ person.gradeP }} / {{ person.gradeT }} · 期望 L{{ gradeExpect }}
+          </span>
+          <span class="chip">当前负荷 {{ person.load }}%</span>
+          <span class="chip">已认证 {{ counts.verified }}</span>
+          <span class="chip">待确认 {{ counts.pending }}</span>
+          <span class="chip">自评 {{ counts.self }}</span>
+        </div>
+      </div>
+      <button class="btn primary" @click="store.toast('已提交技能认证申请（演示）', 'ok')">申请技能认证</button>
+    </div>
+
+    <div class="grid-2 mt14">
+      <div class="card">
+        <h3>能力雷达 <span class="hint">当前 vs 岗位要求</span></h3>
+        <svg viewBox="0 0 380 330" class="radar-svg">
+          <polygon v-for="(r, i) in radar.rings" :key="'r' + i" :points="r" fill="none" stroke="#e2e8f0" stroke-width="1" />
+          <line v-for="(a, i) in radar.axes" :key="'a' + i" :x1="a.x1" :y1="a.y1" :x2="a.x2" :y2="a.y2" stroke="#e2e8f0" />
+          <polygon :points="radar.reqPts" fill="rgba(245,158,11,.08)" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" />
+          <polygon :points="radar.curPts" fill="rgba(79,70,229,.18)" stroke="#4f46e5" stroke-width="2" />
+          <circle v-for="(d, i) in radar.dots" :key="'d' + i" :cx="d.x" :cy="d.y" r="2.8" fill="#4f46e5" />
+          <text v-for="(l, i) in radar.labels" :key="'l' + i" :x="l.x" :y="l.y" :text-anchor="l.anchor" font-size="10.5" fill="#64748b">{{ l.text }}</text>
+        </svg>
+        <div class="legend-row">
+          <span><i class="lg" style="background: #4f46e5"></i>当前</span>
+          <span><i class="lg dashed"></i>岗位要求</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>技能树 <span class="hint">按类别 · 点击技能查看证据</span></h3>
+        <div class="skill-tree">
+          <div v-for="g in groups" :key="g.c" class="tg">
+            <div class="tg-title"><span>{{ g.c }}</span><span>{{ g.items.length }}</span></div>
+            <div
+              v-for="sid in g.items"
+              :key="sid"
+              class="skill-row"
+              :class="{ active: evidence.sid === sid }"
+              @click="skillId = sid"
+            >
+              <span class="sk-name">{{ skillOf(D, sid).name }}</span>
+              <span class="dots">
+                <i v-for="i in 5" :key="i" :class="{ on: i <= person.skills[sid].level }"></i>
+              </span>
+              <span class="badge" :class="STATUS_CLS[person.skills[sid].status]">{{ STATUS_TXT[person.skills[sid].status] }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt14">
+      <h3>
+        证据链 · {{ evidence.sk.name }}
+        <span class="badge" :class="STATUS_CLS[evidence.s.status]">{{ STATUS_TXT[evidence.s.status] }}</span>
+        <span class="hint">{{ evidence.sk.cat }} · L{{ evidence.s.level }} · 来源：{{ (evidence.sk.src || []).join(" / ") }}</span>
+      </h3>
+      <div class="evidence-list">
+        <div v-for="(e, i) in evidence.evs" :key="i" class="ev-item">
+          <span class="ev-type">{{ e.t }}</span>
+          <div class="ev-body">{{ e.text }}<span class="ev-date">{{ e.d || "" }}</span></div>
+        </div>
+      </div>
+      <p class="small muted" style="margin: 8px 0 0">
+        规则：技能等级来自「证据 + 上级/评委确认」，不自动认定；AI 抽取结果只进入待确认队列。
+      </p>
+    </div>
+
+    <div v-if="showInit" class="modal-mask" @click.self="showInit = false">
+      <div class="modal">
+        <h3>初始化用户 <span class="hint">新员工问卷（COE / 管理员）</span></h3>
+        <div class="form-row"><label>姓名 *</label><input v-model="initForm.name" placeholder="例如：张三" /></div>
+        <div class="form-row">
+          <label>岗位 *</label>
+          <select v-model="initForm.role">
+            <option value="" disabled>请选择</option>
+            <option v-for="r in D.roles" :key="r.id" :value="r.id">{{ r.name }}</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-row"><label>职级 P</label><input v-model="initForm.gradeP" placeholder="P3" /></div>
+          <div class="form-row"><label>职级 T</label><input v-model="initForm.gradeT" placeholder="T7" /></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-row"><label>团队 / 部门</label><input v-model="initForm.unit" /></div>
+          <div class="form-row"><label>当前负荷 %</label><input v-model.number="initForm.load" type="number" min="0" max="100" /></div>
+        </div>
+        <div class="form-row"><label>邮箱</label><input v-model="initForm.email" /></div>
+        <div class="form-row">
+          <label>简历（可选）</label>
+          <input type="file" accept=".pdf,.docx,.txt,.md" @change="onResumePick" />
+          <span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB；自动抽取技能关键词，写入「简历」证据（待确认）</span>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="showInit = false">取消</button>
+          <button class="btn primary" :disabled="store.busy" @click="saveInit">创建</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

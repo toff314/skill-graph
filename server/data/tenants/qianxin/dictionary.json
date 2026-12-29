@@ -1,0 +1,905 @@
+{
+  "categories": [
+    "云安全",
+    "后端",
+    "前端",
+    "测试",
+    "运维交付",
+    "产品/项目管理",
+    "通用能力"
+  ],
+  "levels": [
+    {
+      "n": 1,
+      "name": "L1 了解",
+      "desc": "了解基本概念，能在指导下完成任务"
+    },
+    {
+      "n": 2,
+      "name": "L2 熟练",
+      "desc": "能独立完成任务"
+    },
+    {
+      "n": 3,
+      "name": "L3 精通",
+      "desc": "能负责模块设计、解决复杂问题"
+    },
+    {
+      "n": 4,
+      "name": "L4 专家",
+      "desc": "能主导架构、技术攻关、带教他人"
+    },
+    {
+      "n": 5,
+      "name": "L5 引领",
+      "desc": "公司 / 行业级影响力"
+    }
+  ],
+  "skills": [
+    {
+      "id": "SEC01",
+      "name": "云安全架构",
+      "cat": "云安全",
+      "def": "云安全产品的整体架构设计、通用能力抽象与技术选型",
+      "src": [
+        "简历",
+        "绩效",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1212 Information Security Analysts — Knowledge: Computers and Electronics；Skills: Critical Thinking",
+          "url": "https://www.onetonline.org/link/summary/15-1212.00"
+        },
+        {
+          "t": "Wiki",
+          "text": "《云安全产品，四次重构》《云原生安全：从承重墙开始》"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "理解云安全基本组件，能说明常见架构与防护点",
+        "能独立完成云安全模块设计，明确接口与选型依据",
+        "能负责云安全子系统架构，抽象通用能力并落地",
+        "能主导云安全整体架构，统一技术路线并指导攻坚",
+        "提出行业领先的云安全架构范式，形成标准或生态影响"
+      ]
+    },
+    {
+      "id": "SEC02",
+      "name": "云安全平台 云安全态势",
+      "cat": "云安全",
+      "def": "云安全配置检查、态势评估与合规基线",
+      "src": [
+        "绩效",
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1212 Information Security Analysts — Tasks: risk assessments / security measures",
+          "url": "https://www.onetonline.org/link/summary/15-1212.00"
+        },
+        {
+          "t": "Wiki",
+          "text": "《云安全平台 3.2.0 网信办测评系统设计》《云安全平台 3.2.0 提测记录》"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解常见云配置风险，能按清单执行基线检查",
+        "能独立配置检查规则，输出态势评估与整改建议",
+        "能负责态势评估模块，优化规则准确率与合规覆盖",
+        "能设计态势评估体系，主导跨云基线与风险治理方案",
+        "引领云安全态势评估方法与标准，推动行业广泛采用"
+      ]
+    },
+    {
+      "id": "SEC03",
+      "name": "多云资产与合规",
+      "cat": "云安全",
+      "def": "多云资产纳管、资源模型、合规基线",
+      "src": [
+        "绩效",
+        "简历"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1211 Computer Systems Analysts — Knowledge: Computers and Electronics",
+          "url": "https://www.onetonline.org/link/summary/15-1211.00"
+        },
+        {
+          "t": "Wiki",
+          "text": "《云安全平台 3.2.0 资源管理单元设计》《26 资源 × 5 云》"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解多云资源类型，能协助采集与核对资产信息",
+        "能独立完成多云资产接入、模型映射与基线核查",
+        "能负责资产与合规模块，解决数据一致性和覆盖难题",
+        "能主导多云资源模型与合规体系，统一跨云治理规范",
+        "推动多云资产与合规模型成为行业通用规范"
+      ]
+    },
+    {
+      "id": "SEC04",
+      "name": "容器与 K8s 安全",
+      "cat": "云安全",
+      "def": "K8s 集群 / 容器的安全检测与防护",
+      "src": [
+        "绩效",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Technology Skills 含 Kubernetes / GitLab / Python",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "Wiki",
+          "text": "《一个 privileged: true 交出了什么》《PSS 三档与 PSP 的死亡》《基线是移动靶》"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解容器与 K8s 基础概念，能执行基础安全检查",
+        "能独立开展镜像、配置与运行时风险检测并处置",
+        "能负责 K8s 防护模块，攻坚逃逸与运行时检测难题",
+        "能主导容器安全体系设计，指导复杂集群防护建设",
+        "引领容器与云原生安全技术创新，形成行业标准影响"
+      ]
+    },
+    {
+      "id": "SEC05",
+      "name": "网络与流量安全",
+      "cat": "云安全",
+      "def": "云网络流量采集、防火墙 ACL、东西向流量安全",
+      "src": [
+        "简历",
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1244 Network and Computer Systems Administrators — Knowledge: Telecommunications",
+          "url": "https://www.onetonline.org/link/summary/15-1244.00"
+        },
+        {
+          "t": "Wiki",
+          "text": "《云安全平台 3.2.0 提测记录》"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解云网络基础与 ACL 概念，能查看流量日志",
+        "能独立配置流量采集与 ACL 策略，定位常见异常",
+        "能负责东西向流量安全模块，优化检测与策略性能",
+        "能主导云网络安全架构，设计大规模流量治理方案",
+        "提出行业领先的云流量安全架构，推动标准与生态建设"
+      ]
+    },
+    {
+      "id": "SEC06",
+      "name": "应急响应",
+      "cat": "云安全",
+      "def": "安全事件响应、故障排查与恢复",
+      "src": [
+        "JD",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1212 Information Security Analysts — Tasks: respond to computer security breaches",
+          "url": "https://www.onetonline.org/link/summary/15-1212.00"
+        },
+        {
+          "t": "JD",
+          "text": "安全研究岗招聘 JD"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解应急响应流程，能在指导下收集日志与现场信息",
+        "能独立处置常见安全事件，完成排查、遏制与恢复",
+        "能负责重大事件应急，攻坚复杂入侵与溯源难题",
+        "能主导应急体系建设，组织跨团队重大事件指挥复盘",
+        "引领行业应急方法论与协同机制，处理标杆级重大事件"
+      ]
+    },
+    {
+      "id": "SEC07",
+      "name": "渗透测试",
+      "cat": "云安全",
+      "def": "漏洞挖掘、渗透测试与攻击复现",
+      "src": [
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1212 Information Security Analysts — Tasks: assess system vulnerabilities",
+          "url": "https://www.onetonline.org/link/summary/15-1212.00"
+        },
+        {
+          "t": "JD",
+          "text": "安全研究岗招聘 JD"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解常见漏洞原理，能在指导下使用工具复现",
+        "能独立完成授权目标渗透测试，编写报告与复现步骤",
+        "能负责复杂渗透项目，挖掘高危漏洞并突破防护",
+        "能主导红队与渗透体系建设，指导重大攻坚并沉淀方法",
+        "发现引领性攻击技术或重大漏洞，推动行业防护演进"
+      ]
+    },
+    {
+      "id": "SEC08",
+      "name": "代码审计",
+      "cat": "云安全",
+      "def": "代码安全审计与漏洞检测",
+      "src": [
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1253 Software Quality Assurance Analysts and Testers — Technology Skills 含 GitLab",
+          "url": "https://www.onetonline.org/link/summary/15-1253.00"
+        },
+        {
+          "t": "JD",
+          "text": "安全研究岗招聘 JD"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解常见代码漏洞，能使用工具扫描并整理结果",
+        "能独立审计常见语言代码，确认漏洞并给出修复建议",
+        "能负责核心模块审计，挖掘复杂逻辑漏洞并优化规则",
+        "能主导代码审计体系与工具链建设，指导重大专项",
+        "引领代码安全审计技术与标准，形成行业广泛影响"
+      ]
+    },
+    {
+      "id": "BE01",
+      "name": "Go 开发",
+      "cat": "后端",
+      "def": "使用 Go 进行服务端开发",
+      "src": [
+        "绩效",
+        "简历",
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Skills: Programming / Complex Problem Solving",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "JD",
+          "text": "后端开发工程师 JD；绩效指标 云安全平台/云安全中心"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "掌握 Go 基础语法，能在指导下完成简单接口开发",
+        "能独立使用 Go 完成服务端模块开发、测试与排障",
+        "能负责核心 Go 服务，解决并发、性能与稳定性难题",
+        "能主导 Go 服务架构与工程规范，指导复杂系统攻坚",
+        "引领 Go 工程实践或开源生态，形成行业级技术影响"
+      ]
+    },
+    {
+      "id": "BE02",
+      "name": "PHP 开发",
+      "cat": "后端",
+      "def": "PHP 服务端开发与框架应用",
+      "src": [
+        "简历",
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Skills: Programming",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "简历",
+          "text": "云管理平台 授权与计量计费优化（PHP+Golang）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "掌握 PHP 基础语法，能在指导下修改简单功能",
+        "能独立使用主流框架完成 PHP 模块开发与联调",
+        "能负责核心 PHP 系统，解决性能、安全与遗留架构难题",
+        "能主导 PHP 系统重构与架构升级，制定工程规范",
+        "引领 PHP 技术实践或框架生态建设，产生行业影响"
+      ]
+    },
+    {
+      "id": "BE03",
+      "name": "Rust 开发",
+      "cat": "后端",
+      "def": "Rust 开发与性能优化",
+      "src": [
+        "简历"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Skills: Programming",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "简历",
+          "text": "云安全平台2.0.0 云原生流量采集（Rust+Go）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解 Rust 所有权基础，能在指导下编写简单模块",
+        "能独立使用 Rust 完成模块开发、测试与常见排错",
+        "能负责核心 Rust 组件，解决内存安全与性能瓶颈",
+        "能主导 Rust 技术选型与架构设计，指导复杂系统攻坚",
+        "引领 Rust 在关键领域的应用与生态，形成行业标杆"
+      ]
+    },
+    {
+      "id": "BE04",
+      "name": "Python 开发",
+      "cat": "后端",
+      "def": "Python 脚本与工具开发",
+      "src": [
+        "JD",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Technology Skills 含 Python",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "JD",
+          "text": "测试/安全研究 JD"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "掌握 Python 基础语法，能编写简单脚本处理数据",
+        "能独立开发 Python 工具与接口，完成测试和异常处理",
+        "能负责复杂 Python 工具链，优化性能并保障稳定运行",
+        "能主导 Python 平台或框架设计，制定规范并指导攻坚",
+        "引领 Python 工程或安全工具生态，形成行业级成果"
+      ]
+    },
+    {
+      "id": "BE05",
+      "name": "数据库与 SQL 优化",
+      "cat": "后端",
+      "def": "MySQL / PostgreSQL 建模、索引、SQL 优化",
+      "src": [
+        "简历",
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Technology Skills: SQL",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "简历",
+          "text": "MySQL/PostgreSQL 调优、分库分表"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解表、索引与基础 SQL，能编写简单查询",
+        "能独立完成数据建模、索引设计与常见慢 SQL 优化",
+        "能负责核心库性能治理，解决锁冲突与复杂查询瓶颈",
+        "能主导数据库架构与容量规划，指导重大性能攻坚",
+        "引领数据库优化方法论或内核实践，形成行业影响力"
+      ]
+    },
+    {
+      "id": "BE06",
+      "name": "微服务与 gRPC",
+      "cat": "后端",
+      "def": "微服务架构、gRPC 通信与接口设计",
+      "src": [
+        "简历",
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Skills: Systems Analysis",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "简历",
+          "text": "gRPC 双向流、微服务架构"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解微服务与 gRPC 概念，能调用已有接口",
+        "能独立设计实现 gRPC 接口，完成服务拆分与联调",
+        "能负责微服务模块治理，解决超时、重试与一致性问题",
+        "能主导微服务架构与通信规范，指导跨团队服务治理",
+        "引领微服务与 RPC 架构实践，形成行业级标准或生态"
+      ]
+    },
+    {
+      "id": "FE01",
+      "name": "Vue 开发",
+      "cat": "前端",
+      "def": "Vue 前端开发与组件化",
+      "src": [
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Technology Skills（Web 框架类）",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "JD",
+          "text": "前端开发工程师 JD（Vue）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "掌握 Vue 基础语法，能在指导下完成简单页面",
+        "能独立使用 Vue 开发组件与页面，完成联调和测试",
+        "能负责复杂前端模块，解决状态管理与性能问题",
+        "能主导 Vue 应用架构与组件体系建设，指导技术攻坚",
+        "引领前端框架应用与组件生态实践，形成行业影响力"
+      ]
+    },
+    {
+      "id": "FE02",
+      "name": "React 开发",
+      "cat": "前端",
+      "def": "React 前端开发",
+      "src": [
+        "JD",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Technology Skills（Web 框架类）",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "JD",
+          "text": "前端开发工程师 JD（React 加分）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "掌握 React 基础概念，能在指导下完成简单组件",
+        "能独立使用 React 开发功能页面，处理状态与联调",
+        "能负责复杂 React 模块，优化渲染性能与工程质量",
+        "能主导 React 应用架构与研发体系，指导跨团队攻坚",
+        "引领 React 工程实践或生态建设，形成行业标杆成果"
+      ]
+    },
+    {
+      "id": "QA01",
+      "name": "自动化测试",
+      "cat": "测试",
+      "def": "接口 / UI 自动化测试框架与用例",
+      "src": [
+        "JD",
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1253 Software Quality Assurance Analysts and Testers — Tasks: test procedures",
+          "url": "https://www.onetonline.org/link/summary/15-1253.00"
+        },
+        {
+          "t": "JD",
+          "text": "软件测试工程师 JD（接口/UI 自动化）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解自动化测试概念，能执行已有脚本并记录结果",
+        "能独立编写接口或 UI 自动化用例并接入日常执行",
+        "能负责自动化测试框架与模块，提升稳定性与覆盖率",
+        "能主导自动化测试体系与平台规划，指导跨团队落地",
+        "引领自动化测试技术与平台创新，形成行业级标准实践"
+      ]
+    },
+    {
+      "id": "QA02",
+      "name": "性能测试",
+      "cat": "测试",
+      "def": "压测方案、脚本与性能瓶颈分析",
+      "src": [
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1253 Software Quality Assurance Analysts and Testers",
+          "url": "https://www.onetonline.org/link/summary/15-1253.00"
+        },
+        {
+          "t": "JD",
+          "text": "软件测试工程师 JD（性能/压测）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解压测基本指标，能在指导下执行简单压测脚本",
+        "能独立编写压测脚本、执行压测并整理性能报告",
+        "能负责复杂压测方案，定位瓶颈并推动性能优化闭环",
+        "能主导性能测试体系与容量模型，指导重大性能攻坚",
+        "引领性能工程方法与标准建设，形成行业广泛影响"
+      ]
+    },
+    {
+      "id": "QA03",
+      "name": "单元测试与质量门禁",
+      "cat": "测试",
+      "def": "单元测试、代码评审与质量门禁",
+      "src": [
+        "绩效",
+        "简历"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1253 Software QA Analysts and Testers；15-1252 Tech Skills 含 GitLab",
+          "url": "https://www.onetonline.org/link/summary/15-1253.00"
+        },
+        {
+          "t": "绩效",
+          "text": "质量目标（提测通过率、缺陷密度）；简历：Unit Test 引入 云管理平台"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解单元测试概念，能在指导下补充简单测试用例",
+        "能独立编写单元测试，执行代码评审并处理门禁问题",
+        "能负责模块质量门禁，提升覆盖率并降低缺陷逃逸率",
+        "能主导质量门禁体系与评审规范，推动跨团队质量治理",
+        "引领软件质量工程标准与实践，形成行业级方法论"
+      ]
+    },
+    {
+      "id": "OP01",
+      "name": "CI/CD 与 DevOps",
+      "cat": "运维交付",
+      "def": "CI/CD 流水线、自动化部署",
+      "src": [
+        "绩效",
+        "简历"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1244 Network and Computer Systems Administrators",
+          "url": "https://www.onetonline.org/link/summary/15-1244.00"
+        },
+        {
+          "t": "绩效",
+          "text": "CI/CD 任务改造，自动化部署容器化"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解 CI/CD 基本概念，能执行已有流水线任务",
+        "能独立配置流水线，实现自动构建、测试与部署",
+        "能负责复杂交付流水线，解决发布稳定性与效率难题",
+        "能主导 DevOps 平台与规范建设，指导多团队规模化落地",
+        "引领 DevOps 工程实践与标准，推动行业级研发模式变革"
+      ]
+    },
+    {
+      "id": "OP02",
+      "name": "云原生部署（K8s/Helm）",
+      "cat": "运维交付",
+      "def": "K8s、Helm 部署与运维",
+      "src": [
+        "简历",
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Technology Skills 含 Kubernetes；15-1244 系统管理员",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "简历",
+          "text": "容器化部署集成 CI/CD"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解 K8s 基础对象，能查看 Pod 与执行简单部署",
+        "能独立编写 Helm Chart，完成应用部署与常见问题排查",
+        "能负责复杂 K8s 部署运维，解决升级、扩容与稳定性难题",
+        "能主导云原生交付架构与集群规范，指导大规模平台建设",
+        "引领云原生部署运维标准与实践，形成行业级影响力"
+      ]
+    },
+    {
+      "id": "OP03",
+      "name": "交付实施与客户支持",
+      "cat": "运维交付",
+      "def": "客户现场交付、部署与问题支撑",
+      "src": [
+        "绩效",
+        "JD"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1244 / 15-1212 — Knowledge: Customer and Personal Service",
+          "url": "https://www.onetonline.org/link/summary/15-1244.00"
+        },
+        {
+          "t": "绩效",
+          "text": "定制化项目支持、客户问题支撑"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解交付流程，能在指导下完成环境准备与基础部署",
+        "能独立完成客户现场部署、联调与常见问题处理",
+        "能负责复杂项目交付，协调资源解决现场重大阻碍",
+        "能主导重大客户交付方案与实施体系，指导疑难问题攻坚",
+        "引领行业交付服务标准与最佳实践，树立标杆客户案例"
+      ]
+    },
+    {
+      "id": "OP04",
+      "name": "监控与可观测性",
+      "cat": "运维交付",
+      "def": "监控、日志、告警与可观测性",
+      "src": [
+        "JD",
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1244 Network and Computer Systems Administrators",
+          "url": "https://www.onetonline.org/link/summary/15-1244.00"
+        },
+        {
+          "t": "JD",
+          "text": "运维/交付工程师 JD（监控告警）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解监控与日志基础，能查看面板并按告警流程上报",
+        "能独立配置监控、日志采集与告警规则，处理常见告警",
+        "能负责可观测性模块，优化告警质量并定位复杂故障",
+        "能主导可观测性体系与平台建设，指导跨系统故障治理",
+        "引领可观测性技术标准与实践，形成行业级平台或方法论"
+      ]
+    },
+    {
+      "id": "PM01",
+      "name": "需求分析与产品设计",
+      "cat": "产品/项目管理",
+      "def": "需求分析、产品方案与原型设计",
+      "src": [
+        "JD",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1211 Computer Systems Analysts — Tasks: analyze user needs",
+          "url": "https://www.onetonline.org/link/summary/15-1211.00"
+        },
+        {
+          "t": "JD",
+          "text": "产品经理 JD（需求分析/原型）"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解需求分析流程，能整理需求记录并绘制简单原型",
+        "能独立完成需求调研、方案设计与原型，推动评审落地",
+        "能负责核心产品模块规划，平衡客户价值与技术约束",
+        "能主导产品体系与路线图设计，指导复杂产品方案攻坚",
+        "引领行业产品理念与品类创新，定义被广泛采用的产品范式"
+      ]
+    },
+    {
+      "id": "PM02",
+      "name": "项目管理",
+      "cat": "产品/项目管理",
+      "def": "项目计划、进度与风险管理",
+      "src": [
+        "JD",
+        "O*NET"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "13-1082 Project Management Specialists — Knowledge: Administration and Management",
+          "url": "https://www.onetonline.org/link/summary/13-1082.00"
+        },
+        {
+          "t": "绩效",
+          "text": "云安全平台/云安全中心 项目进度管理"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解项目管理流程，能维护任务清单并跟踪进度",
+        "能独立制定项目计划，跟踪进度、协调资源并管理风险",
+        "能负责复杂项目交付，处理跨团队依赖与重大变更",
+        "能主导项目群治理与管理体系建设，指导重大危机处置",
+        "引领行业项目管理方法论与标准，形成广泛实践影响"
+      ]
+    },
+    {
+      "id": "GEN01",
+      "name": "技术方案与架构设计",
+      "cat": "通用能力",
+      "def": "技术方案、架构设计与评审",
+      "src": [
+        "简历",
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1211 Computer Systems Analysts — Skills: Systems Analysis",
+          "url": "https://www.onetonline.org/link/summary/15-1211.00"
+        },
+        {
+          "t": "简历",
+          "text": "云安全平台 整体框架设计、架构评审"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解方案文档结构，能在指导下整理技术调研材料",
+        "能独立编写模块技术方案，完成选型说明并通过评审",
+        "能负责复杂系统架构设计，权衡可靠性、成本与扩展性",
+        "能主导跨团队总体架构与技术评审，指导重大方案攻坚",
+        "提出引领行业的架构方法论与技术范式，形成标准影响"
+      ]
+    },
+    {
+      "id": "GEN02",
+      "name": "技术分享与带教",
+      "cat": "通用能力",
+      "def": "技术分享、导师带教与人才培养",
+      "src": [
+        "绩效",
+        "简历"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "11-3021 Computer and Information Systems Managers — Skills: Training / Instructing",
+          "url": "https://www.onetonline.org/link/summary/11-3021.00"
+        },
+        {
+          "t": "绩效",
+          "text": "TC PHP 组长、扬帆计划导师、双周技术分享"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "能整理学习笔记，在团队内做简短技术分享",
+        "能独立开展专题分享，指导新人完成常规开发任务",
+        "能担任导师系统带教，设计课程并帮助成员独立负责模块",
+        "能建立人才培养与知识传承体系，培养多名技术骨干",
+        "引领行业技术社区与人才标准建设，培养广泛认可的专家群体"
+      ]
+    },
+    {
+      "id": "GEN03",
+      "name": "AI 与大模型应用",
+      "cat": "通用能力",
+      "def": "AI / 大模型在研发与安全场景的应用",
+      "src": [
+        "绩效"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Technology Skills 含 Python；AI 相关属新兴领域",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "绩效",
+          "text": "AI 智能体预研、AI Agent 平台 工具实践"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "了解大模型基本概念，能使用 AI 工具辅助日常研发",
+        "能独立将大模型接入研发或安全工具，完成提示词与接口调试",
+        "能负责 AI 应用模块，优化检索、评测与场景效果",
+        "能主导 AI 安全应用架构与平台设计，指导复杂场景落地",
+        "引领 AI 与安全融合的技术范式、标准或标杆产品方向"
+      ]
+    },
+    {
+      "id": "GEN04",
+      "name": "专利与技术写作",
+      "cat": "通用能力",
+      "def": "专利撰写、技术文档与标准",
+      "src": [
+        "简历"
+      ],
+      "refs": [
+        {
+          "t": "O*NET",
+          "text": "15-1252 Software Developers — Skills: Writing",
+          "url": "https://www.onetonline.org/link/summary/15-1252.00"
+        },
+        {
+          "t": "简历",
+          "text": "专利 2 篇、技术规范 10+ 篇；Wiki 专栏 50+ 篇"
+        }
+      ],
+      "verified": true,
+      "verifiedAt": "2026-12-28",
+      "levels": [
+        "能按模板整理技术文档，协助收集专利素材",
+        "能独立撰写清晰技术文档，完成专利交底书与修改",
+        "能负责核心专利撰写与布局，产出高质量标准或白皮书",
+        "能主导专利组合、技术标准与技术写作规范建设",
+        "主导国际或国家重要标准与标志性专利，形成行业话语权"
+      ]
+    }
+  ]
+}

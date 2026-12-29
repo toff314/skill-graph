@@ -1,0 +1,129 @@
+{
+  "projects": [
+    {
+      "id": "P-CLOUD",
+      "name": "云安全平台 3.2.0",
+      "status": "进行中",
+      "need": [
+        {
+          "skill": "SEC01",
+          "min": 3,
+          "count": 1
+        },
+        {
+          "skill": "BE01",
+          "min": 3,
+          "count": 2
+        },
+        {
+          "skill": "SEC04",
+          "min": 2,
+          "count": 1
+        },
+        {
+          "skill": "QA01",
+          "min": 2,
+          "count": 1
+        }
+      ],
+      "description": "云安全平台 3.2.0 版本研发：云安全态势管理平台的版本交付，包括多云资产、检查项、容器/K8s 安全、CI/CD 改造、质量目标与项目支持。",
+      "team": [],
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "P-CTRL",
+      "name": "云安全中心 2.0.2 SP7",
+      "status": "进行中",
+      "need": [
+        {
+          "skill": "BE01",
+          "min": 3,
+          "count": 1
+        },
+        {
+          "skill": "SEC02",
+          "min": 2,
+          "count": 1
+        },
+        {
+          "skill": "QA01",
+          "min": 2,
+          "count": 1
+        }
+      ],
+      "description": "云安全中心 2.0.2 SP7 版本研发：云安全中心 平台版本交付、主机安全对接、北向 API 与云资产同步需求。",
+      "team": [],
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "P-MGMT",
+      "name": "云管理平台 2.0.6 SP3",
+      "status": "进行中",
+      "need": [
+        {
+          "skill": "BE02",
+          "min": 2,
+          "count": 1
+        },
+        {
+          "skill": "OP01",
+          "min": 2,
+          "count": 1
+        },
+        {
+          "skill": "QA03",
+          "min": 2,
+          "count": 1
+        }
+      ],
+      "description": "云管理平台 2.0.6 SP3 版本研发：云安全管理平台的版本交付、需求评审与研发计划、定制化项目支持。",
+      "team": [],
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "P-AI",
+      "name": "AI 智能体预研",
+      "status": "预研",
+      "need": [
+        {
+          "skill": "GEN03",
+          "min": 2,
+          "count": 2
+        },
+        {
+          "skill": "BE04",
+          "min": 2,
+          "count": 1
+        },
+        {
+          "skill": "SEC01",
+          "min": 2,
+          "count": 1
+        }
+      ],
+      "description": "AI 智能体预研：AI Agent 专项、AI Agent 平台 工具实践、AI 风险资源归属等预研工作。",
+      "team": [],
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "P-DEVOPS",
+      "name": "研发平台 DevOps",
+      "status": "进行中",
+      "need": [
+        {
+          "skill": "OP01",
+          "min": 3,
+          "count": 1
+        },
+        {
+          "skill": "OP02",
+          "min": 2,
+          "count": 1
+        }
+      ],
+      "description": "研发平台 DevOps：devops 平台建设、CI/CD 流程优化、部署容器化与运维机器人。",
+      "team": [],
+      "createdAt": "2026-12-01"
+    }
+  ]
+}

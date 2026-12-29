@@ -1,0 +1,29 @@
+{
+  "name": "skill-graph",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SkillGraph — 技能图谱 · 排兵布阵 · 绩效闭环（生产版）",
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,green \"node --watch server/index.js\" \"vite\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "reset": "node server/seed.js --reset",
+    "onet:fetch": "node scripts/fetch-onet.mjs"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.4",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.1",
+    "concurrently": "^9.2.1",
+    "vite": "^7.2.4"
+  }
+}

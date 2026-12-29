@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SkillGraph 总体架构</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f8fc; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #0f172a; }
+  .wrap { width: 1180px; margin: 0 auto; padding: 34px 36px 30px; }
+  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.2px; }
+  .sub { color: #64748b; font-size: 12.5px; margin-bottom: 20px; }
+  .layer { display: flex; gap: 14px; margin-bottom: 14px; align-items: stretch; }
+  .lname { width: 92px; flex: 0 0 92px; border-radius: 12px; color: #fff; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; }
+  .litems { flex: 1; display: flex; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; }
+  .layer.user .lname { background: #4f46e5; }
+  .layer.app .lname { background: #2563eb; }
+  .layer.gov .lname { background: #0d9488; }
+  .layer.src .lname { background: #d97706; }
+  .box { flex: 1; min-width: 140px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fbfdff; padding: 9px 10px; text-align: center; font-size: 13px; font-weight: 650; line-height: 1.35; }
+  .box small { display: block; font-weight: 400; font-size: 10.5px; color: #64748b; margin-top: 2px; }
+  .app .box { border-color: #bfdbfe; background: #eff6ff; }
+  .gov .box { border-color: #99f6e4; background: #f0fdfa; }
+  .src .box { border-color: #fde68a; background: #fffbeb; }
+  .user .box, .user .box { border-color: #c7d2fe; background: #eef2ff; }
+  .bar { display: flex; gap: 10px; margin-top: 16px; }
+  .bar > div { flex: 1; border-radius: 10px; padding: 9px 12px; font-size: 12px; color: #475569; background: #eef2f7; text-align: center; }
+  .arrow { text-align: center; color: #94a3b8; font-size: 11px; margin: -8px 0 6px; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SkillGraph 总体架构</h1>
+  <div class="sub">数据 → 标签 → 画像 → 业务场景：以工时系统 / 绩效数据为底座，以知识图谱为数据模型</div>
+
+  <div class="layer user">
+    <div class="lname">用户层</div>
+    <div class="litems">
+      <div class="box">员工<small>本人技能档案 · 证据</small></div>
+      <div class="box">主管 / 项目负责人<small>排兵布阵 · 绩效闭环</small></div>
+      <div class="box">HRBP<small>人才盘点 · 面谈</small></div>
+      <div class="box">COE / HR<small>技能词典 · 岗位矩阵</small></div>
+      <div class="box">管理员<small>数据接入 · 权限</small></div>
+    </div>
+  </div>
+  <div class="arrow">▲ 使用 · 反馈 ▲</div>
+
+  <div class="layer app">
+    <div class="lname">应用层</div>
+    <div class="litems">
+      <div class="box">我的技能档案<small>技能树 · 雷达 · 证据链</small></div>
+      <div class="box">团队技能地图<small>人 × 技能热力图</small></div>
+      <div class="box">技能图谱<small>知识图谱 · 多跳查询</small></div>
+      <div class="box">排兵布阵<small>技能需求 → 候选匹配</small></div>
+      <div class="box">绩效闭环<small>目标 · 过程管理 · 考核 · 复盘</small></div>
+      <div class="box">技能词典<small>定义 · 等级 · 认证</small></div>
+    </div>
+  </div>
+  <div class="arrow">▲ 服务 ▲</div>
+
+  <div class="layer gov">
+    <div class="lname">数据治理层</div>
+    <div class="litems">
+      <div class="box">技能词典<small>7 类 · 29 技能 · L1–L5</small></div>
+      <div class="box">岗位技能矩阵<small>6 类岗位 · 必备 / 加分</small></div>
+      <div class="box">标签规则引擎<small>基础 / 规则 / AI 候选</small></div>
+      <div class="box">证据链<small>绩效 · 项目 · 工时 · Git · 文章</small></div>
+      <div class="box">知识图谱模型<small>人—技能—项目—岗位</small></div>
+    </div>
+  </div>
+  <div class="arrow">▲ 抽取 · 对齐 · 人工确认 ▲</div>
+
+  <div class="layer src">
+    <div class="lname">数据源层</div>
+    <div class="litems">
+      <div class="box">工时系统<small>项目 · 任务（JIRA）· 工时</small></div>
+      <div class="box">绩效系统<small>考核期 · 我的指标 · 上级指标 · 团队</small></div>
+      <div class="box">Git 提交<small>提交信息 · 文件 · 时间</small></div>
+      <div class="box">Wiki 文章<small>标题 · 标签 · 内容</small></div>
+      <div class="box">简历 / 认证<small>个人证据</small></div>
+      <div class="box">O*NET / 招聘 JD<small>技能标准参考</small></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div>权限分级：本人 / 主管 / HRBP / COE / 管理员</div>
+    <div>隐私保护：绩效分不外显 · 仅本人可见</div>
+    <div>审计日志 · 技能有效期 12 个月 · 可申诉</div>
+  </div>
+</div>
+</body>
+</html>

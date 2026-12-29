@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SkillGraph 实施路线（甘特图）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f8fc; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #0f172a; }
+  .wrap { width: 1180px; margin: 0 auto; padding: 30px 34px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: #64748b; font-size: 12.5px; margin-bottom: 18px; }
+  .gantt { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 220px repeat(12, 1fr); align-items: center; border-bottom: 1px solid #eef2f7; min-height: 40px; }
+  .row:last-child { border-bottom: 0; }
+  .row.head { background: #f8fafc; min-height: 36px; font-size: 11px; color: #64748b; }
+  .row > .lbl { padding: 7px 12px; font-size: 12.5px; }
+  .row.head .lbl { font-weight: 600; }
+  .cell { height: 100%; border-left: 1px dashed #eef2f7; position: relative; }
+  .row.head .cell { font-size: 10.5px; display: flex; align-items: center; justify-content: center; color: #64748b; border-left: 0; }
+  .bar { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(12, 1fr); height: 22px; align-items: center; padding-left: 0; }
+  .bar i { display: block; height: 12px; border-radius: 6px; background: #6366f1; margin: 0 3px; }
+  .bar.mile i { background: #f59e0b; height: 8px; border-radius: 4px; }
+  .bar.p2 i { background: #0ea5e9; }
+  .bar.p3 i { background: #94a3b8; }
+  .legend { display: flex; gap: 18px; font-size: 11.5px; color: #64748b; margin-top: 12px; }
+  .legend span i { display: inline-block; width: 18px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: 1px; }
+  .phases { display: flex; gap: 10px; margin-top: 14px; font-size: 12px; }
+  .phases > div { flex: 1; border-radius: 10px; padding: 9px 12px; }
+  .ph1 { background: #eef2ff; color: #3730a3; }
+  .ph2 { background: #e0f2fe; color: #075985; }
+  .ph3 { background: #f1f5f9; color: #475569; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SkillGraph 实施路线图</h1>
+  <div class="sub">一期试点（1–3 月）→ 二期扩展（4–5 月）→ 三期深化（6 月），按季度/双周推进</div>
+
+  <div class="gantt">
+    <div class="row head">
+      <div class="lbl">工作项 \ 半月</div>
+      <div class="cell">1月 上</div><div class="cell">1月 下</div>
+      <div class="cell">2月 上</div><div class="cell">2月 下</div>
+      <div class="cell">3月 上</div><div class="cell">3月 下</div>
+      <div class="cell">4月 上</div><div class="cell">4月 下</div>
+      <div class="cell">5月 上</div><div class="cell">5月 下</div>
+      <div class="cell">6月 上</div><div class="cell">6月 下</div>
+    </div>
+
+    <div class="row">
+      <div class="lbl">一期：技能词典 v0.9 评审发布</div>
+      <div class="bar" style="grid-template-columns: repeat(12, 1fr);"><i style="grid-column: 1 / span 2;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">一期：数据接入（快照 → API）</div>
+      <div class="bar"><i style="grid-column: 2 / span 3;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">一期：个人技能档案 + 团队技能地图</div>
+      <div class="bar"><i style="grid-column: 2 / span 3;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">一期：技能图谱（前端可视化）</div>
+      <div class="bar"><i style="grid-column: 3 / span 4;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">一期：排兵布阵试点</div>
+      <div class="bar"><i style="grid-column: 3 / span 4;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">一期：绩效闭环（目标/过程/复盘）</div>
+      <div class="bar"><i style="grid-column: 4 / span 4;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">一期：试点评估 + 复盘</div>
+      <div class="bar mile"><i style="grid-column: 6 / span 2;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">二期：AI 文本抽取 / 多跳查询 / 学习推荐</div>
+      <div class="bar p2"><i style="grid-column: 7 / span 3;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">二期：360 环评 / 绩效校准 / 指标看板</div>
+      <div class="bar p2"><i style="grid-column: 8 / span 3;"></i></div>
+    </div>
+    <div class="row">
+      <div class="lbl">三期：Neo4j 评估 / AI 智能体 / 推广</div>
+      <div class="bar p3"><i style="grid-column: 11 / span 2;"></i></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#6366f1"></i>一期 MVP</span>
+    <span><i style="background:#f59e0b"></i>里程碑</span>
+    <span><i style="background:#0ea5e9"></i>二期</span>
+    <span><i style="background:#94a3b8"></i>三期</span>
+  </div>
+
+  <div class="phases">
+    <div class="ph1"><b>一期（1–3 月）</b>：30 人以内团队试点，跑通「词典 → 画像 → 排兵布阵 → 绩效闭环」</div>
+    <div class="ph2"><b>二期（4–5 月）</b>：AI 抽取、360、学习推荐、指标看板</div>
+    <div class="ph3"><b>三期（6 月）</b>：Neo4j / 智能体评估，向同类研发团队推广</div>
+  </div>
+</div>
+</body>
+</html>

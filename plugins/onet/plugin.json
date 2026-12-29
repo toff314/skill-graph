@@ -1,0 +1,12 @@
+{
+  "id": "onet",
+  "name": "O*NET 31.1 离线基准数据",
+  "version": "1.0.0",
+  "kind": "reference",
+  "description": "O*NET 职业 / 技能 / 知识 / 技术技能 / 任务 / RIASEC 兴趣离线数据（CC BY 4.0），用于技能词典交叉校验",
+  "author": "core",
+  "tenants": [
+    "*"
+  ],
+  "docs": "README.md"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "jixiao",
+  "name": "绩效系统（jixiao）",
+  "version": "1.0.0",
+  "kind": "collector",
+  "description": "通过 jixiao CLI 导出考核期指标、团队与自评 → jixiao.json",
+  "author": "core",
+  "tenants": [
+    "qianxin"
+  ],
+  "requires": [
+    "jixiao CLI（~/jixiao-cli/jixiao 或 jixiao.exe）",
+    "~/.config/jixiao/auth"
+  ],
+  "entry": {
+    "type": "agent",
+    "doc": "README.md"
+  },
+  "outputs": [
+    "jixiao.json"
+  ],
+  "capabilities": [
+    "perf"
+  ],
+  "docs": "README.md"
+}

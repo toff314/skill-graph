@@ -1,0 +1,44 @@
+{
+  "evidenceSources": [
+    {
+      "id": "jixiao",
+      "name": "绩效系统",
+      "use": "考核期 / 目标 / 评价",
+      "strength": "强",
+      "count": "示例",
+      "status": "已接入"
+    },
+    {
+      "id": "tengyun",
+      "name": "工时系统",
+      "use": "项目 / 任务 / 工时",
+      "strength": "中",
+      "count": "示例",
+      "status": "已接入"
+    },
+    {
+      "id": "git",
+      "name": "Git 提交",
+      "use": "提交信息 / 文件 / 时间",
+      "strength": "中",
+      "count": "示例",
+      "status": "已接入"
+    },
+    {
+      "id": "wiki",
+      "name": "知识库文章",
+      "use": "标题 / 标签 / 内容",
+      "strength": "中",
+      "count": "示例",
+      "status": "已接入"
+    },
+    {
+      "id": "resume",
+      "name": "简历 / 认证",
+      "use": "经历 / 证书 / 专利",
+      "strength": "中",
+      "count": "示例",
+      "status": "已接入"
+    }
+  ]
+}

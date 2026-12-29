@@ -1,0 +1,245 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createStore } from "../server/store.js";
+import { createApp } from "../server/app.js";
+import { scoreInterest } from "../server/interest.js";
+
+process.env.SKILLGRAPH_AI_DISABLED = "1";
+
+const tmpFile = path.join(os.tmpdir(), `skill-graph-test-${Date.now()}.json`);
+const store = createStore(tmpFile);
+const app = createApp(store);
+let server;
+let base;
+
+async function req(method, url, body, role = "admin") {
+  const resp = await fetch(base + url, {
+    method,
+    headers: { "Content-Type": "application/json", "X-Role": role },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await resp.json();
+  return { status: resp.status, json };
+}
+
+test.before(async () => {
+  await new Promise((resolve) => {
+    server = app.listen(0, "127.0.0.1", () => {
+      base = `http://127.0.0.1:${server.address().port}`;
+      resolve();
+    });
+  });
+});
+
+test.after(() => {
+  server && server.close();
+  try {
+    fs.unlinkSync(tmpFile);
+  } catch {}
+});
+
+test("bootstrap returns data and roles", async () => {
+  const { status, json } = await req("GET", "/api/bootstrap");
+  assert.equal(status, 200);
+  assert.equal(json.ok, true);
+  assert.ok(Array.isArray(json.data.skills) && json.data.skills.length > 0);
+  assert.ok(Array.isArray(json.data.rbacRoles) && json.data.rbacRoles.length >= 4);
+  for (const r of json.data.rbacRoles) {
+    assert.ok(Array.isArray(r.pages) && r.pages.length > 0);
+    assert.ok(["用户端", "管理端"].includes(r.portal));
+  }
+});
+
+test("permissions: employee cannot create project, admin can", async () => {
+  const denied = await req("POST", "/api/projects", { name: "无权限项目" }, "employee");
+  assert.equal(denied.status, 403);
+  assert.equal(denied.json.error.code, "FORBIDDEN");
+
+  const created = await req("POST", "/api/projects", { name: "测试项目", description: "K8s 容器安全 与 CI/CD" }, "admin");
+  assert.equal(created.status, 200);
+  assert.equal(created.json.ok, true);
+  assert.match(created.json.data.id, /^P-NEW/);
+});
+
+test("validation: invalid need payload is rejected", async () => {
+  const p = (await req("GET", "/api/bootstrap")).json.data.projects[0];
+  const bad = await req("PUT", `/api/projects/${p.id}/needs`, { need: [{ skill: "NOPE", min: 9, count: 0 }] });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.json.error.code, "VALIDATION");
+
+  const good = await req("PUT", `/api/projects/${p.id}/needs`, { need: [{ skill: "SEC01", min: 3, count: 1 }] });
+  assert.equal(good.status, 200);
+  assert.equal(good.json.data.need.length, 1);
+});
+
+test("ai-suggest falls back to rule mode when disabled", async () => {
+  const p = (await req("GET", "/api/bootstrap")).json.data.projects.find((x) => x.id === "P-CLOUD");
+  const r = await req("POST", `/api/projects/${p.id}/ai-suggest`);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.mode, "rule");
+  assert.ok(r.json.data.suggestions.length > 0);
+  for (const s of r.json.data.suggestions) assert.ok(s.skill && s.min >= 1 && s.min <= 5 && s.count >= 1);
+});
+
+test("suggestion confirm: works once, second is conflict", async () => {
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  const s = boot.perf.skillSuggestions.find((x) => x.status === "pending");
+  const one = await req("POST", `/api/performance/suggestions/${s.id}/confirm`);
+  assert.equal(one.status, 200);
+  const two = await req("POST", `/api/performance/suggestions/${s.id}/confirm`);
+  assert.equal(two.status, 409);
+});
+
+test("retro save: forbidden for employee, ok for manager", async () => {
+  const denied = await req("PUT", "/api/performance/retro", { note: "x" }, "employee");
+  assert.equal(denied.status, 403);
+  const ok = await req("PUT", "/api/performance/retro", { note: "本期亮点：云安全平台 发布" }, "manager");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.data.retroNote, "本期亮点：云安全平台 发布");
+});
+
+test("skill delete is blocked when in use, allowed when unused", async () => {
+  const inUse = await req("DELETE", "/api/skills/SEC01");
+  assert.equal(inUse.status, 409);
+  assert.equal(inUse.json.error.code, "IN_USE");
+
+  const created = await req("POST", "/api/skills", { name: "临时技能", cat: "通用能力", def: "仅用于测试" });
+  assert.equal(created.status, 200);
+  const del = await req("DELETE", `/api/skills/${created.json.data.id}`);
+  assert.equal(del.status, 200);
+});
+
+test("audit log records writes", async () => {
+  const { json } = await req("GET", "/api/audits");
+  assert.ok(json.data.length > 0);
+  assert.ok(json.data.some((a) => a.action === "project.create"));
+});
+
+test("skill candidate: manager submits, coe approves into dictionary", async () => {
+  const denied = await req("POST", "/api/skill-candidates", { name: "容器镜像安全" }, "employee");
+  assert.equal(denied.status, 403);
+
+  const created = await req("POST", "/api/skill-candidates", { name: "容器镜像安全", cat: "云安全", reason: "项目需要", source: "test" }, "manager");
+  assert.equal(created.status, 200);
+  assert.equal(created.json.data.name, "容器镜像安全");
+
+  const badApprove = await req("POST", `/api/skill-candidates/${created.json.data.id}/approve`, { def: "" }, "coe");
+  assert.equal(badApprove.status, 400);
+
+  const approved = await req("POST", `/api/skill-candidates/${created.json.data.id}/approve`, { def: "容器镜像构建与运行时安全" }, "coe");
+  assert.equal(approved.status, 200);
+  assert.equal(approved.json.data.name, "容器镜像安全");
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(boot.skills.some((s) => s.name === "容器镜像安全"));
+  assert.ok(!boot.skillCandidates.some((c) => c.name === "容器镜像安全"));
+});
+
+test("export / import: round-trip works, invalid rejected, non-admin 403", async () => {
+  const exp = await req("GET", "/api/export");
+  assert.equal(exp.status, 200);
+  assert.equal(exp.json.data.format, "skillgraph-export-v1");
+  assert.ok(exp.json.data.skills.length > 0);
+  assert.ok(exp.json.data.people.length > 0);
+
+  const denied = await req("POST", "/api/import", exp.json.data, "employee");
+  assert.equal(denied.status, 403);
+
+  const bad = await req("POST", "/api/import", { ...exp.json.data, skills: [] }, "admin");
+  assert.equal(bad.status, 400);
+
+  const imp = await req("POST", "/api/import", exp.json.data, "admin");
+  assert.equal(imp.status, 200);
+  assert.equal(imp.json.data.skills, exp.json.data.skills.length);
+
+  const boot = await req("GET", "/api/bootstrap");
+  assert.equal(boot.json.data.skills.length, exp.json.data.skills.length);
+  assert.ok(boot.json.data.audits.some((a) => a.action === "data.import"));
+});
+
+test("people: coe can initialize a new user, employee cannot", async () => {
+  const denied = await req("POST", "/api/people", { name: "新员工", role: "backend" }, "employee");
+  assert.equal(denied.status, 403);
+
+  const bad = await req("POST", "/api/people", { name: "", role: "backend" }, "coe");
+  assert.equal(bad.status, 400);
+
+  const created = await req("POST", "/api/people", { name: "新员工", role: "backend", gradeP: "P3", gradeT: "T7", unit: "平台研发组", load: 60 }, "coe");
+  assert.equal(created.status, 200);
+  const id = created.json.data.id;
+  assert.equal(created.json.data.name, "新员工");
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(boot.people.some((p) => p.id === id && p.gradeT === "T7"));
+  assert.ok(boot.audits.some((a) => a.action === "people.create"));
+});
+
+test("interest: O*NET RIASEC 30 题算分并保存到个人档案", async () => {
+  const boot0 = (await req("GET", "/api/bootstrap")).json.data;
+  const it = boot0.interest;
+  assert.equal(it.questions.length, 30);
+  assert.equal(it.dims.length, 6);
+
+  // 所有 I 题给 5、R 题给 4、其余给 1 → I=100、R=75
+  const answers = Object.fromEntries(it.questions.map((q) => [q.id, q.dim === "I" ? 5 : q.dim === "R" ? 4 : 1]));
+  const scored = scoreInterest(answers, it);
+  assert.equal(scored.scores.I, 100);
+  assert.equal(scored.scores.R, 75);
+  assert.equal(scored.code.slice(0, 2), "IR");
+
+  const pid = boot0.people[0].id;
+  const saved = await req("POST", `/api/people/${pid}/riasec`, scored);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.json.data.code, scored.code);
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(boot.people.find((p) => p.id === pid).riasec.code.startsWith("IR"));
+  assert.ok(boot.audits.some((a) => a.action === "riasec.save"));
+});
+
+test("resume: 初始化用户时可导入简历，抽取待确认的简历技能证据", async () => {
+  const text = "张三 简历：负责云安全架构与 Go 后端开发，熟悉 Kubernetes、MySQL、微服务，云安全平台 合规检查项";
+  const created = await req(
+    "POST",
+    "/api/people",
+    { name: "简历用户", role: "backend", resume: { filename: "resume.txt", base64: Buffer.from(text, "utf8").toString("base64") } },
+    "coe"
+  );
+  assert.equal(created.status, 200);
+  const p = created.json.data;
+  assert.equal(p.resume.file, "resume.txt");
+  assert.ok(p.resume.skills.includes("BE01"), "应命中 Go 后端");
+  assert.ok(p.resume.skills.includes("SEC04"), "应命中 Kubernetes");
+
+  const be01 = p.skills.BE01;
+  assert.equal(be01.status, "pending");
+  assert.equal(be01.ev[0].t, "简历");
+  assert.ok(be01.ev[0].text.includes("Go"));
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(boot.audits.some((a) => a.action === "resume.import"));
+
+  const bad = await req(
+    "POST",
+    "/api/people",
+    { name: "坏简历", role: "backend", resume: { filename: "x.exe", base64: Buffer.from("abc").toString("base64") } },
+    "coe"
+  );
+  assert.equal(bad.status, 400);
+});
+
+test("plugins: 列表接口 + 非管理员不能改安装列表 + 未知插件 400", async () => {
+  const list = await req("GET", "/api/plugins", undefined, "employee");
+  assert.equal(list.status, 200);
+  assert.ok(list.json.data.plugins.some((p) => p.id === "boss" && p.kind === "jd"));
+  assert.ok(list.json.data.installed.includes("tengyun"));
+
+  const denied = await req("PUT", "/api/plugins", { installed: ["git"] }, "coe");
+  assert.equal(denied.status, 403);
+
+  const bad = await req("PUT", "/api/plugins", { installed: ["no-such-plugin"] }, "admin");
+  assert.equal(bad.status, 400);
+});

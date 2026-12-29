@@ -1,0 +1,72 @@
+import fs from "node:fs";
+import path from "node:path";
+import { loadSeed } from "./seed.js";
+
+/**
+ * 简单的 JSON 文件存储：单进程、原子写（tmp + rename）。
+ * 生产可换 PostgreSQL / SQLite，接口保持不变。
+ */
+function normalizeData(d) {
+  d.audits = d.audits || [];
+  d.skillCandidates = d.skillCandidates || [];
+  (d.projects || []).forEach((p) => {
+    p.need = p.need || [];
+    p.team = p.team || [];
+    if (p.description === undefined) p.description = "";
+  });
+  if (d.perf && Array.isArray(d.perf.skillSuggestions)) {
+    d.perf.skillSuggestions.forEach((s) => {
+      if (!s.status) s.status = "pending";
+    });
+  }
+  return d;
+}
+
+export function createStore(file) {
+  let data;
+
+  function persist(d) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(d, null, 2));
+    fs.renameSync(tmp, file);
+  }
+
+  if (fs.existsSync(file)) {
+    data = JSON.parse(fs.readFileSync(file, "utf8"));
+  } else {
+    data = loadSeed();
+    persist(data);
+  }
+  data = normalizeData(data);
+
+  return {
+    get data() {
+      return data;
+    },
+    save() {
+      persist(data);
+    },
+    reset() {
+      data = normalizeData(loadSeed());
+      persist(data);
+    },
+    /** 整体替换（供 /api/import 使用） */
+    replace(next) {
+      data = normalizeData(next);
+      persist(data);
+    },
+    audit(actor, action, target, detail) {
+      data.audits.unshift({
+        id: `A${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        at: new Date().toISOString(),
+        actor: actor || "系统",
+        action,
+        target: target || "",
+        detail: detail || "",
+      });
+      if (data.audits.length > 300) data.audits.length = 300;
+      persist(data);
+    },
+  };
+}

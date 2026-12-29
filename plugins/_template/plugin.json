@@ -1,0 +1,25 @@
+{
+  "id": "my-plugin",
+  "name": "我的数据源",
+  "version": "0.1.0",
+  "kind": "collector",
+  "description": "一句话说明这个插件做什么（公司 / 系统 / 产物）",
+  "author": "your-company",
+  "tenants": [
+    "*"
+  ],
+  "requires": [
+    "本机已配置的 xxx 凭据 / CLI"
+  ],
+  "entry": {
+    "type": "script",
+    "command": "node collect.mjs --out \"${OUT}/my-plugin.json\""
+  },
+  "outputs": [
+    "my-plugin.json"
+  ],
+  "capabilities": [
+    "demo"
+  ],
+  "docs": "README.md"
+}

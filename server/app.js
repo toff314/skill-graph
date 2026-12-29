@@ -1,0 +1,611 @@
+import express from "express";
+import { z } from "zod";
+import { rankCandidates, computeGaps, autoPick } from "./matching.js";
+import { suggestProjectSkills } from "./ai.js";
+import { ROLE_DEFS, can } from "./permissions.js";
+import { loadInterest } from "./interest.js";
+import { pluginsForTenant, readTenantInstalled, writeTenantInstalled } from "./plugins.js";
+import { extractResumeSkills, extractResumeText } from "./resume.js";
+
+const ok = (res, data) => res.json({ ok: true, data });
+const fail = (res, status, code, message) => res.status(status).json({ ok: false, error: { code, message } });
+
+function zodMessage(error) {
+  return error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
+}
+
+function nextSkillId(skills) {
+  let n = skills.length + 1;
+  while (skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
+  return `SK${String(n).padStart(2, "0")}`;
+}
+
+function nextProjectId(projects) {
+  let n = projects.length + 1;
+  while (projects.some((p) => p.id === `P-NEW${n}`)) n++;
+  return `P-NEW${n}`;
+}
+
+const needSchema = z.object({
+  skill: z.string().min(1),
+  min: z.number().int().min(1).max(5),
+  count: z.number().int().min(1).max(9),
+});
+const needsSchema = z.object({ need: z.array(needSchema).max(30) });
+const projectCreateSchema = z.object({
+  name: z.string().trim().min(1, "项目名称必填").max(80),
+  status: z.string().trim().max(20).optional(),
+  description: z.string().max(2000).optional(),
+});
+const projectUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  status: z.string().trim().max(20).optional(),
+  description: z.string().max(2000).optional(),
+});
+const skillCreateSchema = z.object({
+  name: z.string().trim().min(1, "技能名称必填").max(60),
+  cat: z.string().trim().min(1, "类别必填").max(30),
+  def: z.string().trim().min(1, "定义必填").max(300),
+  src: z.array(z.string()).max(6).optional(),
+});
+const skillUpdateSchema = skillCreateSchema.partial();
+
+function validateImportBundle(b) {
+  const errs = [];
+  if (!b || typeof b !== "object") return ["导入内容必须是 JSON 对象"];
+  for (const k of ["meta", "categories", "levels", "skills", "roles", "roleReqs", "people", "projects"]) {
+    if (b[k] === undefined) errs.push(`缺少字段：${k}`);
+  }
+  if (errs.length) return errs;
+  if (!Array.isArray(b.skills) || !b.skills.length) errs.push("skills 不能为空");
+  if (!Array.isArray(b.categories) || !b.categories.length) errs.push("categories 不能为空");
+  if (!Array.isArray(b.people)) errs.push("people 必须是数组");
+  if (!Array.isArray(b.projects)) errs.push("projects 必须是数组");
+  if (errs.length) return errs;
+  const skillIds = new Set(b.skills.map((s) => s && s.id).filter(Boolean));
+  for (const s of b.skills) if (!s || !s.id || !s.name) errs.push("技能缺少 id/name");
+  for (const [rid, list] of Object.entries(b.roleReqs || {})) {
+    for (const pair of list || []) {
+      const sid = Array.isArray(pair) ? pair[0] : pair && pair.skill;
+      if (!skillIds.has(sid)) errs.push(`roleReqs ${rid} 引用了未知技能 ${sid}`);
+    }
+  }
+  for (const p of b.people || []) {
+    if (!p || !p.id || !p.name) errs.push("成员缺少 id/name");
+    for (const sid of Object.keys((p && p.skills) || {})) {
+      if (!skillIds.has(sid)) errs.push(`成员 ${p && p.name} 引用了未知技能 ${sid}`);
+    }
+  }
+  for (const pr of b.projects || []) {
+    for (const n of (pr && pr.need) || []) {
+      if (!skillIds.has(n.skill)) errs.push(`项目 ${pr && pr.name} 引用了未知技能 ${n.skill}`);
+    }
+  }
+  return [...new Set(errs)].slice(0, 10);
+}
+
+export function createApp(store) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(express.json({ limit: "10mb" }));
+
+  // 角色（演示：用 X-Role 头；生产由登录会话注入）
+  app.use((req, res, next) => {
+    const rid = String(req.get("x-role") || "admin").toLowerCase();
+    req.user = ROLE_DEFS.find((r) => r.id === rid) || ROLE_DEFS[0];
+    req.roleId = req.user.id;
+    next();
+  });
+
+  const requirePerm = (perm) => (req, res, next) => {
+    if (!can(req.roleId, perm)) {
+      return fail(res, 403, "FORBIDDEN", `当前角色（${req.user.name}）没有「${perm}」权限`);
+    }
+    next();
+  };
+
+  app.get("/api/health", (req, res) => ok(res, { status: "ok", time: new Date().toISOString(), version: store.data.meta.version }));
+
+  function tenantId() {
+    return (store.data.meta && store.data.meta.tenant && store.data.meta.tenant.id) || "qianxin";
+  }
+
+  app.get("/api/bootstrap", (req, res) => {
+    ok(res, { ...store.data, rbacRoles: ROLE_DEFS, interest: loadInterest(), plugins: pluginsForTenant(tenantId()) });
+  });
+
+  // ---------------- plugins（插件注册表 + 租户安装列表；标准见 plugins/README.md） ----------------
+  app.get("/api/plugins", (req, res) => {
+    const task = tenantId();
+    ok(res, { tenant: task, installed: readTenantInstalled(task), plugins: pluginsForTenant(task) });
+  });
+
+  app.put("/api/plugins", requirePerm("*"), (req, res) => {
+    const parsed = z.object({ installed: z.array(z.string()).max(100) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    try {
+      const installed = writeTenantInstalled(tenantId(), parsed.data.installed);
+      store.audit(req.user.name, "plugins.update", tenantId(), installed.join(", "));
+      store.save();
+      ok(res, { tenant: tenantId(), installed, plugins: pluginsForTenant(tenantId()) });
+    } catch (e) {
+      return fail(res, 400, "VALIDATION", e.message);
+    }
+  });
+
+  app.get("/api/audits", (req, res) => {
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    ok(res, store.data.audits.slice(0, limit));
+  });
+
+  // ---------------- skills ----------------
+  app.post("/api/skills", requirePerm("skill:write"), (req, res) => {
+    const parsed = skillCreateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const v = parsed.data;
+    if (!d.categories.includes(v.cat)) return fail(res, 400, "VALIDATION", `未知类别：${v.cat}`);
+    if (d.skills.some((s) => s.name === v.name)) return fail(res, 409, "CONFLICT", `技能已存在：${v.name}`);
+    const item = { id: nextSkillId(d.skills), name: v.name, cat: v.cat, def: v.def, src: v.src && v.src.length ? v.src : ["人工"] };
+    d.skills.push(item);
+    store.audit(req.user.name, "skill.create", item.id, item.name);
+    store.save();
+    ok(res, item);
+  });
+
+  app.put("/api/skills/:id", requirePerm("skill:write"), (req, res) => {
+    const parsed = skillUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const s = d.skills.find((x) => x.id === req.params.id);
+    if (!s) return fail(res, 404, "NOT_FOUND", "技能不存在");
+    const v = parsed.data;
+    if (v.cat && !d.categories.includes(v.cat)) return fail(res, 400, "VALIDATION", `未知类别：${v.cat}`);
+    if (v.name && d.skills.some((x) => x.id !== s.id && x.name === v.name)) return fail(res, 409, "CONFLICT", `技能名重复：${v.name}`);
+    Object.assign(s, v);
+    store.audit(req.user.name, "skill.update", s.id, JSON.stringify(v));
+    store.save();
+    ok(res, s);
+  });
+
+  app.delete("/api/skills/:id", requirePerm("skill:write"), (req, res) => {
+    const d = store.data;
+    const idx = d.skills.findIndex((x) => x.id === req.params.id);
+    if (idx < 0) return fail(res, 404, "NOT_FOUND", "技能不存在");
+    const id = req.params.id;
+    const refs = [];
+    if (Object.values(d.roleReqs).some((list) => list.some(([sid]) => sid === id))) refs.push("岗位技能矩阵");
+    if (d.projects.some((p) => p.need.some((n) => n.skill === id))) refs.push("项目技能需求");
+    if (d.people.some((p) => p.skills && p.skills[id])) refs.push("人员技能档案");
+    if (refs.length) return fail(res, 409, "IN_USE", `技能仍被引用：${refs.join("、")}`);
+    const [removed] = d.skills.splice(idx, 1);
+    store.audit(req.user.name, "skill.delete", id, removed.name);
+    store.save();
+    ok(res, { id });
+  });
+
+  // ---------------- skill candidates (词典外候选) ----------------
+  app.post("/api/skill-candidates", requirePerm("project:write"), (req, res) => {
+    const parsed = z
+      .object({
+        name: z.string().trim().min(1, "技能名必填").max(40),
+        cat: z.string().trim().max(30).optional(),
+        reason: z.string().trim().max(300).optional(),
+        source: z.string().trim().max(80).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const name = parsed.data.name;
+    if (d.skills.some((s) => s.name === name)) return fail(res, 409, "CONFLICT", `技能已在词典中：${name}`);
+    if (d.skillCandidates.some((c) => c.name === name)) return fail(res, 409, "CONFLICT", "该候选已存在");
+    const item = {
+      id: `SC${Date.now().toString(36)}`,
+      name,
+      cat: parsed.data.cat || "通用能力",
+      reason: parsed.data.reason || "",
+      source: parsed.data.source || "项目 AI 拆解",
+      status: "pending",
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    d.skillCandidates.push(item);
+    store.audit(req.user.name, "skillCandidate.create", item.id, name);
+    store.save();
+    ok(res, item);
+  });
+
+  app.post("/api/skill-candidates/:id/approve", requirePerm("skill:write"), (req, res) => {
+    const parsed = z
+      .object({
+        name: z.string().trim().min(1).max(60).optional(),
+        cat: z.string().trim().min(1).max(30).optional(),
+        def: z.string().trim().min(1, "技能定义必填").max(300),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const idx = d.skillCandidates.findIndex((c) => c.id === req.params.id);
+    if (idx < 0) return fail(res, 404, "NOT_FOUND", "候选不存在");
+    const c = d.skillCandidates[idx];
+    const name = parsed.data.name || c.name;
+    if (d.skills.some((s) => s.name === name)) return fail(res, 409, "CONFLICT", `技能已存在：${name}`);
+    const cat = parsed.data.cat || c.cat || d.categories[0];
+    if (!d.categories.includes(cat)) return fail(res, 400, "VALIDATION", `未知类别：${cat}`);
+    const item = { id: nextSkillId(d.skills), name, cat, def: parsed.data.def, src: ["人工"] };
+    d.skills.push(item);
+    d.skillCandidates.splice(idx, 1);
+    store.audit(req.user.name, "skillCandidate.approve", item.id, `${c.name} → ${item.name}`);
+    store.save();
+    ok(res, item);
+  });
+
+  app.post("/api/skill-candidates/:id/reject", requirePerm("skill:write"), (req, res) => {
+    const d = store.data;
+    const idx = d.skillCandidates.findIndex((c) => c.id === req.params.id);
+    if (idx < 0) return fail(res, 404, "NOT_FOUND", "候选不存在");
+    const [removed] = d.skillCandidates.splice(idx, 1);
+    store.audit(req.user.name, "skillCandidate.reject", removed.id, removed.name);
+    store.save();
+    ok(res, { id: removed.id });
+  });
+
+  // ---------------- projects ----------------
+  app.post("/api/projects", requirePerm("project:write"), (req, res) => {
+    const parsed = projectCreateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    if (d.projects.some((p) => p.name === parsed.data.name)) return fail(res, 409, "CONFLICT", "项目名已存在");
+    const item = {
+      id: nextProjectId(d.projects),
+      name: parsed.data.name,
+      status: parsed.data.status || "进行中",
+      description: parsed.data.description || "",
+      need: [],
+      team: [],
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    d.projects.push(item);
+    store.audit(req.user.name, "project.create", item.id, item.name);
+    store.save();
+    ok(res, item);
+  });
+
+  app.put("/api/projects/:id", requirePerm("project:write"), (req, res) => {
+    const parsed = projectUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    if (parsed.data.name && d.projects.some((x) => x.id !== p.id && x.name === parsed.data.name)) {
+      return fail(res, 409, "CONFLICT", "项目名已存在");
+    }
+    Object.assign(p, parsed.data);
+    store.audit(req.user.name, "project.update", p.id, p.name);
+    store.save();
+    ok(res, p);
+  });
+
+  app.delete("/api/projects/:id", requirePerm("project:write"), (req, res) => {
+    const d = store.data;
+    const idx = d.projects.findIndex((x) => x.id === req.params.id);
+    if (idx < 0) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    const [removed] = d.projects.splice(idx, 1);
+    store.audit(req.user.name, "project.delete", removed.id, removed.name);
+    store.save();
+    ok(res, { id: removed.id });
+  });
+
+  app.put("/api/projects/:id/needs", requirePerm("project:write"), (req, res) => {
+    const parsed = needsSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    const seen = new Set();
+    for (const n of parsed.data.need) {
+      if (!d.skills.some((s) => s.id === n.skill)) return fail(res, 400, "VALIDATION", `技能不存在：${n.skill}`);
+      if (seen.has(n.skill)) return fail(res, 400, "VALIDATION", `同一技能只能出现一次：${n.skill}`);
+      seen.add(n.skill);
+    }
+    p.need = parsed.data.need;
+    store.audit(req.user.name, "project.needs.update", p.id, `${p.need.length} 条`);
+    store.save();
+    ok(res, p);
+  });
+
+  app.put("/api/projects/:id/team", requirePerm("project:write"), (req, res) => {
+    const parsed = z.object({ team: z.array(z.string()).max(100) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    if (parsed.data.team.some((id) => !d.people.some((x) => x.id === id))) return fail(res, 400, "VALIDATION", "成员不存在");
+    p.team = [...new Set(parsed.data.team)];
+    store.audit(req.user.name, "project.team.update", p.id, `${p.team.length} 人`);
+    store.save();
+    ok(res, p);
+  });
+
+  app.post("/api/projects/:id/ai-suggest", requirePerm("project:write"), async (req, res) => {
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    const result = await suggestProjectSkills({ project: p, skills: d.skills });
+    store.audit(req.user.name, "ai.suggest", p.id, `${result.mode} · ${result.suggestions.length} 条`);
+    ok(res, result);
+  });
+
+  // ---------------- people（初始化用户 / 编辑档案） ----------------
+  const personCreateSchema = z.object({
+    name: z.string().trim().min(1, "姓名必填").max(40),
+    role: z.string().min(1, "岗位必填"),
+    title: z.string().trim().max(40).optional(),
+    email: z.string().trim().max(80).optional(),
+    unit: z.string().trim().max(60).optional(),
+    gradeP: z.string().trim().max(10).optional(),
+    gradeT: z.string().trim().max(10).optional(),
+    load: z.number().int().min(0).max(100).optional(),
+    resume: z
+      .object({ filename: z.string().trim().min(1).max(120), base64: z.string().min(1).max(8_000_000) })
+      .optional(),
+  });
+
+  function nextPersonId(people) {
+    let n = people.length + 1;
+    while (people.some((p) => p.id === `p${n}`)) n++;
+    return `p${n}`;
+  }
+
+  app.post("/api/people", requirePerm("people:write"), (req, res) => {
+    const parsed = personCreateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const v = parsed.data;
+    if (!d.roles.some((r) => r.id === v.role)) return fail(res, 400, "VALIDATION", `未知岗位：${v.role}`);
+    if (d.people.some((p) => p.name === v.name)) return fail(res, 409, "CONFLICT", `已有同名成员：${v.name}`);
+
+    let resume = null;
+    if (v.resume) {
+      try {
+        const text = extractResumeText(v.resume.filename, v.resume.base64);
+        resume = {
+          file: v.resume.filename,
+          chars: text.length,
+          matched: extractResumeSkills(text, d.skills),
+        };
+      } catch (e) {
+        return fail(res, 400, "RESUME", `简历解析失败：${e.message}`);
+      }
+    }
+
+    const item = {
+      id: nextPersonId(d.people),
+      name: v.name,
+      role: v.role,
+      title: v.title || (d.roles.find((r) => r.id === v.role) || {}).name || "",
+      load: v.load ?? 60,
+      gradeP: v.gradeP || "",
+      gradeT: v.gradeT || "",
+      unit: v.unit || "",
+      email: v.email || "",
+      skills: {},
+      projects: [],
+    };
+    if (resume) {
+      const today = new Date().toISOString().slice(0, 10);
+      for (const m of resume.matched) {
+        if (!d.skills.some((s) => s.id === m.skill)) continue;
+        item.skills[m.skill] = {
+          level: m.level,
+          status: "pending",
+          ev: [{ t: "简历", d: today, text: m.snippet }],
+        };
+      }
+      item.resume = {
+        file: resume.file,
+        chars: resume.chars,
+        skills: resume.matched.map((m) => m.skill),
+        at: today,
+      };
+      store.audit(req.user.name, "resume.import", item.id, `${resume.file} → ${item.resume.skills.length} 项技能`);
+    }
+    d.people.push(item);
+    store.audit(req.user.name, "people.create", item.id, item.name);
+    store.save();
+    ok(res, item);
+  });
+
+  app.put("/api/people/:id", requirePerm("people:write"), (req, res) => {
+    const parsed = personCreateSchema.partial().safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.people.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    if (parsed.data.role && !d.roles.some((r) => r.id === parsed.data.role)) {
+      return fail(res, 400, "VALIDATION", `未知岗位：${parsed.data.role}`);
+    }
+    Object.assign(p, parsed.data);
+    store.audit(req.user.name, "people.update", p.id, p.name);
+    store.save();
+    ok(res, p);
+  });
+
+  // ---------------- people skills ----------------
+  app.put("/api/people/:pid/skills/:sid", requirePerm("people:write"), (req, res) => {
+    const parsed = z.object({ level: z.number().int().min(0).max(5), status: z.enum(["verified", "pending", "self"]).optional() }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const person = d.people.find((x) => x.id === req.params.pid);
+    if (!person) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    if (!d.skills.some((s) => s.id === req.params.sid)) return fail(res, 400, "VALIDATION", "技能不存在");
+    person.skills = person.skills || {};
+    if (parsed.data.level === 0) {
+      delete person.skills[req.params.sid];
+    } else {
+      const prev = person.skills[req.params.sid] || { ev: [] };
+      person.skills[req.params.sid] = { ...prev, level: parsed.data.level, status: parsed.data.status || prev.status || "self" };
+    }
+    store.audit(req.user.name, "people.skill.update", person.id, `${req.params.sid} -> L${parsed.data.level}`);
+    store.save();
+    ok(res, person);
+  });
+
+  // 职业兴趣测评结果（O*NET / RIASEC）保存到个人档案
+  app.post("/api/people/:id/riasec", (req, res) => {
+    const parsed = z
+      .object({
+        scores: z.record(z.string(), z.number()),
+        code: z.string().max(6),
+        top: z.array(z.string()).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.people.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    p.riasec = { ...parsed.data, at: new Date().toISOString().slice(0, 10) };
+    store.audit(req.user.name, "riasec.save", p.id, parsed.data.code);
+    store.save();
+    ok(res, p.riasec);
+  });
+
+  // ---------------- staffing ----------------
+  app.post("/api/staffing/match", (req, res) => {
+    const parsed = z.object({ projectId: z.string().min(1) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === parsed.data.projectId);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    const ranked = rankCandidates(d.people, p.need);
+    const teamPeople = d.people.filter((x) => (p.team || []).includes(x.id));
+    const gaps = computeGaps(p.need, teamPeople);
+    ok(res, { projectId: p.id, ranked, gaps });
+  });
+
+  app.post("/api/staffing/auto", (req, res) => {
+    const parsed = z.object({ projectId: z.string().min(1), selected: z.array(z.string()).optional() }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === parsed.data.projectId);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    ok(res, { team: autoPick(d.people, p.need, parsed.data.selected || p.team || []) });
+  });
+
+  // ---------------- performance ----------------
+  app.post("/api/performance/suggestions/:id/confirm", requirePerm("suggest:confirm"), (req, res) => {
+    const d = store.data;
+    const s = d.perf.skillSuggestions.find((x) => x.id === req.params.id);
+    if (!s) return fail(res, 404, "NOT_FOUND", "建议不存在");
+    if (s.status === "confirmed") return fail(res, 409, "CONFLICT", "该建议已确认");
+    s.status = "confirmed";
+    s.confirmedAt = new Date().toISOString().slice(0, 10);
+    // 回流到本人技能档案（仅追加证据，不改等级）
+    const sid = String(s.to || "").split(/\s+/)[0];
+    const me = d.people.find((p) => p.isMe);
+    if (me && sid && me.skills && me.skills[sid]) {
+      me.skills[sid].ev = me.skills[sid].ev || [];
+      me.skills[sid].ev.push({ t: "AI 抽取", d: s.confirmedAt, text: s.from });
+    }
+    store.audit(req.user.name, "suggestion.confirm", s.id, s.to);
+    store.save();
+    ok(res, s);
+  });
+
+  app.post("/api/performance/suggestions/:id/reject", requirePerm("suggest:confirm"), (req, res) => {
+    const d = store.data;
+    const s = d.perf.skillSuggestions.find((x) => x.id === req.params.id);
+    if (!s) return fail(res, 404, "NOT_FOUND", "建议不存在");
+    s.status = "rejected";
+    store.audit(req.user.name, "suggestion.reject", s.id, s.to);
+    store.save();
+    ok(res, s);
+  });
+
+  app.post("/api/performance/checkins", requirePerm("perf:write"), (req, res) => {
+    const parsed = z
+      .object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式 YYYY-MM-DD"),
+        stage: z.string().trim().min(1).max(20),
+        text: z.string().trim().min(1).max(300),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const item = { ...parsed.data, state: "done" };
+    d.perf.checkins.push(item);
+    d.perf.checkins.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    store.audit(req.user.name, "perf.checkin.add", parsed.data.date, parsed.data.text);
+    store.save();
+    ok(res, item);
+  });
+
+  app.put("/api/performance/retro", requirePerm("perf:write"), (req, res) => {
+    const parsed = z.object({ note: z.string().max(2000) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    d.perf.retroNote = parsed.data.note;
+    d.perf.retroUpdatedAt = new Date().toISOString().slice(0, 10);
+    store.audit(req.user.name, "perf.retro.save", "retro", `${parsed.data.note.length} 字`);
+    store.save();
+    ok(res, { retroNote: d.perf.retroNote, updatedAt: d.perf.retroUpdatedAt });
+  });
+
+  // ---------------- admin (plugins 见上) ----------------
+  app.post("/api/admin/reset", requirePerm("*"), (req, res) => {
+    store.reset();
+    store.audit(req.user.name, "admin.reset", "", "");
+    ok(res, { reset: true });
+  });
+
+  // ---------------- export / import（一键导出 / 一键导入全部数据） ----------------
+  app.get("/api/export", (req, res) => {
+    const d = store.data;
+    ok(res, {
+      format: "skillgraph-export-v1",
+      exportedAt: new Date().toISOString(),
+      meta: d.meta,
+      categories: d.categories,
+      levels: d.levels,
+      skills: d.skills,
+      roles: d.roles,
+      roleReqs: d.roleReqs,
+      people: d.people,
+      projects: d.projects,
+      perf: d.perf,
+      skillCandidates: d.skillCandidates || [],
+    });
+  });
+
+  app.post("/api/import", requirePerm("*"), (req, res) => {
+    const bundle = req.body && req.body.data ? req.body.data : req.body;
+    const errs = validateImportBundle(bundle);
+    if (errs.length) return fail(res, 400, "VALIDATION", errs.join("; "));
+    store.replace({
+      meta: bundle.meta,
+      categories: bundle.categories,
+      levels: bundle.levels,
+      skills: bundle.skills,
+      roles: bundle.roles,
+      roleReqs: bundle.roleReqs,
+      people: bundle.people,
+      projects: bundle.projects,
+      perf: bundle.perf || {},
+      skillCandidates: bundle.skillCandidates || [],
+      audits: store.data.audits || [],
+    });
+    store.audit(req.user.name, "data.import", "", `${bundle.skills.length} 技能 / ${bundle.people.length} 人 / ${bundle.projects.length} 项目`);
+    ok(res, { skills: bundle.skills.length, people: bundle.people.length, projects: bundle.projects.length });
+  });
+
+  // 404 for unknown API
+  app.use("/api", (req, res) => fail(res, 404, "NOT_FOUND", `API 不存在：${req.method} ${req.originalUrl}`));
+
+  // 统一错误处理
+  app.use((err, req, res, next) => {
+    console.error("[error]", err);
+    if (res.headersSent) return next(err);
+    fail(res, 500, "INTERNAL", "服务内部错误");
+  });
+
+  return app;
+}

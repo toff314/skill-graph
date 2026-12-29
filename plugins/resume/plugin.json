@@ -1,0 +1,26 @@
+{
+  "id": "resume",
+  "name": "简历解析",
+  "version": "1.0.0",
+  "kind": "collector",
+  "description": "PDF 简历 → 文本统计 + 关键词命中 → resume.json（不保存全文）",
+  "author": "core",
+  "tenants": [
+    "*"
+  ],
+  "requires": [
+    "pdftotext（poppler-utils）",
+    "Python 3"
+  ],
+  "entry": {
+    "type": "script",
+    "command": "python3 parse_resume.py <resume.pdf> --out \"${OUT}/resume.json\""
+  },
+  "outputs": [
+    "resume.json"
+  ],
+  "capabilities": [
+    "resume"
+  ],
+  "docs": "README.md"
+}

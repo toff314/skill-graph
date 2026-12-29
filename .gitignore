@@ -1,5 +1,14 @@
 node_modules/
-*.log
+dist/
+.env
 .DS_Store
+*.log
 *.har
 *.har.json
+
+# 运行时数据（npm run reset 从 tenants/<tenant> 重建）
+server/data/db*.json
+server/data/db.json.tmp
+
+# O*NET 离线数据库（npm run onet:fetch 重新下载）
+server/data/onet/*.csv

@@ -1,0 +1,27 @@
+{
+  "id": "tengyun",
+  "name": "工时系统（工时 / 任务 / 项目）",
+  "version": "1.0.0",
+  "kind": "collector",
+  "description": "通过本机工时 MCP 拉取近 90 天工时、最近任务、项目列表 → tengyun.json",
+  "author": "core",
+  "tenants": [
+    "qianxin"
+  ],
+  "requires": [
+    "工时 MCP（宿主已配 token）"
+  ],
+  "entry": {
+    "type": "agent",
+    "doc": "README.md"
+  },
+  "outputs": [
+    "tengyun.json"
+  ],
+  "capabilities": [
+    "worklogs",
+    "tasks",
+    "projects"
+  ],
+  "docs": "README.md"
+}

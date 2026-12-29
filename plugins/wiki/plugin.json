@@ -1,0 +1,25 @@
+{
+  "id": "wiki",
+  "name": "知识库 / Wiki（wiki-mcp / Confluence）",
+  "version": "1.0.0",
+  "kind": "collector",
+  "description": "通过 wiki MCP 搜索我创建/参与的文章 → wiki.json",
+  "author": "core",
+  "tenants": [
+    "qianxin"
+  ],
+  "requires": [
+    "wiki-mcp MCP（宿主已配）"
+  ],
+  "entry": {
+    "type": "agent",
+    "doc": "README.md"
+  },
+  "outputs": [
+    "wiki.json"
+  ],
+  "capabilities": [
+    "wiki"
+  ],
+  "docs": "README.md"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "boss",
+  "name": "BOSS 直聘（招聘 JD）",
+  "version": "1.0.0",
+  "kind": "jd",
+  "description": "BOSS 直聘登录 / 搜索 / 职位详情 → boss-jobs 归一化模板 JSON（schemaVersion 1.0）",
+  "author": "toff314",
+  "tenants": [
+    "*"
+  ],
+  "requires": [
+    "本机 Chrome",
+    "Node（boss-cli 需要 puppeteer-core：cd boss-cli && npm i）",
+    "BOSS 登录态（~/.boss-cli/session.json）"
+  ],
+  "entry": {
+    "type": "script",
+    "command": "cd boss-cli && node boss-cli.js search <关键词> --city <城市码> --template"
+  },
+  "outputs": [
+    "boss-jobs.json"
+  ],
+  "capabilities": [
+    "jobs"
+  ],
+  "schema": "boss-cli/schema/boss-jobs.schema.json",
+  "docs": "README.md"
+}

@@ -1,0 +1,12 @@
+{
+  "tenant": "qianxin",
+  "name": "张三",
+  "email": "zhangsan@example.com",
+  "role": "backend",
+  "gradeP": "P3",
+  "gradeT": "T7",
+  "unit": "平台研发组",
+  "resume": "/path/to/简历.pdf",
+  "repo": "/path/to/repo",
+  "since": "2026-01-01"
+}

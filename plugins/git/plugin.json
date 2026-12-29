@@ -1,0 +1,22 @@
+{
+  "id": "git",
+  "name": "Git 提交",
+  "version": "1.0.0",
+  "kind": "collector",
+  "description": "统计本机 Git 仓库提交（按月 / 按类型 / 按目录）→ git.json",
+  "author": "core",
+  "tenants": [
+    "*"
+  ],
+  "entry": {
+    "type": "script",
+    "command": "node collect_git.mjs --out \"${OUT}/git.json\""
+  },
+  "outputs": [
+    "git.json"
+  ],
+  "capabilities": [
+    "commits"
+  ],
+  "docs": "README.md"
+}

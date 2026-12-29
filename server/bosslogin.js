@@ -123,7 +123,7 @@ export async function startBossQrLogin(userId) {
       await sleep(250);
     }
     const buf = qrEl ? await qrEl.screenshot({ type: "png" }) : await page.screenshot({ type: "png" });
-    sessions.set(userId, { browser, page, cdp, at: Date.now() });
+    sessions.set(userId, { browser, page, cdp, at: Date.now(), kind: "qr" });
     return { qr: `data:image/png;base64,${Buffer.from(buf).toString("base64")}` };
   } catch (e) {
     try {
@@ -137,7 +137,7 @@ export async function startBossQrLogin(userId) {
 
 export async function pollBossQrLogin(userId) {
   const s = sessions.get(userId);
-  if (!s) return { status: "none" };
+  if (!s || s.kind !== "qr") return { status: "none" };
   if (Date.now() - s.at > 6 * 60 * 1000) {
     await closeBossLogin(userId);
     return { status: "expired" };
@@ -413,7 +413,7 @@ export async function startBossSmsLogin(userId, phone) {
     }
     if (Number(smsResp.code) !== 0) throw new Error(`发送验证码失败：${smsResp.message || smsResp.code}`);
 
-    sessions.set(userId, { browser, page, cdp, at: Date.now() });
+    sessions.set(userId, { browser, page, cdp, at: Date.now(), kind: "sms" });
     return { ok: true, message: "验证码已发送" };
   } catch (e) {
     try {
@@ -428,7 +428,7 @@ export async function startBossSmsLogin(userId, phone) {
 /** 第 2 步：填验证码 → 点登录 → 等 cookie zp_at → 取 session */
 export async function verifyBossSmsLogin(userId, code) {
   const s = sessions.get(userId);
-  if (!s) throw new Error("没有进行中的登录，请先获取验证码");
+  if (!s || s.kind !== "sms") throw new Error("没有进行中的登录，请先获取验证码");
   const { page, cdp } = s;
   const input = await page.$('input[placeholder="短信验证码"]');
   if (!input) throw new Error("没找到验证码输入框");

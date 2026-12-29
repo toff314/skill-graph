@@ -56,6 +56,14 @@ const bossBusy = ref(false);
 function switchBossMode(m) {
   bossMode.value = m;
   smsMsg.value = "";
+  if (m === "sms") {
+    // 停掉扫码轮询 & 关掉扫码用的浏览器（否则 QR 轮询会在短信登录成功后把浏览器关掉）
+    clearInterval(bossQrTimer);
+    bossQrTimer = null;
+    api.bossQrCancel().catch(() => {});
+  } else if (m === "qr" && showBossQr.value) {
+    openBossQr(); // 切回扫码 → 重新出二维码
+  }
 }
 
 async function sendBossSms() {

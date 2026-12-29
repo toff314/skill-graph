@@ -196,6 +196,7 @@ async function solveGeetestSlider(page) {
   const shot = await page.screenshot({ clip: box });
   const xStr = await ttshituPredict(shot, "33");
   const gapX = Number(String(xStr).split(",")[0].trim());
+  console.log("[boss-sms] slider gapX:", xStr, "box:", JSON.stringify(box));
   if (!Number.isFinite(gapX) || gapX <= 0) throw new Error(`滑块识别结果无效：${xStr}`);
 
   const slide = await page.evaluate(() => {
@@ -243,7 +244,14 @@ async function solveGeetestClick(page) {
   });
   if (!box || box.width < 100) throw new Error("没找到点选题面");
   const shot = await page.screenshot({ clip: box });
-  const res = await ttshituPredict(shot, "27");
+  let res = "";
+  try {
+    res = await ttshituPredict(shot, "27");
+  } catch (e) {
+    console.log("[boss-sms] click ttshitu error:", e.message, "box:", JSON.stringify(box));
+    throw e;
+  }
+  console.log("[boss-sms] click pts:", res, "box:", JSON.stringify(box));
   const pts = String(res)
     .split("|")
     .map((x) => x.split(",").map(Number))
@@ -354,36 +362,55 @@ export async function startBossSmsLogin(userId, phone) {
       if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     });
 
-    // 等极验按钮出现 → 点
-    let radar = null;
-    for (let i = 0; i < 30 && !smsResp; i++) {
-      radar = await page.evaluate(() => {
-        const b = document.querySelector(".geetest_radar_btn");
-        if (!b) return null;
-        const r = b.getBoundingClientRect();
-        if (!r.width) return null;
-        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-      });
-      if (radar) break;
-      await sleep(300);
-    }
-    if (radar) await mouseClick(page, radar.x, radar.y);
+    // 极验可能先出「点击按钮进行验证」也可能直接出题（滑块 / 点选），统一轮询处理
+    let radarClicked = false;
+    let solveCount = 0;
+    const deadline = Date.now() + 45000;
+    while (Date.now() < deadline && !smsResp) {
+      const st = await page
+        .evaluate(() => {
+          const rb = document.querySelector(".geetest_radar_btn");
+          let radar = null;
+          if (rb) {
+            const r = rb.getBoundingClientRect();
+            if (r.width) radar = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+          }
+          const slider = !!document.querySelector(".geetest_slider");
+          const click = (document.body.innerText || "").includes("依次点击");
+          return { radar, slider, click };
+        })
+        .catch(() => ({}));
 
-    // 等题目（滑块 / 点选）
-    if (!smsResp) {
-      await sleep(1500);
-      const kind = await page.evaluate(() => {
-        if (document.querySelector(".geetest_slider")) return "slider";
-        if (document.body.innerText.includes("依次点击")) return "click";
-        return "";
-      });
-      if (kind === "slider") await solveGeetestSlider(page);
-      else if (kind === "click") await solveGeetestClick(page);
+      if (st.radar && !radarClicked) {
+        await mouseClick(page, st.radar.x, st.radar.y);
+        radarClicked = true;
+        await sleep(1000);
+        continue;
+      }
+      if (st.slider || st.click) {
+        if (solveCount >= 2) break;
+        solveCount++;
+        console.log("[boss-sms] challenge:", st.slider ? "slider" : "click", "attempt", solveCount);
+        try {
+          if (st.slider) await solveGeetestSlider(page);
+          else await solveGeetestClick(page);
+        } catch (e) {
+          console.log("[boss-sms] solve error:", e.message);
+        }
+        await sleep(1500);
+        continue;
+      }
+      await sleep(500);
     }
 
     // 等短信接口返回（极验通过后自动触发）
     for (let i = 0; i < 30 && !smsResp; i++) await sleep(500);
-    if (!smsResp) throw new Error("极验验证未通过（未发出短信），请重试");
+    console.log("[boss-sms] smsResp:", JSON.stringify(smsResp));
+    if (!smsResp) {
+      const pageTxt = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch(() => "");
+      console.log("[boss-sms] page after solve:", pageTxt);
+      throw new Error("极验验证未通过（未发出短信），请重试");
+    }
     if (Number(smsResp.code) !== 0) throw new Error(`发送验证码失败：${smsResp.message || smsResp.code}`);
 
     sessions.set(userId, { browser, page, cdp, at: Date.now() });

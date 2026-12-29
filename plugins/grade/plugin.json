@@ -1,0 +1,13 @@
+{
+  "id": "grade",
+  "name": "职位评级标准（任职资格）",
+  "version": "1.0.0",
+  "kind": "reference",
+  "description": "《示例职级标准》摘录：职级 P/T ↔ 能力等级、安全序列能力项/贡献项、项目经理/产品序列 → 安装后写入职级标准页",
+  "author": "core",
+  "tenants": ["qianxin"],
+  "docs": "README.md",
+  "data": "grade-standards.json",
+  "capabilities": ["grade-standards"],
+  "config": []
+}

@@ -25,26 +25,13 @@
   "docs": "README.md",
   "config": [
     {
-      "key": "auth",
-      "label": "绩效系统 authorization 头",
-      "type": "file",
+      "key": "baseUrl",
+      "label": "绩效系统地址",
+      "type": "text",
       "required": true,
-      "path": "~/.config/jixiao/auth",
-      "env": "JIXIAO_AUTHORIZATION",
-      "where": "~/.config/jixiao/auth（或 env JIXIAO_AUTHORIZATION / 当前目录 .auth）",
-      "how": "浏览器登录绩效系统 → F12 → 任一 /api/performance/... 请求 → Copy as cURL，把 authorization 头的值写进该文件；Linux 直连 401 时需 Windows/公司网 + 零信任"
-    },
-    {
-      "key": "cli",
-      "label": "jixiao CLI",
-      "type": "cli",
-      "required": false,
-      "bins": [
-        "jixiao",
-        "~/jixiao-cli/jixiao"
-      ],
-      "where": "本机 PATH / ~/jixiao-cli/",
-      "how": "Linux 用 jixiao-cli/jixiao；Windows 用 jixiao.exe"
+      "where": "全局参数（租户级，存表）",
+      "how": "绩效系统 base URL",
+      "default": "https://perf.example.com"
     }
   ]
 }

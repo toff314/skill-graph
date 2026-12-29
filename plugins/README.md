@@ -80,55 +80,43 @@ plugins/
 | `schema` | ❌ | 产物 JSON Schema 路径（相对插件目录，可选） |
 | `docs` | ❌ | 文档入口，默认 `README.md` |
 
-### config（配置要求）
+### config（全局参数）
 
-凭据**只放本机**（不进仓库、不进 db）；`plugin.json` 里只写「要什么、放哪、怎么配」。
-系统「插件」页会显示每项的 `where`，`doctor.mjs` 会按 `type` 自动自检。
+`config` 只放**租户级全局参数**（所有员工共用一份的接入参数），值存 `store.data.pluginConfig[id]`（db 表，运行时数据，不进仓库）。
+
+- **不放个人数据**：简历、git 仓库/邮箱、绩效个人授权 → 存 `people` 表（个人字段）
+- **不放固定目录**：O*NET 数据目录固定 `server/data/onet`（安装时下载到默认目录），不用配置
+- 页面：`系统 → 插件 → 配置`
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
-| `key` | ✅ | 配置项标识（插件内唯一） |
+| `key` | ✅ | 参数标识（插件内唯一） |
 | `label` | ✅ | 显示名 |
-| `type` | ✅ | `mcp` / `file` / `env` / `cli` / `me` |
-| `required` | ❌ | 是否必需（缺了只跳过该插件，不阻塞其他插件） |
-| `where` | ✅ | 配在哪（路径 / 位置） |
-| `how` | ✅ | 怎么配（一句话步骤） |
+| `type` | ✅ | `text` / `secret`（secret 在页面打码、输入框用 password） |
+| `required` | ❌ | 是否必需 |
+| `where` | ✅ | 归属说明（一般「全局参数（租户级，存表）」） |
+| `how` | ✅ | 怎么填 |
+| `default` | ❌ | 默认值（页面 placeholder） |
 
-| type | 含义 | 附加字段 | doctor 校验 |
-|---|---|---|---|
-| `mcp` | MCP server（宿主配置，token 由宿主管理） | — | 仅提示（无法自动检测） |
-| `file` | 本机凭据/配置文件 | `path`（可含 `~`）、`env`（可选替代） | 文件存在且非空（或 env 非空） |
-| `env` | 环境变量 | `env` | 非空 |
-| `cli` | 命令行工具 | `bins`（候选：命令名或绝对路径） | PATH 或绝对路径存在 |
-| `me` | `~/.skillgraph/me.json` 字段 | `field` | 字段非空 |
+| 插件 | 全局参数（config 表） | 个人数据（people 表） |
+|---|---|---|
+| `tengyun` | `mcpServer`、`mcpToken` | — |
+| `wiki` | `mcpServer`、`mcpToken` | — |
+| `jixiao` | `baseUrl` | `jixiaoAuth`（个人 authorization） |
+| `boss` | `session`（登录态） | — |
+| `git` | — | `repo`（代码仓库）、`email` |
+| `resume` | — | `resume`（简历解析结果：onboarding / 初始化用户上传时存） |
+| `onet` | —（默认目录 `server/data/onet`） | — |
 
-示例（绩效）：`jixiao` 的 `authorization` 头（`file` / env `JIXIAO_AUTHORIZATION`）；
-`boss` 的登录态（`~/.boss-cli/session.json`）；
-`tengyun` / `wiki` 是 `mcp` 类型（宿主 MCP 配置）；`git` 是 `me` 类型（`repo` / `email`，**不需要 token**）；`onet` 只需 `npm run onet:fetch`。
+### install（安装动作）
 
-### 页面配置（推荐）
+`plugin.json` 可选 `install: { command, target, note }`：
 
-所有插件参数都可在 **系统页面 → 「插件」→ 配置** 里填写，不用改文件 / 跑命令：
-
-- 页面按每个插件的 `config` 自动生成表单（`key` 即字段名）
-- 保存：`PUT /api/plugins/:id/config` `{ values: { key: "value" } }`（仅管理员）；留空 = 清除该项
-- 存哪里：运行时数据 `store.data.pluginConfig[id]`（`server/data/db.json`，**不进仓库、不进租户 JSON**）
-- 读：`GET /api/plugins` / `GET /api/bootstrap` 的每个插件带 `configured: { key: bool }`；管理员额外带 `values`
-- 审计：`plugin.config`（只记 key，不记值）
-
-## 4. entry（采集入口）
-
-1. **script** — 一条可直接执行的命令，产物写到 `${OUT}`：
-   ```json
-   "entry": { "type": "script", "command": "node collect.mjs --out \"${OUT}/git.json\"" }
-   ```
-   - `${OUT}` = 本次采集输出目录（调用方创建）；脚本也可以直接接收别的参数（如 `${RESUME}`），在 README 里说明
-   - 退出码 0 = 成功
-2. **agent** — 没有纯脚本入口：由 AI Agent（或人）按 `README.md` 里的步骤（MCP / CLI / 手动导出）取数，把产物写到 `${OUT}/<output>`：
-   ```json
-   "entry": { "type": "agent", "doc": "README.md" }
-   ```
-3. **无 entry** — `reference` 类（只读数据 + 读取模块）。
+- 点「安装」→ 服务端在仓库根执行 `command`，成功后把插件加入已安装列表
+- 例：`onet` → `node scripts/fetch-onet.mjs`，把 O*NET 31.1 数据下载到默认目录 `server/data/onet`
+- 没有 `install` 的插件：安装 = 为当前租户启用（插件代码随仓库，无需下载）
+- API：`POST /api/plugins/:id/install`（admin）；卸载：`PUT /api/plugins` 传去掉该 id 的 `installed`
+- 安装效果：概览「数据源插件」、插件页状态、其他页面相关入口都会跟着出现
 
 ## 5. 产物契约
 

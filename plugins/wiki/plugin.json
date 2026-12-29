@@ -24,12 +24,20 @@
   "docs": "README.md",
   "config": [
     {
-      "key": "mcp",
-      "label": "wiki MCP server（wiki-mcp）",
-      "type": "mcp",
+      "key": "mcpServer",
+      "label": "wiki MCP server 地址（wiki-mcp / Confluence）",
+      "type": "text",
       "required": true,
-      "where": "宿主（Agent）的 MCP 配置",
-      "how": "配置 wiki-mcp（Confluence）MCP；Agent 能调用 confluence_search 即可"
+      "where": "全局参数（租户级，存表）",
+      "how": "wiki-mcp MCP 服务地址；Agent 调 confluence_search 时使用"
+    },
+    {
+      "key": "mcpToken",
+      "label": "wiki MCP token",
+      "type": "secret",
+      "required": false,
+      "where": "全局参数（租户级，存表）",
+      "how": "MCP 访问 token（可选）"
     }
   ]
 }

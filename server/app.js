@@ -1,4 +1,8 @@
 import express from "express";
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { z } from "zod";
 import { rankCandidates, computeGaps, autoPick } from "./matching.js";
 import { suggestProjectSkills } from "./ai.js";
@@ -8,6 +12,17 @@ import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const execFileAsync = promisify(execFile);
+
+/** 执行插件的安装命令（例如 onet：npm run onet:fetch → 下载到默认目录 server/data/onet） */
+async function runInstallCommand(command) {
+  const [cmd, ...args] = String(command || "").trim().split(/\s+/).filter(Boolean);
+  if (!cmd) return "";
+  const { stdout, stderr } = await execFileAsync(cmd, args, { cwd: REPO_ROOT, timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
+  return `${stdout || ""}${stderr || ""}`;
+}
 
 const ok = (res, data) => res.json({ ok: true, data });
 const fail = (res, status, code, message) => res.status(status).json({ ok: false, error: { code, message } });
@@ -234,6 +249,29 @@ export function createApp(store) {
     } catch (e) {
       return fail(res, 400, "VALIDATION", e.message);
     }
+  });
+
+  // 安装插件：执行插件的 install 动作（如 onet 下载离线库到默认目录 server/data/onet），成功后加入已安装
+  app.post("/api/plugins/:id/install", requirePerm("*"), async (req, res) => {
+    const tenant = tenantId();
+    const plugin = pluginsForTenant(tenant, store.data.pluginInstalled || []).find((p) => p.id === req.params.id);
+    if (!plugin) return fail(res, 404, "NOT_FOUND", `未知插件：${req.params.id}`);
+    if (plugin.tenants && !plugin.tenants.includes("*") && !plugin.tenants.includes(tenant)) {
+      return fail(res, 400, "INCOMPATIBLE", `插件 ${plugin.id} 不适用于当前租户`);
+    }
+    let log = "";
+    if (plugin.install && plugin.install.command) {
+      try {
+        log = await runInstallCommand(plugin.install.command);
+      } catch (e) {
+        return fail(res, 500, "INSTALL_FAILED", `安装失败：${e.message}`);
+      }
+    }
+    const installed = [...new Set([...(store.data.pluginInstalled || []), plugin.id])];
+    store.data.pluginInstalled = installed;
+    store.audit(req.actor, "plugin.install", plugin.id, plugin.install ? plugin.install.target || "install" : "启用");
+    store.save();
+    ok(res, { id: plugin.id, installed, log: String(log).slice(-2000) });
   });
 
   // 页面配置插件参数（存运行时数据 store.data.pluginConfig[id]；不写仓库文件）
@@ -471,6 +509,8 @@ export function createApp(store) {
     gradeP: z.string().trim().max(10).optional(),
     gradeT: z.string().trim().max(10).optional(),
     load: z.number().int().min(0).max(100).optional(),
+    repo: z.string().trim().max(200).optional(),
+    jixiaoAuth: z.string().trim().max(500).optional(),
     resume: z
       .object({ filename: z.string().trim().min(1).max(120), base64: z.string().min(1).max(8_000_000) })
       .optional(),
@@ -507,6 +547,8 @@ export function createApp(store) {
       gradeT: v.gradeT || "",
       unit: v.unit || "",
       email: v.email || "",
+      repo: v.repo || "",
+      jixiaoAuth: v.jixiaoAuth || "",
       skills: {},
       projects: [],
     };

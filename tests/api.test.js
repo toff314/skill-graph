@@ -330,36 +330,55 @@ test("岗位技能矩阵（M2）：HRBP 可维护（role:write），employee 403
   assert.ok(boot.audits.some((a) => a.action === "roleReqs.update"));
 });
 
-test("plugins: 页面配置插件参数（admin 保存/清空；非 admin 403 且看不到值；未知项 400）", async () => {
-  const denied = await req("PUT", "/api/plugins/git/config", { values: { repo: "/x" } }, "employee");
+test("plugins: 页面配置全局参数（admin 保存/清空；非 admin 403 且看不到值；未知项 400）", async () => {
+  const denied = await req("PUT", "/api/plugins/jixiao/config", { values: { baseUrl: "https://x" } }, "employee");
   assert.equal(denied.status, 403);
 
-  const bad = await req("PUT", "/api/plugins/git/config", { values: { nope: "x" } }, "admin");
+  const bad = await req("PUT", "/api/plugins/jixiao/config", { values: { nope: "x" } }, "admin");
   assert.equal(bad.status, 400);
 
   const missing = await req("PUT", "/api/plugins/nope/config", { values: {} }, "admin");
   assert.equal(missing.status, 404);
 
-  const ok = await req("PUT", "/api/plugins/git/config", { values: { repo: "~/cloudsec", author: "zhangsan@example.com" } }, "admin");
+  const ok = await req("PUT", "/api/plugins/jixiao/config", { values: { baseUrl: "https://perf.example.com" } }, "admin");
   assert.equal(ok.status, 200);
-  assert.equal(ok.json.data.values.repo, "~/cloudsec");
+  assert.equal(ok.json.data.values.baseUrl, "https://perf.example.com");
 
   const bootAdmin = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
-  const gitA = bootAdmin.plugins.find((p) => p.id === "git");
-  assert.equal(gitA.values.repo, "~/cloudsec");
-  assert.equal(gitA.configured.repo, true);
+  const jxA = bootAdmin.plugins.find((p) => p.id === "jixiao");
+  assert.equal(jxA.values.baseUrl, "https://perf.example.com");
+  assert.equal(jxA.configured.baseUrl, true);
 
   const bootEmp = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
-  const gitE = bootEmp.plugins.find((p) => p.id === "git");
-  assert.equal(gitE.values, undefined, "非 admin 不返回配置值");
-  assert.equal(gitE.configured.repo, true);
+  const jxE = bootEmp.plugins.find((p) => p.id === "jixiao");
+  assert.equal(jxE.values, undefined, "非 admin 不返回配置值");
+  assert.equal(jxE.configured.baseUrl, true);
 
   // 留空 = 清空
-  const clear = await req("PUT", "/api/plugins/git/config", { values: { repo: "", author: "" } }, "admin");
+  const clear = await req("PUT", "/api/plugins/jixiao/config", { values: { baseUrl: "" } }, "admin");
   assert.equal(clear.status, 200);
   const boot2 = (await req("GET", "/api/bootstrap")).json.data;
-  assert.equal(boot2.plugins.find((p) => p.id === "git").configured.repo, false);
+  assert.equal(boot2.plugins.find((p) => p.id === "jixiao").configured.baseUrl, false);
   assert.ok(boot2.audits.some((a) => a.action === "plugin.config"));
+});
+
+test("plugins: 安装=执行安装动作并加入已安装（admin）；employee 403；未知插件 404", async () => {
+  const denied = await req("POST", "/api/plugins/git/install", undefined, "employee");
+  assert.equal(denied.status, 403);
+
+  const missing = await req("POST", "/api/plugins/nope/install", undefined, "admin");
+  assert.equal(missing.status, 404);
+
+  const inst = await req("POST", "/api/plugins/git/install", undefined, "admin");
+  assert.equal(inst.status, 200);
+  assert.ok(inst.json.data.installed.includes("git"));
+
+  const list = await req("GET", "/api/plugins");
+  assert.ok(list.json.data.installed.includes("git"));
+  assert.ok(list.json.data.plugins.find((p) => p.id === "git").installed);
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(boot.audits.some((a) => a.action === "plugin.install"));
 });
 
 

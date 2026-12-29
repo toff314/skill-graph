@@ -17,13 +17,16 @@ const installedIds = computed(() => plugins.value.filter((p) => p.installed).map
 const cfgPlugin = ref(null);
 const cfgForm = ref({});
 
-function isSecret(key) {
-  return /auth|token|secret|key|cookie|password/i.test(key);
+function cfgItem(p, key) {
+  return (p.config || []).find((c) => c.key === key) || {};
+}
+function isSecretKey(p, key) {
+  return cfgItem(p, key).type === "secret" || /token|secret|cookie|password/i.test(key);
 }
 function preview(p, key) {
   const v = p.values && p.values[key];
   if (!v) return "";
-  if (isSecret(key)) return `••••（${String(v).length} 位）`;
+  if (isSecretKey(p, key)) return `••••（${String(v).length} 位）`;
   const s = String(v);
   return s.length > 36 ? s.slice(0, 36) + "…" : s;
 }
@@ -33,11 +36,18 @@ function openConfig(p) {
   for (const c of p.config || []) cfgForm.value[c.key] = (p.values && p.values[c.key]) || "";
 }
 
-async function toggle(p) {
+async function install(p) {
   if (!isAdmin.value || busy.value) return;
   busy.value = true;
-  const next = p.installed ? installedIds.value.filter((x) => x !== p.id) : [...installedIds.value, p.id];
-  await store.run(() => api.setPlugins(next), p.installed ? `已卸载插件：${p.name}` : `已安装插件：${p.name}`);
+  const extra = p.install && p.install.command ? "（正在执行安装脚本…）" : "";
+  await store.run(() => api.installPlugin(p.id), `已安装插件：${p.name}${extra}`);
+  busy.value = false;
+}
+async function uninstall(p) {
+  if (!isAdmin.value || busy.value) return;
+  busy.value = true;
+  const next = installedIds.value.filter((x) => x !== p.id);
+  await store.run(() => api.setPlugins(next), `已卸载插件：${p.name}`);
   busy.value = false;
 }
 
@@ -97,9 +107,8 @@ function entryText(p) {
           适用租户：{{ (p.tenants || ["*"]).join(", ") }}<span v-if="!p.compatible">（不兼容当前租户）</span>
         </div>
         <div style="margin-top: 8px; display: flex; gap: 8px" v-if="isAdmin">
-          <button class="btn small" :class="p.installed ? '' : 'primary'" :disabled="busy || !p.compatible" @click="toggle(p)">
-            {{ p.installed ? "卸载" : "安装" }}
-          </button>
+          <button v-if="!p.installed" class="btn small primary" :disabled="busy || !p.compatible" @click="install(p)">安装</button>
+          <button v-else class="btn small" :disabled="busy" @click="uninstall(p)">卸载</button>
           <button v-if="p.config && p.config.length" class="btn small" @click="openConfig(p)">配置</button>
         </div>
       </div>
@@ -124,7 +133,7 @@ function entryText(p) {
         <h3>配置插件 · {{ cfgPlugin.name }} <span class="hint">{{ cfgPlugin.id }}</span></h3>
         <div v-for="c in cfgPlugin.config" :key="c.key" class="form-row">
           <label>{{ c.label }}<span v-if="c.required"> *</span> <span class="small muted">（{{ c.type }}）</span></label>
-          <input v-model="cfgForm[c.key]" :placeholder="c.where" :type="isSecret(c.key) ? 'password' : 'text'" />
+          <input v-model="cfgForm[c.key]" :placeholder="c.default || c.where" :type="c.type === 'secret' ? 'password' : 'text'" />
           <span class="small muted">{{ c.how }}</span>
         </div>
         <p class="small muted" style="margin: 8px 0 0">配置保存在运行时数据（不进仓库）；留空即清除该项。</p>

@@ -19,24 +19,5 @@
     "commits"
   ],
   "docs": "README.md",
-  "config": [
-    {
-      "key": "repo",
-      "label": "本地仓库路径",
-      "type": "me",
-      "required": true,
-      "field": "repo",
-      "where": "~/.skillgraph/me.json 的 repo（或 --repo 参数）",
-      "how": "node scripts/init.mjs 自动探测当前 git 仓库；不需要 token"
-    },
-    {
-      "key": "author",
-      "label": "提交作者邮箱",
-      "type": "me",
-      "required": true,
-      "field": "email",
-      "where": "~/.skillgraph/me.json 的 email（缺省 git config user.email）",
-      "how": "git config user.email"
-    }
-  ]
+  "config": []
 }

@@ -32,20 +32,22 @@ test("plugins: 租户安装列表（qianxin 清空后未装任何插件；demo �
   assert.equal(demoTengyun.compatible, false);
 });
 
-test("plugins: config 配置项字段合法（要配什么/放哪/怎么配）", () => {
-  const types = new Set(["mcp", "file", "env", "cli", "me"]);
+test("plugins: config 只放租户级全局参数（text/secret）；个人数据不进 config；onet 自带默认目录+install", () => {
+  const types = new Set(["text", "secret"]);
   for (const p of listPlugins()) {
     assert.ok(Array.isArray(p.config), `${p.id} 缺 config 数组`);
     for (const c of p.config) {
       assert.ok(c.key && c.label && c.where && c.how, `${p.id}.config 字段不全`);
       assert.ok(types.has(c.type), `${p.id}.config 类型非法：${c.type}`);
-      if (c.type === "file") assert.ok(c.path, `${p.id}.config file 需 path`);
-      if (c.type === "cli") assert.ok(Array.isArray(c.bins) && c.bins.length, `${p.id}.config cli 需 bins`);
-      if (c.type === "me") assert.ok(c.field, `${p.id}.config me 需 field`);
     }
   }
-  const jixiao = listPlugins().find((p) => p.id === "jixiao");
-  assert.equal(jixiao.config.find((c) => c.key === "auth").type, "file");
-  const git = listPlugins().find((p) => p.id === "git");
-  assert.ok(git.config.every((c) => c.type === "me"), "git 只需要 me.json 里的 repo/email，不需要 token");
+  const byId = Object.fromEntries(listPlugins().map((p) => [p.id, p]));
+  assert.ok(byId.tengyun.config.some((c) => c.key === "mcpServer"));
+  assert.ok(byId.wiki.config.some((c) => c.key === "mcpServer"));
+  assert.ok(byId.jixiao.config.some((c) => c.key === "baseUrl"));
+  assert.equal(byId.jixiao.config.find((c) => c.key === "auth"), undefined, "个人授权不是全局配置");
+  assert.equal(byId.git.config.length, 0, "git 的 repo/email 属个人数据，不是插件配置");
+  assert.equal(byId.resume.config.length, 0, "简历属个人数据");
+  assert.equal(byId.onet.config.length, 0, "O*NET 自带默认目录，无需配置");
+  assert.ok(byId.onet.install && String(byId.onet.install.command).includes("fetch-onet"), "onet 安装=下载到默认目录");
 });

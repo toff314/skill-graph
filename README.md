@@ -82,8 +82,9 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
   - 示例公司默认：`tengyun` `jixiao` `wiki` `git` `resume` `boss` `onet`
   - demo 默认：`git` `resume` `boss` `onet`
 - 其他公司：`cp -r plugins/_template plugins/<id>` → 填 `plugin.json` / 实现采集 → 加进 `plugins.json`（或管理员在「插件」页安装）
-- API：`GET /api/plugins`（全部插件 + 已安装列表 + 配置状态）、`PUT /api/plugins`（管理员，`{installed:[...]}`）、`PUT /api/plugins/:id/config`（管理员，`{values:{key:value}}`）
-- **页面配置**：每个插件的 `config` 参数在「插件」页点「配置」填写（存运行时 `store.data.pluginConfig`，不进仓库）；留空 = 清除；非管理员看不到配置值
+- API：`GET /api/plugins`、`POST /api/plugins/:id/install`（管理员，执行安装动作并加入已安装）、`PUT /api/plugins`（管理员，`{installed:[...]}` 卸载）、`PUT /api/plugins/:id/config`（管理员，`{values:{key:value}}`）
+- **安装**：点「安装」→ 服务端执行插件 `install` 命令（如 `onet` 下载 O*NET 到默认目录 `server/data/onet`）；没有 install 动作的插件安装=启用；安装后概览「数据源插件」会出现
+- **配置**：只放租户级全局参数（tengyun/wiki 的 mcpServer·token、jixiao 的 baseUrl、boss 的 session），存运行时表 `store.data.pluginConfig`；简历 / git 仓库·邮箱 / jixiao 个人授权是个人数据，存 `people` 表；O*NET 默认目录不配置
 - 新插件不要改引擎代码
 
 ### BOSS 直聘 JD 插件（`plugins/boss`）

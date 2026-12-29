@@ -28,27 +28,11 @@
   "config": [
     {
       "key": "session",
-      "label": "BOSS 直聘登录态（session.json）",
-      "type": "file",
+      "label": "BOSS 直聘登录态（session）",
+      "type": "secret",
       "required": true,
-      "path": "~/.boss-cli/session.json",
-      "where": "~/.boss-cli/session.json",
-      "how": "cd plugins/boss/boss-cli && node boss-cli.js login → 扫码/验证码登录，自动保存（内含 cookie）"
-    },
-    {
-      "key": "chrome",
-      "label": "本机 Chrome",
-      "type": "cli",
-      "required": true,
-      "bins": [
-        "google-chrome",
-        "chromium",
-        "chromium-browser",
-        "chrome"
-      ],
-      "where": "本机",
-      "how": "找不到时设 CHROME_PATH 指定浏览器路径",
-      "env": "CHROME_PATH"
+      "where": "全局参数（租户级，存表）",
+      "how": "boss-cli login 后的 session（cookie）内容；招聘账号一份，租户共用"
     }
   ]
 }

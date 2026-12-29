@@ -47,6 +47,12 @@ const stages = computed(() => (D.value.perf && D.value.perf.stages) || []);
 const pending = computed(() => ((D.value.perf && D.value.perf.skillSuggestions) || []).filter((s) => s.status === "pending").slice(0, 4));
 const cls = { done: "done", doing: "doing", todo: "todo" };
 
+const KIND_TXT = { collector: "个人采集", jd: "招聘 JD", reference: "基准数据" };
+const installedPlugins = computed(() => (D.value.plugins || []).filter((p) => p.installed));
+function configuredCount(p) {
+  return (p.config || []).filter((c) => p.configured && p.configured[c.key]).length;
+}
+
 const roleDef = computed(
   () => (D.value.rbacRoles || []).find((r) => r.id === store.role) || { name: store.role, portal: "", desc: "", pages: [] }
 );
@@ -79,16 +85,27 @@ const roleDef = computed(
     </div>
 
     <div class="card" style="margin-bottom: 14px">
-      <h3>证据来源 <span class="hint">不是维度越多越好：每项技能 2–3 类独立证据交叉验证即可</span></h3>
-      <div class="src-grid">
-        <div v-for="s in D.meta.evidenceSources || []" :key="s.id" class="src-item">
+      <h3>
+        数据源插件
+        <span class="hint">已安装 {{ installedPlugins.length }} / {{ (D.plugins || []).length }} · 每项技能 2–3 类独立证据交叉验证即可</span>
+      </h3>
+      <div v-if="installedPlugins.length" class="src-grid">
+        <div v-for="p in installedPlugins" :key="p.id" class="src-item">
           <div class="src-top">
-            <b>{{ s.name }}</b>
-            <span class="badge" :class="['已接入', '已统计'].includes(s.status) ? 'ok' : 'muted'">{{ s.status }}</span>
+            <b>{{ p.name }}</b>
+            <span class="badge ok">已安装</span>
           </div>
-          <small>{{ s.use }}</small>
-          <small class="src-count">{{ s.count }} · 强度：{{ s.strength }}</small>
+          <small>{{ p.description }}</small>
+          <small class="src-count">
+            配置：<template v-if="(p.config || []).length">{{ configuredCount(p) }}/{{ p.config.length }} 已配</template><template v-else>无需配置</template>
+            · {{ KIND_TXT[p.kind] || p.kind }}
+          </small>
         </div>
+      </div>
+      <div v-else class="empty">
+        还没有安装数据源插件 ——
+        <RouterLink v-if="store.role === 'admin'" to="/system?tab=plugins">去 系统 → 插件 安装</RouterLink>
+        <span v-else>等管理员在「系统 → 插件」安装后，这里会显示可用的数据源</span>
       </div>
     </div>
 
@@ -97,7 +114,7 @@ const roleDef = computed(
       <div class="flow">
         <div class="flow-step">
           <b>① 数据源</b>
-          <div class="small muted">{{ (D.meta.evidenceSources || []).map((s) => s.name).join(" / ") || "—" }}</div>
+          <div class="small muted">{{ installedPlugins.map((p) => p.name).join(" / ") || "—（还没安装数据源插件）" }}</div>
         </div>
         <div class="flow-arrow">→</div>
         <div class="flow-step">

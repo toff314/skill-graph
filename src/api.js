@@ -75,6 +75,8 @@ export const api = {
   applyJd: () => request("POST", "/api/jd/apply"),
   // personal-data.json（采集 skill 产物）
   collectImport: (body) => request("POST", "/api/me/collect-import", body),
+  // settings
+  saveLlm: (body) => request("PUT", "/api/settings/llm", body),
   // export / import
   exportData: () => request("GET", "/api/export"),
   importData: (bundle) => request("POST", "/api/import", bundle),

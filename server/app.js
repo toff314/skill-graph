@@ -130,6 +130,40 @@ export function createApp(store) {
     next();
   };
 
+  // ---------------- LLM 配置（系统 → 模型配置；页面配置优先于环境变量） ----------------
+  function llmConfigured(llm) {
+    const c = llm || {};
+    const token = c.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY;
+    const base = c.baseUrl || process.env.ANTHROPIC_BASE_URL;
+    return !!(token && base);
+  }
+
+  app.get("/api/settings/llm", requirePerm("*"), (req, res) => {
+    const l = store.data.llm || {};
+    ok(res, { baseUrl: l.baseUrl || "", apiKey: l.apiKey || "", model: l.model || "", configured: llmConfigured(l) });
+  });
+
+  app.put("/api/settings/llm", requirePerm("*"), (req, res) => {
+    const parsed = z
+      .object({
+        baseUrl: z.string().trim().max(300).optional(),
+        apiKey: z.string().trim().max(500).optional(),
+        model: z.string().trim().max(80).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const cur = store.data.llm || {};
+    const next = {
+      baseUrl: (parsed.data.baseUrl !== undefined ? parsed.data.baseUrl : cur.baseUrl) || "",
+      apiKey: (parsed.data.apiKey !== undefined ? parsed.data.apiKey : cur.apiKey) || "",
+      model: (parsed.data.model !== undefined ? parsed.data.model : cur.model) || "",
+    };
+    store.data.llm = next;
+    store.audit(req.actor, "llm.config", "", `model=${next.model || "-"} baseUrl=${next.baseUrl ? "set" : "-"} apiKey=${next.apiKey ? "set" : "-"}`);
+    store.save();
+    ok(res, { baseUrl: next.baseUrl, apiKey: next.apiKey, model: next.model, configured: llmConfigured(next) });
+  });
+
   // ---------------- auth（登录 / 注册 / 会话） ----------------
   function nextUserId(users) {
     let n = users.length + 1;
@@ -228,6 +262,9 @@ export function createApp(store) {
     delete data.sessions; // 不要把会话 token 发给前端
     delete data.users; // 不要暴露账号（含 salt/hash）
     delete data.pluginConfig; // 插件配置值只通过 plugins[].values 给管理员
+    data.llm = can(req.roleId, "*")
+      ? { ...(store.data.llm || {}), configured: llmConfigured(store.data.llm) }
+      : { configured: llmConfigured(store.data.llm) };
     data.people = peopleForRole(store.data.people, req.roleId, req.account.personId);
     ok(res, data);
   });
@@ -495,7 +532,7 @@ export function createApp(store) {
     const d = store.data;
     const p = d.projects.find((x) => x.id === req.params.id);
     if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
-    const result = await suggestProjectSkills({ project: p, skills: d.skills });
+    const result = await suggestProjectSkills({ project: p, skills: d.skills, llm: d.llm });
     store.audit(req.actor, "ai.suggest", p.id, `${result.mode} · ${result.suggestions.length} 条`);
     ok(res, result);
   });

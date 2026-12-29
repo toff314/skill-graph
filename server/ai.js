@@ -153,10 +153,11 @@ export function normalizeNewSkills(parsed, skills) {
   return out.slice(0, 3);
 }
 
-export async function suggestProjectSkills({ project, skills }, { timeoutMs = 45000 } = {}) {
-  const token = process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY;
-  const base = process.env.ANTHROPIC_BASE_URL;
-  const model = process.env.ANTHROPIC_MODEL || "k2.6";
+export async function suggestProjectSkills({ project, skills, llm }, { timeoutMs = 45000 } = {}) {
+  const cfg = llm || {};
+  const token = cfg.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY;
+  const base = cfg.baseUrl || process.env.ANTHROPIC_BASE_URL;
+  const model = cfg.model || process.env.ANTHROPIC_MODEL || "k2.6";
 
   if (process.env.SKILLGRAPH_AI_DISABLED === "1" || !token || !base) {
     return { mode: "rule", suggestions: ruleSuggest(project, skills), newSkillCandidates: [] };

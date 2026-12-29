@@ -60,7 +60,7 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 | `/staffing` | 排兵布阵 | **项目 CRUD**、技能需求编辑（增删改）、**AI 拆解项目 → 技能需求**、候选匹配、组队、缺口、一键推荐 |
 | `/performance` | 绩效闭环 | 目标制定 / 过程管理 / 考核 / 复盘；AI 技能证据确认/驳回；新增过程记录；保存复盘 |
 | `/jobs` | 职位与技能 | Tab：**岗位**（岗位 → 技能要求 → 在岗人 → 覆盖/缺口）、**JD 洞察**（导入 boss-jobs.json → 分析 → 一键合入词典/岗位矩阵）、技能词典、任职资格 |
-| `/system` | 系统 | Tab：插件（安装 / 配置）、审计日志（含角色权限矩阵 + 指标，admin / COE） |
+| `/system` | 系统 | Tab：插件（安装 / 配置）、**模型配置**（LLM baseUrl / API Key / model，admin）、审计日志（含角色权限矩阵 + 指标，admin / COE） |
 
 旧路由自动重定向：`/heatmap`→`/team?tab=heatmap`、`/graph`→`/team?tab=graph`、`/dictionary`→`/jobs?tab=dictionary`、`/grade`→`/jobs?tab=grade`、`/interest`→`/profile?tab=interest`、`/plugins`→`/system?tab=plugins`、`/audit`→`/system?tab=audit`
 
@@ -133,6 +133,8 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | POST | `/api/jd/analyze` | `skill:write` | 规则分析 JD：技能频次 + 岗位 → 技能要求（min 1–3） |
 | POST | `/api/jd/apply` | `skill:write` | 一键合入：词典 skills + 岗位 roles + 岗位矩阵 roleReqs |
 | POST | `/api/me/collect-import` | 登录（有档案） | 导入 personal-data.json（采集 skill 产物）→ 命中技能的「采集」证据（pending） |
+| GET | `/api/settings/llm` | `*` | 读 LLM 配置（仅 admin） |
+| PUT | `/api/settings/llm` | `*` | 保存 `{baseUrl, apiKey, model}`（仅 admin；不传 apiKey 保留原值） |
 | GET | `/api/bootstrap` | — | 数据（含 `rbacRoles`）；`people` 按角色裁剪（见「数据可见性」） |
 | GET | `/api/audits?limit=50` | `audit:read` | 审计日志（admin / COE·HR） |
 | POST | `/api/skills` | `skill:write` | 新增技能 |

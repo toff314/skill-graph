@@ -501,3 +501,28 @@ test("个人采集数据导入：personal-data.json → 我的档案技能证据
   assert.ok(evSkills.length > 0, "应写入「采集」证据");
   assert.ok(boot.audits.some((a) => a.action === "me.collect-import"));
 });
+
+test("LLM 配置：仅管理员可读写；不回显给非管理员；不传 apiKey 保留原值", async () => {
+  const denied = await req("GET", "/api/settings/llm", undefined, "employee");
+  assert.equal(denied.status, 403);
+
+  const bad = await req("PUT", "/api/settings/llm", { model: "x".repeat(100) }, "admin");
+  assert.equal(bad.status, 400);
+
+  const ok = await req("PUT", "/api/settings/llm", { baseUrl: "https://api.example.com", apiKey: "sk-test", model: "claude-test" }, "admin");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.data.configured, true);
+
+  const bootAdmin = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
+  assert.equal(bootAdmin.llm.model, "claude-test");
+  assert.equal(bootAdmin.llm.configured, true);
+
+  const bootEmp = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  assert.equal(bootEmp.llm.apiKey, undefined, "非管理员不返回 apiKey");
+  assert.equal(bootEmp.llm.configured, true);
+
+  const ok2 = await req("PUT", "/api/settings/llm", { model: "claude-test-2" }, "admin");
+  assert.equal(ok2.status, 200);
+  assert.equal(ok2.json.data.apiKey, "sk-test", "不传 apiKey 保留原值");
+  assert.equal(ok2.json.data.model, "claude-test-2");
+});

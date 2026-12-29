@@ -75,6 +75,7 @@ export function loadTenant(id = defaultTenantId()) {
     sessions: {},
     pluginInstalled: plugins.installed || [],
     jds: [],
+    llm: { baseUrl: "", apiKey: "", model: "" },
     interestResult: null,
     audits: [],
     skillCandidates: [],

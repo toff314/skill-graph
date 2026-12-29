@@ -4,6 +4,7 @@
  */
 import { openMcp } from "./mcp.js";
 import { KEYWORD_HINTS } from "./ai.js";
+import { extractResumeKeywords } from "./resume.js";
 
 function arr(x) {
   if (Array.isArray(x)) return x;
@@ -101,6 +102,35 @@ function addEv(person, sid, ev) {
   if (!list.some((e) => e.t === ev.t && e.text === ev.text)) list.push(ev);
 }
 
+/** 关键词（JD_SKILL_KEYWORDS）→ 词典里没有就建技能（SK##）+ 写证据 */
+function autoKeywordSkills(d, person, text, tag, day, covered) {
+  const kws = extractResumeKeywords(text);
+  const added = [];
+  for (const kw of kws) {
+    const low = String(kw).toLowerCase();
+    if (covered.has(low)) continue;
+    let sk = d.skills.find((s) => String(s.name).toLowerCase() === low);
+    if (!sk) {
+      let n = d.skills.length + 1;
+      while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
+      sk = {
+        id: `SK${String(n).padStart(2, "0")}`,
+        name: kw,
+        cat: `${tag}提取`,
+        def: `${kw}（从 ${tag} 数据提取，待 COE 补充定义与 L1–L5）`,
+        src: [tag],
+        verified: false,
+      };
+      d.skills.push(sk);
+    }
+    if (added.length >= 12) break;
+    added.push(sk.id);
+    addEv(person, sk.id, { t: tag, d: day, text: `${tag}关键词：${kw}` });
+    covered.add(low);
+  }
+  return added;
+}
+
 /** 文本 → 命中技能（名称 + KEYWORD_HINTS） */
 function matchSkills(d, text) {
   const low = String(text || "").toLowerCase();
@@ -138,34 +168,43 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
       ...projects.map((p) => (p && (p.name || p.projectName)) || ""),
     ].join("\n");
     const matches = matchSkills(d, text);
+    const covered = new Set();
     for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
       addEv(person, m.sid, { t: "工时系统", d: day, text: `工时/项目命中：${m.hits.join("、")}` });
     }
+    const addKw = autoKeywordSkills(d, person, text, "工时系统", day, covered);
     person.tengyun = { at: new Date().toISOString(), worklogs: worklogs.length, hours: totalHours, tasks: tasks.length, projects: projects.length, topProjects };
-    out.tengyun = { worklogs: worklogs.length, hours: totalHours, projects: projects.length, matched: matches.length };
+    out.tengyun = { worklogs: worklogs.length, hours: totalHours, projects: projects.length, matched: matches.length, newSkills: addKw.length };
   }
 
   if (wiki) {
     const pages = wiki.pages || [];
     const text = pages.map((p) => `${p.title} ${p.content || ""}`).join("\n");
     const matches = matchSkills(d, text);
+    const covered = new Set();
     for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
       const page = pages.find((p) => {
         const low = `${p.title} ${p.content || ""}`.toLowerCase();
         return m.hits.some((h) => low.includes(String(h).toLowerCase()));
       });
       addEv(person, m.sid, { t: "Wiki", d: day, text: `文章《${(page && page.title) || "—"}》命中：${m.hits.join("、")}` });
     }
+    const addKw = autoKeywordSkills(d, person, text, "Wiki", day, covered);
     person.wiki = { at: new Date().toISOString(), pages: pages.length, top: pages.slice(0, 5).map((p) => p.title) };
-    out.wiki = { pages: pages.length, matched: matches.length };
+    out.wiki = { pages: pages.length, matched: matches.length, newSkills: addKw.length };
   }
 
   if (gitlab) {
     const txt = [...(gitlab.commits || []), ...(gitlab.projects || []).map((p) => p.name)].join("\n");
     const matches = matchSkills(d, txt);
+    const covered = new Set();
     for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
       addEv(person, m.sid, { t: "GitLab", d: day, text: `GitLab 提交命中：${m.hits.join("、")}` });
     }
+    const addKw = autoKeywordSkills(d, person, txt, "GitLab", day, covered);
     person.gitlab = {
       at: new Date().toISOString(),
       user: gitlab.user,
@@ -181,10 +220,13 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
     const issues = jira.issues || [];
     const txt = issues.map((x) => `${(x && x.summary) || ""}`).join("\n");
     const matches = matchSkills(d, txt);
+    const covered = new Set();
     for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
       const it = issues.find((x) => String((x && x.summary) || "").toLowerCase().includes(String(m.hits[0]).toLowerCase())) || issues[0] || {};
       addEv(person, m.sid, { t: "Jira", d: day, text: `Jira ${it.key || ""}：${String(it.summary || "").slice(0, 60)}` });
     }
+    const addKw = autoKeywordSkills(d, person, txt, "Jira", day, covered);
     person.jira = {
       at: new Date().toISOString(),
       total: jira.total,

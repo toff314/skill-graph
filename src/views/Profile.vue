@@ -253,6 +253,35 @@ function switchPerson(e) {
       </div>
     </div>
 
+    <div
+      v-if="person.tengyun || person.wiki || person.gitlab || person.jira || person.resume"
+      class="card mt14"
+    >
+      <h3>采集到的数据 <span class="hint">来自各数据源（我的档案 → 采集配置）</span></h3>
+      <div class="grid-2 even">
+        <div v-if="person.tengyun" class="kv-row">
+          <span class="k"><b>工时系统</b> <span class="small muted">工时 / 任务 / 项目</span></span>
+          <span class="v small">{{ person.tengyun.worklogs }} 条工时 · {{ person.tengyun.hours }}h · {{ person.tengyun.tasks }} 任务</span>
+        </div>
+        <div v-if="person.wiki" class="kv-row">
+          <span class="k"><b>Wiki</b> <span class="small muted">文章</span></span>
+          <span class="v small">{{ person.wiki.pages }} 篇<span v-if="(person.wiki.top || []).length"> · 最近：{{ person.wiki.top.slice(0, 2).join(" / ") }}</span></span>
+        </div>
+        <div v-if="person.gitlab" class="kv-row">
+          <span class="k"><b>GitLab</b> <span class="small muted">{{ person.gitlab.user }}</span></span>
+          <span class="v small">{{ person.gitlab.pushes }} 次推送 · {{ (person.gitlab.projects || []).slice(0, 3).map((x) => x.name).join("、") || "无" }}</span>
+        </div>
+        <div v-if="person.jira" class="kv-row">
+          <span class="k"><b>Jira</b> <span class="small muted">指派给我的 issue</span></span>
+          <span class="v small">{{ person.jira.total }} 个<span v-if="(person.jira.top || []).length"> · {{ person.jira.top.slice(0, 2).map((x) => x.key).join("、") }}</span></span>
+        </div>
+        <div v-if="person.resume" class="kv-row">
+          <span class="k"><b>简历</b> <span class="small muted">{{ person.resume.file }}</span></span>
+          <span class="v small">{{ person.resume.chars }} 字<span v-if="(person.resume.keywords || []).length"> · 关键词：{{ person.resume.keywords.slice(0, 4).join("、") }}</span></span>
+        </div>
+      </div>
+    </div>
+
     <div class="grid-2 mt14">
       <div class="card">
         <h3>能力雷达 <span class="hint">当前 vs 岗位要求</span></h3>

@@ -8,5 +8,16 @@
   "tenants": [
     "*"
   ],
-  "docs": "README.md"
+  "docs": "README.md",
+  "config": [
+    {
+      "key": "data",
+      "label": "O*NET 离线数据库",
+      "type": "file",
+      "required": false,
+      "path": "server/data/onet/occupation_data.csv",
+      "where": "server/data/onet/*.csv",
+      "how": "npm run onet:fetch（免费 CC BY 4.0，约 35MB，无需 API Key）"
+    }
+  ]
 }

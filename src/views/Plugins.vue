@@ -57,6 +57,12 @@ function entryText(p) {
           能力：<span v-for="c in p.capabilities" :key="c" class="tag" style="margin-right: 4px">{{ c }}</span>
         </div>
         <div class="small muted" v-if="p.requires && p.requires.length">依赖：{{ p.requires.join("；") }}</div>
+        <div class="small muted" v-if="p.config && p.config.length" style="margin-top: 4px">
+          <div><b>需要配置：</b></div>
+          <div v-for="c in p.config" :key="c.key" :title="c.how">
+            <span class="tag">{{ c.type }}</span> {{ c.label }}{{ c.required ? "（必需）" : "（可选）" }} — {{ c.where }}
+          </div>
+        </div>
         <div class="small muted">
           适用租户：{{ (p.tenants || ["*"]).join(", ") }}<span v-if="!p.compatible">（不兼容当前租户）</span>
         </div>

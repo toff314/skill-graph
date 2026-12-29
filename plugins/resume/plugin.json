@@ -22,5 +22,16 @@
   "capabilities": [
     "resume"
   ],
-  "docs": "README.md"
+  "docs": "README.md",
+  "config": [
+    {
+      "key": "resume",
+      "label": "简历 PDF 路径",
+      "type": "me",
+      "required": false,
+      "field": "resume",
+      "where": "~/.skillgraph/me.json 的 resume",
+      "how": "node scripts/init.mjs 自动找 *简历*.pdf；或在系统「初始化用户」直接上传（已支持 PDF/DOCX/TXT/MD）"
+    }
+  ]
 }

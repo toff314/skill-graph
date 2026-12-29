@@ -49,6 +49,16 @@ plugins/
   "entry": { "type": "agent", "doc": "README.md" },
   "outputs": ["tengyun.json"],
   "capabilities": ["worklogs", "tasks", "projects"],
+  "config": [
+    {
+      "key": "mcp",
+      "label": "工时 MCP server",
+      "type": "mcp",
+      "required": true,
+      "where": "宿主（Agent）的 MCP 配置",
+      "how": "在 MCP 配置里加工时系统 server（token 由宿主管理）"
+    }
+  ],
   "docs": "README.md"
 }
 ```
@@ -66,8 +76,35 @@ plugins/
 | `outputs` | ❌ | 产物文件名（相对输出目录 `$OUT`） |
 | `capabilities` | ❌ | 能力标签：`worklogs` `tasks` `projects` `perf` `wiki` `commits` `resume` `jobs` … |
 | `requires` | ❌ | 依赖的环境说明（MCP / CLI / 凭据；仅展示，不做校验） |
+| `config` | ❌ | 配置项清单（要配什么 / 放哪 / 怎么配；见下） |
 | `schema` | ❌ | 产物 JSON Schema 路径（相对插件目录，可选） |
 | `docs` | ❌ | 文档入口，默认 `README.md` |
+
+### config（配置要求）
+
+凭据**只放本机**（不进仓库、不进 db）；`plugin.json` 里只写「要什么、放哪、怎么配」。
+系统「插件」页会显示每项的 `where`，`doctor.mjs` 会按 `type` 自动自检。
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `key` | ✅ | 配置项标识（插件内唯一） |
+| `label` | ✅ | 显示名 |
+| `type` | ✅ | `mcp` / `file` / `env` / `cli` / `me` |
+| `required` | ❌ | 是否必需（缺了只跳过该插件，不阻塞其他插件） |
+| `where` | ✅ | 配在哪（路径 / 位置） |
+| `how` | ✅ | 怎么配（一句话步骤） |
+
+| type | 含义 | 附加字段 | doctor 校验 |
+|---|---|---|---|
+| `mcp` | MCP server（宿主配置，token 由宿主管理） | — | 仅提示（无法自动检测） |
+| `file` | 本机凭据/配置文件 | `path`（可含 `~`）、`env`（可选替代） | 文件存在且非空（或 env 非空） |
+| `env` | 环境变量 | `env` | 非空 |
+| `cli` | 命令行工具 | `bins`（候选：命令名或绝对路径） | PATH 或绝对路径存在 |
+| `me` | `~/.skillgraph/me.json` 字段 | `field` | 字段非空 |
+
+示例（绩效）：`jixiao` 的 `authorization` 头存 `~/.config/jixiao/auth`（或 env `JIXIAO_AUTHORIZATION`）；
+`boss` 的登录态存 `~/.boss-cli/session.json`（`node boss-cli.js login` 扫码生成）；
+`tengyun` / `wiki` 是 `mcp` 类型（宿主 MCP 配置）；`git` 是 `me` 类型（`repo` / `email`，**不需要 token**）；`onet` 只需 `npm run onet:fetch`。
 
 ## 4. entry（采集入口）
 

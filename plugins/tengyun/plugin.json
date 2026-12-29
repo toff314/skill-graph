@@ -23,5 +23,15 @@
     "tasks",
     "projects"
   ],
-  "docs": "README.md"
+  "docs": "README.md",
+  "config": [
+    {
+      "key": "mcp",
+      "label": "工时 MCP server",
+      "type": "mcp",
+      "required": true,
+      "where": "宿主（Agent）的 MCP 配置",
+      "how": "在 MCP 配置里加工时系统 server（token 由宿主管理）；Agent 能调用 get_work_log_query 即可"
+    }
+  ]
 }

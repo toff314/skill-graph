@@ -21,5 +21,15 @@
   "capabilities": [
     "wiki"
   ],
-  "docs": "README.md"
+  "docs": "README.md",
+  "config": [
+    {
+      "key": "mcp",
+      "label": "wiki MCP server（wiki-mcp）",
+      "type": "mcp",
+      "required": true,
+      "where": "宿主（Agent）的 MCP 配置",
+      "how": "配置 wiki-mcp（Confluence）MCP；Agent 能调用 confluence_search 即可"
+    }
+  ]
 }

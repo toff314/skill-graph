@@ -30,6 +30,9 @@ export async function request(method, url, body) {
 
 export const api = {
   // auth
+  users: () => request("GET", "/api/users"),
+  archiveUser: (id) => request("POST", `/api/users/${encodeURIComponent(id)}/archive`),
+  unarchiveUser: (id) => request("POST", `/api/users/${encodeURIComponent(id)}/unarchive`),
   login: (username, password) => request("POST", "/api/auth/login", { username, password }),
   register: (username, password) => request("POST", "/api/auth/register", { username, password }),
   logout: () => request("POST", "/api/auth/logout"),

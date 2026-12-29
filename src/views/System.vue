@@ -5,6 +5,7 @@ import { useAppStore } from "../store.js";
 import Plugins from "./Plugins.vue";
 import Audit from "./Audit.vue";
 import LlmConfig from "./LlmConfig.vue";
+import Users from "./Users.vue";
 
 const store = useAppStore();
 const route = useRoute();
@@ -19,6 +20,7 @@ const isAdmin = computed(() => perms.value.includes("*"));
 const TABS = computed(() => [
   ["plugins", "插件"],
   ...(isAdmin.value ? [["llm", "模型配置"]] : []),
+  ...(isAdmin.value ? [["users", "账号管理"]] : []),
   ...(canAudit.value ? [["audit", "审计日志"]] : []),
 ]);
 const tab = computed({
@@ -34,6 +36,7 @@ const tab = computed({
     </div>
     <Plugins v-if="tab === 'plugins'" />
     <LlmConfig v-else-if="tab === 'llm'" />
+    <Users v-else-if="tab === 'users'" />
     <Audit v-else />
   </div>
 </template>

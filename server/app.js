@@ -123,6 +123,7 @@ export function createApp(store) {
     const sess = token && (store.data.sessions || {})[token];
     const account = sess && (store.data.users || []).find((u) => u.id === sess.userId);
     if (!account) return fail(res, 401, "UNAUTHORIZED", "未登录或登录已失效");
+    if (account.archived) return fail(res, 401, "UNAUTHORIZED", "账号已归档，请联系管理员");
     req.account = account;
     req.actor = account.username;
     req.roleId = account.role;
@@ -223,6 +224,7 @@ export function createApp(store) {
     if (!user || !verifyPassword(parsed.data.password, user.salt, user.hash)) {
       return fail(res, 401, "UNAUTHORIZED", "用户名或密码错误");
     }
+    if (user.archived) return fail(res, 403, "FORBIDDEN", "账号已归档，请联系管理员");
     const token = makeSession(user);
     store.audit("系统", "auth.login", user.id, user.username);
     ok(res, { token, user: publicUser(user) });
@@ -238,6 +240,56 @@ export function createApp(store) {
   });
 
   app.get("/api/auth/me", (req, res) => ok(res, { user: publicUser(req.account), role: req.user }));
+
+  // ---------------- 账号管理（管理员）：列表 / 归档 / 恢复 -------------
+  // 归档 = 停用但保留数据（成员档案/技能/证据/经验都留着），可随时恢复；不是硬删除
+  app.get("/api/users", requirePerm("*"), (req, res) => {
+    const d = store.data;
+    const list = (d.users || []).map((u) => ({
+      id: u.id,
+      username: u.username,
+      role: u.role,
+      personId: u.personId || null,
+      personName: ((d.people || []).find((p) => p.id === u.personId) || {}).name || "",
+      archived: !!u.archived,
+      archivedAt: u.archivedAt || "",
+      archivedBy: u.archivedBy || "",
+      createdAt: u.createdAt || "",
+      self: u.id === req.account.id,
+    }));
+    ok(res, list);
+  });
+
+  app.post("/api/users/:id/archive", requirePerm("*"), (req, res) => {
+    const d = store.data;
+    const user = (d.users || []).find((u) => u.id === req.params.id);
+    if (!user) return fail(res, 404, "NOT_FOUND", "账号不存在");
+    if (user.id === req.account.id) return fail(res, 400, "VALIDATION", "不能归档当前登录的账号");
+    if (user.role === "admin" && (d.users || []).filter((u) => u.role === "admin" && !u.archived).length <= 1) {
+      return fail(res, 400, "VALIDATION", "至少保留一个未归档的管理员账号");
+    }
+    user.archived = true;
+    user.archivedAt = new Date().toISOString();
+    user.archivedBy = req.actor;
+    for (const [tok, sess] of Object.entries(d.sessions || {})) {
+      if (sess.userId === user.id) delete d.sessions[tok];
+    }
+    store.audit(req.actor, "user.archive", user.username, `role=${user.role}${user.personId ? " · 档案 " + user.personId : ""}`);
+    store.save();
+    ok(res, { id: user.id, username: user.username, archived: true, archivedAt: user.archivedAt });
+  });
+
+  app.post("/api/users/:id/unarchive", requirePerm("*"), (req, res) => {
+    const d = store.data;
+    const user = (d.users || []).find((u) => u.id === req.params.id);
+    if (!user) return fail(res, 404, "NOT_FOUND", "账号不存在");
+    user.archived = false;
+    delete user.archivedAt;
+    delete user.archivedBy;
+    store.audit(req.actor, "user.unarchive", user.username, "恢复账号");
+    store.save();
+    ok(res, { id: user.id, username: user.username, archived: false });
+  });
 
   app.get("/api/health", (req, res) => ok(res, { status: "ok", time: new Date().toISOString(), version: store.data.meta.version }));
 

@@ -755,3 +755,40 @@ test("BOSS 搜索公司：employee 403；空关键词 400；没登录态 400", a
   assert.equal(noSession.status, 400);
   assert.equal(noSession.json.error.code, "BOSS_LOGIN");
 });
+
+test("账号归档（管理员）：列表 / 归档后不能登录 / 恢复后可登录；employee 403；不能归档自己", async () => {
+  const uname = `arch${Date.now() % 100000}`;
+  const reg = await req("POST", "/api/auth/register", { username: uname, password: "secret123" }, null);
+  assert.equal(reg.status, 200);
+  const uid = reg.json.data.user.id;
+  const token = reg.json.data.token;
+
+  const empList = await req("GET", "/api/users", undefined, "employee");
+  assert.equal(empList.status, 403);
+
+  const list = await req("GET", "/api/users", undefined, "admin");
+  assert.equal(list.status, 200);
+  assert.ok(list.json.data.some((u) => u.id === uid && !u.archived));
+
+  // 归档 → 会话立即失效、登录被拒；账号与档案数据仍保留在列表里
+  const arch = await req("POST", `/api/users/${uid}/archive`, {}, "admin");
+  assert.equal(arch.status, 200);
+  const after = await fetch(base + "/api/bootstrap", { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(after.status, 401);
+  const login = await req("POST", "/api/auth/login", { username: uname, password: "secret123" }, null);
+  assert.equal(login.status, 403);
+
+  const list2 = await req("GET", "/api/users", undefined, "admin");
+  assert.ok(list2.json.data.find((u) => u.id === uid).archived, "归档标记保留（不删数据）");
+
+  // 恢复 → 可再登录
+  const un = await req("POST", `/api/users/${uid}/unarchive`, {}, "admin");
+  assert.equal(un.status, 200);
+  const login2 = await req("POST", "/api/auth/login", { username: uname, password: "secret123" }, null);
+  assert.equal(login2.status, 200);
+
+  // 不能归档自己
+  const me = list.json.data.find((u) => u.self);
+  const deny = await req("POST", `/api/users/${me.id}/archive`, {}, "admin");
+  assert.equal(deny.status, 400);
+});

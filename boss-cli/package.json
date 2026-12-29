@@ -1,0 +1,16 @@
+{
+  "name": "boss-cli",
+  "version": "1.0.0",
+  "description": "BOSS直聘信息获取 CLI（推荐职位 / 搜索 / 热词 / 账号状态），基于 HAR + JS 逆向",
+  "main": "boss-cli.js",
+  "bin": {
+    "boss-cli": "./boss-cli.js"
+  },
+  "scripts": {
+    "start": "node boss-cli.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  },
+  "private": true
+}

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "1.0",
+  "source": "boss.zhipin.com",
+  "capturedAt": "2026-12-29T10:30:00+08:00",
+  "query": {
+    "type": "search",
+    "keyword": "安全架构师",
+    "cityCode": "101010100",
+    "cityName": "北京",
+    "page": 1,
+    "pageSize": 15
+  },
+  "hasMore": true,
+  "jobs": [
+    {
+      "jobId": "f9021783bcc0f8b00nx70tm0FFZZ",
+      "securityId": "7t2mWP4VPUfba-y1U69eeeEUX4NnXjggGoxafkquH3yRpY84MkDZCe1EoFrJtcCLYG5Fm24MVxOnJ51whqCSfgGTEKyiR4JqVFQgMlN1hLWiUp3Uc9UaH7RaAGUyCA9J4C-34pQKt96_pC3el11zBbkm8DCgI1Vbjc5UWztfk7BG2d2rECslwOq3REjNoZoPaNhXF30hakrCR0IQ_whHRcnJnpItM2S0N1M0x0s55n8Bga9ppoxbE1klNmKIPZ3_WyRn7AopfhJrG3HNRTwmzlagw2Bfb9Rn5FAeUpmMQ4OyT3fmonsXJKPO_THHxW8otIfn7Q~~",
+      "lid": "6JvywMmZCtD.search.1",
+      "title": "信安能力-AI 安全架构师",
+      "salary": {
+        "raw": "70-100K·15薪",
+        "minK": 70,
+        "maxK": 100,
+        "months": 15,
+        "currency": "CNY",
+        "period": "month"
+      },
+      "location": {
+        "cityCode": "101010100",
+        "cityName": "北京",
+        "district": "海淀区",
+        "businessDistrict": "上地"
+      },
+      "experience": "10年以上",
+      "degree": "本科",
+      "skills": [],
+      "jobLabels": ["10年以上", "本科"],
+      "benefits": ["五险一金", "年终奖", "带薪年假"],
+      "description": "岗位职责：\n1、清晰设计信安 AI 顶层架构……\n任职要求：\n1、本科及以上学历……",
+      "address": "北京海淀区弘源·新时代B座",
+      "longitude": 116.306358,
+      "latitude": 40.03872,
+      "company": {
+        "id": "b93bb61de6b765c303xy39m1ElQ~",
+        "name": "滴滴",
+        "industry": "互联网",
+        "scale": "1000-9999人",
+        "stage": "未融资",
+        "logo": "https://img.bosszhipin.com/beijin/upload/com/workfeel/..."
+      },
+      "recruiter": {
+        "id": "c8e887c385b3568a0nN40tm8E1tU",
+        "name": "姜女士",
+        "title": "招聘经理",
+        "online": true,
+        "avatar": "https://img.bosszhipin.com/beijin/upload/avatar/..."
+      },
+      "extra": {
+        "iconWord": "",
+        "encryptJobId": "f9021783bcc0f8b00nx70tm0FFZZ",
+        "encryptBossId": "c8e887c385b3568a0nN40tm8E1tU",
+        "encryptBrandId": "b93bb61de6b765c303xy39m1ElQ~",
+        "expectId": 2925857,
+        "jobType": 0,
+        "proxyJob": 0,
+        "goldHunter": 0,
+        "bossCert": 0,
+        "isShield": 0,
+        "atsDirectPost": false
+      },
+      "url": "https://www.zhipin.com/job_detail/f9021783bcc0f8b00nx70tm0FFZZ.html",
+      "source": "search",
+      "fetchedAt": "2026-12-29T10:30:00+08:00"
+    }
+  ]
+}

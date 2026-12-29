@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Keep Debug - 反反调试（防 F12 拦截 / 防页面被关闭）",
+  "version": "1.2.0",
+  "description": "还原被站点劫持的 F12 / Ctrl+Shift+I 等快捷键，阻止站点检测到 DevTools 后关闭、回退、清空页面；伪装窗口尺寸、中和 debugger 死循环。",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": ["keep-debug.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
+      "world": "MAIN"
+    }
+  ]
+}

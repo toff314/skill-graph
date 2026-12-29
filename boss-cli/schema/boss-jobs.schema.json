@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "boss-jobs.schema.json",
+  "title": "BOSS直聘职位数据（上游约定模板）",
+  "type": "object",
+  "required": ["schemaVersion", "source", "capturedAt", "query", "jobs"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0" },
+    "source": { "type": "string", "const": "boss.zhipin.com" },
+    "capturedAt": { "type": "string", "format": "date-time", "description": "抓取时间，ISO8601 带时区" },
+    "query": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["search", "recommend"] },
+        "keyword": { "type": ["string", "null"] },
+        "cityCode": { "type": ["string", "null"] },
+        "cityName": { "type": ["string", "null"] },
+        "page": { "type": "integer", "minimum": 1 },
+        "pageSize": { "type": "integer", "minimum": 1 },
+        "expectId": { "type": ["string", "null"], "description": "recommend 模式下的期望 ID" }
+      }
+    },
+    "hasMore": { "type": "boolean" },
+    "total": { "type": ["integer", "null"], "description": "总数（站点没给时为 null）" },
+    "jobs": { "type": "array", "items": { "$ref": "#/definitions/job" } }
+  },
+  "definitions": {
+    "job": {
+      "type": "object",
+      "required": ["jobId", "title", "salary", "location", "company", "recruiter"],
+      "additionalProperties": false,
+      "properties": {
+        "jobId": { "type": "string", "description": "加密职位 ID（encryptJobId），去重主键" },
+        "securityId": { "type": "string", "description": "详情接口用的 securityId（长串，会过期，每次搜索重新下发）" },
+        "lid": { "type": "string", "description": "本次查询的 lid（详情接口要带上）" },
+        "title": { "type": "string" },
+        "salary": {
+          "type": "object",
+          "required": ["raw"],
+          "additionalProperties": false,
+          "properties": {
+            "raw": { "type": "string", "description": "原始 salaryDesc，如 \"70-100K·15薪\"" },
+            "minK": { "type": ["number", "null"], "description": "月薪下限（千元）" },
+            "maxK": { "type": ["number", "null"], "description": "月薪上限（千元）" },
+            "months": { "type": ["integer", "null"], "description": "发薪月数，如 15 表示 15 薪" },
+            "currency": { "type": "string", "default": "CNY" },
+            "period": { "type": "string", "enum": ["month", "day", "hour", "year"], "default": "month" }
+          }
+        },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cityCode": { "type": ["string", "null"] },
+            "cityName": { "type": ["string", "null"] },
+            "district": { "type": ["string", "null"] },
+            "businessDistrict": { "type": ["string", "null"] }
+          }
+        },
+        "experience": { "type": ["string", "null"] },
+        "degree": { "type": ["string", "null"] },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "jobLabels": { "type": "array", "items": { "type": "string" } },
+        "benefits": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": ["string", "null"], "description": "职位描述（仅 detail 有）" },
+        "address": { "type": ["string", "null"], "description": "详细地址（仅 detail 有）" },
+        "longitude": { "type": ["number", "null"] },
+        "latitude": { "type": ["number", "null"] },
+        "company": {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": ["string", "null"] },
+            "name": { "type": "string" },
+            "industry": { "type": ["string", "null"] },
+            "scale": { "type": ["string", "null"] },
+            "stage": { "type": ["string", "null"] },
+            "logo": { "type": ["string", "null"] }
+          }
+        },
+        "recruiter": {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": ["string", "null"] },
+            "name": { "type": "string" },
+            "title": { "type": ["string", "null"] },
+            "online": { "type": ["boolean", "null"] },
+            "avatar": { "type": ["string", "null"] }
+          }
+        },
+        "extra": {
+          "type": "object",
+          "description": "其它原始字段（iconWord / expectId / jobType / proxyJob / goldHunter / bossCert / isShield / atsDirectPost 等）",
+          "additionalProperties": true
+        },
+        "url": { "type": "string" },
+        "source": { "type": "string", "enum": ["search", "recommend"] },
+        "fetchedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

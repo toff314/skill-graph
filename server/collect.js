@@ -37,6 +37,43 @@ export async function collectTengyun(mcpUrl) {
   }
 }
 
+/** GitLab（个人 PRIVATE-TOKEN）：我的事件 → push 次数 / 项目 / 最近 commit */
+export async function collectGitlab(token) {
+  const base = process.env.GITLAB_BASE_URL || "https://git.example.com/api/v4";
+  const headers = { "PRIVATE-TOKEN": token };
+  const meResp = await fetch(`${base}/user`, { headers, signal: AbortSignal.timeout(20000) });
+  if (!meResp.ok) throw new Error(`GitLab /user HTTP ${meResp.status}`);
+  const me = await meResp.json();
+  const since = `${new Date().getFullYear()}-01-01`;
+  const evResp = await fetch(`${base}/users/${me.id}/events?after=${since}&per_page=100`, { headers, signal: AbortSignal.timeout(30000) });
+  if (!evResp.ok) throw new Error(`GitLab events HTTP ${evResp.status}`);
+  const events = await evResp.json();
+  const list = Array.isArray(events) ? events : [];
+  const pushes = list.filter((e) => e.action_name === "pushed to" || e.action_name === "pushed new");
+  const commits = pushes.map((e) => e.push_data && e.push_data.commit_title).filter(Boolean);
+  const byProject = {};
+  for (const e of pushes) byProject[e.target_title] = (byProject[e.target_title] || 0) + 1;
+  const projects = Object.entries(byProject).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({ name, count }));
+  return { user: me.username || me.name || "", since, events: list.length, pushes: pushes.length, projects, commits: commits.slice(0, 30) };
+}
+
+/** Jira（MCP）：指派给我的 issue（jira_search） */
+export async function collectJira(mcpUrl) {
+  const mcp = await openMcp(mcpUrl);
+  try {
+    const res = await mcp.callTool("jira_search", {
+      jql: "assignee = currentUser() ORDER BY updated DESC",
+      limit: 50,
+      fields: "summary,status,updated,issuetype,project",
+    });
+    const issues = Array.isArray(res) ? res : (res && res.issues) || [];
+    const total = res && typeof res.total === "number" ? res.total : issues.length;
+    return { total, issues };
+  } finally {
+    await mcp.close();
+  }
+}
+
 /** Wiki：我创建的文章（CQL creator = currentUser()） */
 export async function collectWiki(mcpUrl) {
   const mcp = await openMcp(mcpUrl);
@@ -78,7 +115,7 @@ function matchSkills(d, text) {
 }
 
 /** 把采集结果写入个人档案：摘要 + 技能证据 */
-export function applyCollected(d, person, { tengyun, wiki }) {
+export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
   const day = today();
   const out = {};
 
@@ -123,6 +160,39 @@ export function applyCollected(d, person, { tengyun, wiki }) {
     out.wiki = { pages: pages.length, matched: matches.length };
   }
 
+  if (gitlab) {
+    const txt = [...(gitlab.commits || []), ...(gitlab.projects || []).map((p) => p.name)].join("\n");
+    const matches = matchSkills(d, txt);
+    for (const m of matches) {
+      addEv(person, m.sid, { t: "GitLab", d: day, text: `GitLab 提交命中：${m.hits.join("、")}` });
+    }
+    person.gitlab = {
+      at: new Date().toISOString(),
+      user: gitlab.user,
+      since: gitlab.since,
+      events: gitlab.events,
+      pushes: gitlab.pushes,
+      projects: gitlab.projects,
+    };
+    out.gitlab = { pushes: gitlab.pushes, projects: gitlab.projects.length, matched: matches.length };
+  }
+
+  if (jira) {
+    const issues = jira.issues || [];
+    const txt = issues.map((x) => `${(x && x.summary) || ""}`).join("\n");
+    const matches = matchSkills(d, txt);
+    for (const m of matches) {
+      const it = issues.find((x) => String((x && x.summary) || "").toLowerCase().includes(String(m.hits[0]).toLowerCase())) || issues[0] || {};
+      addEv(person, m.sid, { t: "Jira", d: day, text: `Jira ${it.key || ""}：${String(it.summary || "").slice(0, 60)}` });
+    }
+    person.jira = {
+      at: new Date().toISOString(),
+      total: jira.total,
+      top: issues.slice(0, 5).map((x) => ({ key: x.key, summary: x.summary, status: x.status && (x.status.name || x.status) })),
+    };
+    out.jira = { total: jira.total, matched: matches.length };
+  }
+
   return out;
 }
 
@@ -130,10 +200,12 @@ export function applyCollected(d, person, { tengyun, wiki }) {
 export async function collectForPerson(d, person) {
   const creds = person.creds || {};
   const result = {};
-  if (!creds.tengyunMcpUrl && !creds.wikiMcpUrl) return null;
+  if (!creds.tengyunMcpUrl && !creds.wikiMcpUrl && !creds.gitToken && !creds.jiraMcpUrl) return null;
 
   let tengyun = null;
   let wiki = null;
+  let gitlab = null;
+  let jira = null;
   if (creds.tengyunMcpUrl) {
     try {
       tengyun = await collectTengyun(creds.tengyunMcpUrl);
@@ -148,10 +220,24 @@ export async function collectForPerson(d, person) {
       result.wiki = { error: String(e.message || e) };
     }
   }
-  if (tengyun || wiki) {
-    const out = applyCollected(d, person, { tengyun, wiki });
+  if (creds.gitToken) {
+    try {
+      gitlab = await collectGitlab(creds.gitToken);
+    } catch (e) {
+      result.gitlab = { error: String(e.message || e) };
+    }
+  }
+  if (creds.jiraMcpUrl) {
+    try {
+      jira = await collectJira(creds.jiraMcpUrl);
+    } catch (e) {
+      result.jira = { error: String(e.message || e) };
+    }
+  }
+  if (tengyun || wiki || gitlab || jira) {
+    const out = applyCollected(d, person, { tengyun, wiki, gitlab, jira });
     Object.assign(result, out);
-    for (const k of ["tengyun", "wiki"]) {
+    for (const k of ["tengyun", "wiki", "gitlab", "jira"]) {
       if (!result[k]) result[k] = null;
     }
   }

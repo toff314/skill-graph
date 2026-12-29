@@ -104,6 +104,8 @@ plugins/
 | `wiki` | `mcpServer` | **`creds.wikiMcpUrl`**（`https://mcp.example.com/wiki/v1/<token>`） |
 | （jira） | — | `creds.jiraMcpUrl`（`https://mcp.example.com/jira/v2/<token>`，暂存待用） |
 | `jixiao` | `baseUrl` | `creds.jixiaoToken`（个人 authorization） |
+| `git`（GitLab） | — | `creds.gitToken`（GitLab PRIVATE-TOKEN；`GET /api/v4/user` + `/users/:id/events`） |
+| `jira`（MCP） | — | `creds.jiraMcpUrl`（`jira_search`：assignee = currentUser()） |
 | `boss` | — | `creds.bossPhone` + 登录态（页面手机号+验证码登录，接口待接入） |
 | `git` | — | `creds.gitToken`、`repo`（代码仓库）、`email` |
 | `resume` | — | `resume`（简历解析结果：onboarding / 初始化用户上传时存） |
@@ -113,6 +115,8 @@ plugins/
 保存后服务端会**自动**按 `tengyunMcpUrl` / `wikiMcpUrl` 调 MCP 采集（`server/mcp.js` + `server/collect.js`）：
 - 工时系统：`get_work_log_query`（近 90 天）+ `get_tasks_recently_used` + `get_project_list_v2` → `person.tengyun` 摘要 + 技能证据（`t:"工时系统"`）
 - Wiki：`confluence_search`（`creator = currentUser() AND type = page`，50 篇）→ `person.wiki` 摘要 + 技能证据（`t:"Wiki"`）
+- GitLab：`GET /api/v4/user` + `GET /api/v4/users/:id/events`（当年）→ `person.gitlab` 摘要（push 次数 / 项目 / commit）+ 技能证据（`t:"GitLab"`）
+- Jira：MCP `jira_search`（`assignee = currentUser() ORDER BY updated DESC`，50 条）→ `person.jira` 摘要 + 技能证据（`t:"Jira"`）
 - 也可手动 `POST /api/me/collect` 重新采集；单个来源失败不影响另一个
 
 ### install（安装动作）

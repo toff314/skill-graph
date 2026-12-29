@@ -181,11 +181,13 @@ async function saveCreds() {
     const out = await api.saveCreds(credsForm.value);
     const c = out.collect || {};
     const parts = [];
-    for (const [k, label] of [["tengyun", "工时系统"], ["wiki", "Wiki"]]) {
+    for (const [k, label] of [["tengyun", "工时系统"], ["wiki", "Wiki"], ["gitlab", "GitLab"], ["jira", "Jira"]]) {
       if (!c[k]) continue;
       if (c[k].error) parts.push(`${label} 采集失败：${c[k].error}`);
       else if (k === "tengyun") parts.push(`工时系统 ${c[k].worklogs} 条工时 / ${c[k].projects} 个项目（命中 ${c[k].matched} 技能）`);
-      else parts.push(`Wiki ${c[k].pages} 篇（命中 ${c[k].matched} 技能）`);
+      else if (k === "wiki") parts.push(`Wiki ${c[k].pages} 篇（命中 ${c[k].matched} 技能）`);
+      else if (k === "gitlab") parts.push(`GitLab ${c[k].pushes} 次推送 / ${c[k].projects} 个项目（命中 ${c[k].matched} 技能）`);
+      else if (k === "jira") parts.push(`Jira ${c[k].total} 个 issue（命中 ${c[k].matched} 技能）`);
     }
     const failed = parts.some((x) => x.includes("失败"));
     store.toast("采集配置已保存" + (parts.length ? "；" + parts.join(" · ") : ""), failed ? "error" : "ok");

@@ -137,7 +137,7 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | GET | `/api/settings/llm` | `*` | 读 LLM 配置（仅 admin） |
 | PUT | `/api/settings/llm` | `*` | 保存 `{baseUrl, apiKey, model}`（仅 admin；不传 apiKey 保留原值） |
 | PUT | `/api/me/creds` | 登录（本人） | 保存个人采集配置（`tengyunMcpUrl`/`wikiMcpUrl`/`jiraMcpUrl`/`gitToken`/`jixiaoToken`/`bossPhone`）；保存后**自动采集**工时系统 + Wiki |
-| POST | `/api/me/collect` | 登录（本人） | 手动重新采集（按 creds 的 MCP 地址调工时系统 / wiki） |
+| POST | `/api/me/collect` | 登录（本人） | 手动重新采集：工时系统 / wiki（MCP）+ GitLab（gitToken）+ Jira（jiraMcpUrl） |
 | POST | `/api/boss/qr` | `skill:write` | BOSS 扫码登录（招聘 JD 数据源，COE / 管理员）：服务端 Xvfb+Chrome 打开登录页 → 返回二维码（dataURL） |
 | GET | `/api/boss/qr/status` | `skill:write` | 轮询扫码结果；成功后 cookies+token 存全局 `store.data.bossSession` |
 | POST | `/api/boss/qr/cancel` | `skill:write` | 取消扫码/短信登录（关掉 Chrome） |

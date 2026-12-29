@@ -164,7 +164,9 @@ export async function suggestProjectSkills({ project, skills, llm }, { timeoutMs
   }
 
   try {
-    const resp = await fetch(`${base.replace(/\/?$/, "/")}v1/messages`, {
+    const b = String(base).replace(/\/+$/, "");
+    const url = b.endsWith("/v1") ? `${b}/messages` : `${b}/v1/messages`;
+    const resp = await fetch(url, {
       method: "POST",
       headers: {
         "content-type": "application/json",

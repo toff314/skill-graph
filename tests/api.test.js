@@ -617,3 +617,12 @@ test("BOSS 扫码登录（COE/管理员）：无会话时 status=none；普通�
   const denied2 = await req("POST", "/api/boss/qr", undefined, "employee");
   assert.equal(denied2.status, 403);
 });
+
+test("BOSS 手机号验证码登录（COE/管理员）：employee 403、手机号 400、无会话 verify 报错", async () => {
+  const denied = await req("POST", "/api/boss/sms/send", { phone: "13800138000" }, "employee");
+  assert.equal(denied.status, 403);
+  const bad = await req("POST", "/api/boss/sms/send", { phone: "123" }, "coe");
+  assert.equal(bad.status, 400);
+  const noSess = await req("POST", "/api/boss/sms/verify", { code: "123456" }, "coe");
+  assert.equal(noSess.status, 500);
+});

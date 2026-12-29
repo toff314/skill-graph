@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { ttshituPredict } from "./ttshitu.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -170,4 +171,261 @@ export async function pollBossQrLogin(userId) {
   } catch (e) {
     return { status: "error", error: String(e.message || e) };
   }
+}
+
+
+// ---------------- 手机号 + 验证码登录（COE/管理员；极验用 ttshitu 解） ----------------
+
+async function mouseClick(page, x, y) {
+  await page.mouse.move(x - 30 - Math.random() * 20, y - 12 - Math.random() * 12);
+  await page.mouse.move(x, y, { steps: 6 });
+  await page.mouse.down();
+  await sleep(60 + Math.random() * 60);
+  await page.mouse.up();
+}
+
+/** 滑块拼图：截图题面 → ttshitu 单缺口识别（typeid 33）拿 X 距离 → 拟人拖动 */
+async function solveGeetestSlider(page) {
+  const box = await page.evaluate(() => {
+    const el = document.querySelector(".geetest_window") || document.querySelector(".geetest_widget") || document.querySelector(".geetest_canvas_bg");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  if (!box || box.width < 50) throw new Error("没找到滑块题面");
+  const shot = await page.screenshot({ clip: box });
+  const xStr = await ttshituPredict(shot, "33");
+  const gapX = Number(String(xStr).split(",")[0].trim());
+  if (!Number.isFinite(gapX) || gapX <= 0) throw new Error(`滑块识别结果无效：${xStr}`);
+
+  const slide = await page.evaluate(() => {
+    const el = document.querySelector(".geetest_slider") || document.querySelector(".geetest_slider_track");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  if (!slide) throw new Error("没找到滑块手柄");
+  const sx = slide.x + 22;
+  const sy = slide.y + slide.height / 2;
+  const dist = gapX;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  const steps = 24;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const ease = 1 - Math.pow(1 - t, 3);
+    const nx = sx + dist * ease + (Math.random() - 0.5) * 2;
+    const ny = sy + (Math.random() - 0.5) * 3;
+    await page.mouse.move(nx, ny);
+    await sleep(8 + Math.random() * 14);
+  }
+  await page.mouse.move(sx + dist + 3, sy);
+  await sleep(90 + Math.random() * 60);
+  await page.mouse.move(sx + dist, sy);
+  await sleep(120 + Math.random() * 80);
+  await page.mouse.up();
+  await sleep(1800);
+}
+
+/** 点选题：截图题面 → ttshitu 点选 1~4 坐标（typeid 27）→ 依序点击 → 点「确认」 */
+async function solveGeetestClick(page) {
+  // 等图片加载
+  for (let i = 0; i < 20; i++) {
+    const loading = await page.evaluate(() => !!document.querySelector(".geetest_item_loading"));
+    if (!loading) break;
+    await sleep(300);
+  }
+  const box = await page.evaluate(() => {
+    const el = document.querySelector(".geetest_widget") || document.querySelector(".geetest_fullpage_click_box");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  if (!box || box.width < 100) throw new Error("没找到点选题面");
+  const shot = await page.screenshot({ clip: box });
+  const res = await ttshituPredict(shot, "27");
+  const pts = String(res)
+    .split("|")
+    .map((x) => x.split(",").map(Number))
+    .filter((p) => p.length === 2 && p.every(Number.isFinite));
+  if (!pts.length) throw new Error(`点选识别结果无效：${res}`);
+  for (const [px, py] of pts) {
+    const tx = box.x + px;
+    const ty = box.y + py;
+    await page.mouse.move(tx - 12, ty - 10);
+    await page.mouse.move(tx, ty, { steps: 4 });
+    await sleep(100 + Math.random() * 120);
+    await page.mouse.click(tx, ty);
+    await sleep(350 + Math.random() * 300);
+  }
+  // 点「确认」
+  const ok = await page.evaluate(() => {
+    const els = [...document.querySelectorAll("[class*=geetest] *")].filter(
+      (e) => (e.innerText || "").trim() === "确认" && e.children.length === 0
+    );
+    const el = els[els.length - 1];
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (!r.width) return null;
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  if (ok) await mouseClick(page, ok.x, ok.y);
+  await sleep(1800);
+}
+
+async function buildBossSession(page, cdp) {
+  const { cookies } = await cdp.send("Network.getAllCookies");
+  const zc = (cookies || []).filter((c) => String(c.domain).includes("zhipin")).map((c) => ({
+    name: c.name,
+    value: c.value,
+    domain: c.domain,
+    path: c.path,
+    secure: !!c.secure,
+    httpOnly: !!c.httpOnly,
+    expires: c.expires,
+  }));
+  let token = "";
+  try {
+    await page.goto("https://www.zhipin.com/beijing/?seoRefer=index", { waitUntil: "domcontentloaded", timeout: 60000 });
+    await sleep(1500);
+    token = await page.evaluate(() => (window._PAGE && window._PAGE.token) || "");
+    if (String(token).includes("|")) token = String(token).split("|")[0];
+  } catch {
+    /* ignore */
+  }
+  return { cookies: zc, token: token || "", at: new Date().toISOString() };
+}
+
+/** 第 1 步：填手机号 → 发送验证码 → 自动过极验（点选/滑块）→ 等 send/smsCodeV2 成功 */
+export async function startBossSmsLogin(userId, phone) {
+  await closeBossLogin(userId);
+  const display = ensureDisplay();
+  await waitSock();
+  const require = createRequire(import.meta.url);
+  const puppeteer = require(path.join(BOSS_CLI_DIR, "node_modules", "puppeteer-core"));
+  const keepDebugPath = path.join(BOSS_CLI_DIR, "lib", "keep-debug.js");
+  const keepDebug = fs.existsSync(keepDebugPath) ? fs.readFileSync(keepDebugPath, "utf8") : "";
+
+  const browser = await puppeteer.launch({
+    executablePath: findChrome(),
+    headless: false,
+    ignoreDefaultArgs: ["--enable-automation"],
+    args: [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-blink-features=AutomationControlled",
+      "--window-size=1200,860",
+    ],
+    defaultViewport: { width: 1200, height: 860 },
+    env: { ...process.env, DISPLAY: display },
+  });
+
+  try {
+    const page = (await browser.pages())[0] || (await browser.newPage());
+    const cdp = await page.createCDPSession();
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+    if (keepDebug) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: keepDebug });
+    await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36");
+
+    let smsResp = null;
+    page.on("response", async (r) => {
+      try {
+        if (r.url().includes("send/smsCodeV2")) smsResp = await r.json();
+      } catch {
+        /* ignore */
+      }
+    });
+
+    await page.goto("https://www.zhipin.com/web/user/", { waitUntil: "domcontentloaded", timeout: 60000 });
+    await sleep(2000);
+    const phoneInput = await page.$('input[placeholder="手机号"]');
+    if (!phoneInput) throw new Error("没找到手机号输入框");
+    await phoneInput.click();
+    await phoneInput.type(String(phone), { delay: 30 });
+    const cb = await page.$("input[type=checkbox]");
+    if (cb) await cb.click();
+    await sleep(300);
+
+    await page.evaluate(() => {
+      const el = [...document.querySelectorAll("*")].find((e) => (e.innerText || "").trim() === "发送验证码" && e.children.length === 0);
+      if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+
+    // 等极验按钮出现 → 点
+    let radar = null;
+    for (let i = 0; i < 30 && !smsResp; i++) {
+      radar = await page.evaluate(() => {
+        const b = document.querySelector(".geetest_radar_btn");
+        if (!b) return null;
+        const r = b.getBoundingClientRect();
+        if (!r.width) return null;
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      if (radar) break;
+      await sleep(300);
+    }
+    if (radar) await mouseClick(page, radar.x, radar.y);
+
+    // 等题目（滑块 / 点选）
+    if (!smsResp) {
+      await sleep(1500);
+      const kind = await page.evaluate(() => {
+        if (document.querySelector(".geetest_slider")) return "slider";
+        if (document.body.innerText.includes("依次点击")) return "click";
+        return "";
+      });
+      if (kind === "slider") await solveGeetestSlider(page);
+      else if (kind === "click") await solveGeetestClick(page);
+    }
+
+    // 等短信接口返回（极验通过后自动触发）
+    for (let i = 0; i < 30 && !smsResp; i++) await sleep(500);
+    if (!smsResp) throw new Error("极验验证未通过（未发出短信），请重试");
+    if (Number(smsResp.code) !== 0) throw new Error(`发送验证码失败：${smsResp.message || smsResp.code}`);
+
+    sessions.set(userId, { browser, page, cdp, at: Date.now() });
+    return { ok: true, message: "验证码已发送" };
+  } catch (e) {
+    try {
+      await browser.close();
+    } catch {
+      /* ignore */
+    }
+    throw e;
+  }
+}
+
+/** 第 2 步：填验证码 → 点登录 → 等 cookie zp_at → 取 session */
+export async function verifyBossSmsLogin(userId, code) {
+  const s = sessions.get(userId);
+  if (!s) throw new Error("没有进行中的登录，请先获取验证码");
+  const { page, cdp } = s;
+  const input = await page.$('input[placeholder="短信验证码"]');
+  if (!input) throw new Error("没找到验证码输入框");
+  await input.click();
+  await input.type(String(code), { delay: 40 });
+  await sleep(300 + Math.random() * 200);
+
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll("*")].find((e) => (e.innerText || "").trim() === "登录/注册" && e.children.length === 0);
+    if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  });
+
+  let logged = false;
+  for (let i = 0; i < 60; i++) {
+    const { cookies } = await cdp.send("Network.getAllCookies");
+    if ((cookies || []).some((c) => String(c.domain).includes("zhipin") && c.name === "zp_at" && c.value)) {
+      logged = true;
+      break;
+    }
+    await sleep(500);
+  }
+  if (!logged) throw new Error("登录未完成（验证码错误或需要额外验证）");
+
+  const session = await buildBossSession(page, cdp);
+  await closeBossLogin(userId);
+  return { status: "ok", session };
 }

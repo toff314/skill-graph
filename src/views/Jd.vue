@@ -40,14 +40,58 @@ async function onFile(e) {
   }
 }
 
-// BOSS 直聘扫码登录（COE / 管理员：全局一份登录态，用于 JD 采集）
+// BOSS 直聘登录（COE / 管理员：全局一份登录态，用于 JD 采集）—— 扫码 / 手机号验证码
 const showBossQr = ref(false);
+const bossMode = ref("qr"); // qr | sms
 const bossQr = ref("");
 const bossQrMsg = ref("");
 let bossQrTimer = null;
 
+// 手机号 + 验证码（极验由服务端用 ttshitu 解）
+const smsPhone = ref("");
+const smsCode = ref("");
+const smsMsg = ref("");
+const bossBusy = ref(false);
+
+function switchBossMode(m) {
+  bossMode.value = m;
+  smsMsg.value = "";
+}
+
+async function sendBossSms() {
+  if (!/^1[3-9]\d{9}$/.test(smsPhone.value.trim())) return store.toast("请输入正确的手机号", "error");
+  bossBusy.value = true;
+  smsMsg.value = "正在发送验证码（自动过极验）…";
+  try {
+    await api.bossSmsSend(smsPhone.value.trim());
+    smsMsg.value = "验证码已发送，请查收短信";
+  } catch (e) {
+    smsMsg.value = e.message || "发送失败";
+  } finally {
+    bossBusy.value = false;
+  }
+}
+
+async function verifyBossSms() {
+  if (!smsCode.value.trim()) return store.toast("请输入验证码", "error");
+  bossBusy.value = true;
+  smsMsg.value = "登录中…";
+  try {
+    await api.bossSmsVerify(smsCode.value.trim());
+    smsMsg.value = "登录成功";
+    showBossQr.value = false;
+    store.toast("BOSS 直聘登录成功", "ok");
+    await store.load();
+  } catch (e) {
+    smsMsg.value = e.message || "登录失败";
+  } finally {
+    bossBusy.value = false;
+  }
+}
+
 async function openBossQr() {
   showBossQr.value = true;
+  bossMode.value = "qr";
   bossQr.value = "";
   bossQrMsg.value = "正在生成二维码…";
   clearInterval(bossQrTimer);
@@ -184,10 +228,26 @@ async function apply() {
     </template>
 
     <div v-if="showBossQr" class="modal-mask" @click.self="closeBossQr">
-      <div class="modal" style="width: 420px; text-align: center">
-        <h3>BOSS 直聘扫码登录</h3>
-        <img v-if="bossQr" :src="bossQr" alt="qr" style="width: 260px; height: 260px; border: 1px solid #e2e8f0; border-radius: 8px" />
-        <p class="small muted" style="margin: 8px 0">{{ bossQrMsg }}</p>
+      <div class="modal" style="width: 440px">
+        <h3>BOSS 直聘登录 <span class="hint">COE / 管理员 · 全局一份登录态</span></h3>
+        <div class="tabs" style="margin-bottom: 12px">
+          <button class="tab-btn" :class="{ active: bossMode === 'qr' }" @click="switchBossMode('qr')">扫码登录</button>
+          <button class="tab-btn" :class="{ active: bossMode === 'sms' }" @click="switchBossMode('sms')">手机号验证码</button>
+        </div>
+
+        <div v-if="bossMode === 'qr'" style="text-align: center">
+          <img v-if="bossQr" :src="bossQr" alt="qr" style="width: 260px; height: 260px; border: 1px solid #e2e8f0; border-radius: 8px" />
+          <p class="small muted" style="margin: 8px 0">{{ bossQrMsg }}</p>
+        </div>
+
+        <div v-else>
+          <div class="form-row"><label>手机号</label><input v-model="smsPhone" placeholder="手机号（+86）" /></div>
+          <button class="btn primary small" :disabled="bossBusy" @click="sendBossSms">发送验证码</button>
+          <div class="form-row" style="margin-top: 10px"><label>验证码</label><input v-model="smsCode" placeholder="短信验证码" /></div>
+          <button class="btn primary small" :disabled="bossBusy" @click="verifyBossSms">登录</button>
+          <p class="small muted" style="margin: 8px 0 0">{{ smsMsg }}</p>
+        </div>
+
         <div class="modal-actions">
           <button class="btn" @click="closeBossQr">关闭</button>
         </div>

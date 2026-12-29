@@ -79,6 +79,8 @@ export const api = {
   bossQrStart: () => request("POST", "/api/boss/qr"),
   bossQrStatus: () => request("GET", "/api/boss/qr/status"),
   bossQrCancel: () => request("POST", "/api/boss/qr/cancel"),
+  bossSmsSend: (phone) => request("POST", "/api/boss/sms/send", { phone }),
+  bossSmsVerify: (code) => request("POST", "/api/boss/sms/verify", { code }),
   // personal-data.json（采集 skill 产物）
   collectImport: (body) => request("POST", "/api/me/collect-import", body),
   // settings

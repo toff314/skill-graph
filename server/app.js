@@ -14,7 +14,7 @@ import { extractResumeKeywords, extractResumeSkills, extractResumeText } from ".
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, applyJdAnalysis } from "./jd.js";
 import { collectForPerson } from "./collect.js";
-import { startBossQrLogin, pollBossQrLogin, closeBossLogin } from "./bosslogin.js";
+import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const execFileAsync = promisify(execFile);
@@ -913,6 +913,33 @@ export function createApp(store) {
   app.post("/api/boss/qr/cancel", requirePerm("skill:write"), async (req, res) => {
     await closeBossLogin(req.account.id);
     ok(res, { ok: true });
+  });
+
+  // BOSS 手机号 + 验证码登录（极验用 ttshitu 解）：先发送验证码，再提交验证码登录
+  app.post("/api/boss/sms/send", requirePerm("skill:write"), async (req, res) => {
+    const parsed = z.object({ phone: z.string().trim().regex(/^1[3-9]\d{9}$/, "手机号格式不对") }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    try {
+      const out = await startBossSmsLogin(req.account.id, parsed.data.phone);
+      store.audit(req.actor, "boss.sms.send", "", parsed.data.phone.replace(/(\d{3})\d{4}(\d{4})/, "$1****$2"));
+      ok(res, out);
+    } catch (e) {
+      fail(res, 500, "BOSS_LOGIN", `发送验证码失败：${e.message}`);
+    }
+  });
+
+  app.post("/api/boss/sms/verify", requirePerm("skill:write"), async (req, res) => {
+    const parsed = z.object({ code: z.string().trim().min(4).max(8) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    try {
+      const out = await verifyBossSmsLogin(req.account.id, parsed.data.code);
+      store.data.bossSession = { ...out.session, by: req.actor };
+      store.audit(req.actor, "boss.login", "", `sms · cookies ${out.session.cookies.length}`);
+      store.save();
+      ok(res, { status: "ok" });
+    } catch (e) {
+      fail(res, 500, "BOSS_LOGIN", `登录失败：${e.message}`);
+    }
   });
 
   // ---------------- staffing ----------------

@@ -140,7 +140,9 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | POST | `/api/me/collect` | 登录（本人） | 手动重新采集（按 creds 的 MCP 地址调工时系统 / wiki） |
 | POST | `/api/boss/qr` | `skill:write` | BOSS 扫码登录（招聘 JD 数据源，COE / 管理员）：服务端 Xvfb+Chrome 打开登录页 → 返回二维码（dataURL） |
 | GET | `/api/boss/qr/status` | `skill:write` | 轮询扫码结果；成功后 cookies+token 存全局 `store.data.bossSession` |
-| POST | `/api/boss/qr/cancel` | `skill:write` | 取消扫码（关掉 Chrome） |
+| POST | `/api/boss/qr/cancel` | `skill:write` | 取消扫码/短信登录（关掉 Chrome） |
+| POST | `/api/boss/sms/send` | `skill:write` | BOSS 手机号登录第 1 步：填手机号→发送验证码→自动过极验（ttshitu 解滑块/点选） |
+| POST | `/api/boss/sms/verify` | `skill:write` | BOSS 手机号登录第 2 步：填验证码→登录→存全局 `bossSession` |
 | GET | `/api/bootstrap` | — | 数据（含 `rbacRoles`）；`people` 按角色裁剪（见「数据可见性」） |
 | GET | `/api/audits?limit=50` | `audit:read` | 审计日志（admin / COE·HR） |
 | POST | `/api/skills` | `skill:write` | 新增技能 |

@@ -21,6 +21,29 @@ const skillId = ref(null);
 const showInit = ref(false);
 const initForm = ref({ name: "", role: "", email: "", gradeP: "", gradeT: "", unit: "", load: 60 });
 const initResume = ref(null);
+const resumeInput = ref(null);
+
+function pickResume() {
+  if (resumeInput.value) {
+    resumeInput.value.value = "";
+    resumeInput.value.click();
+  }
+}
+
+async function onResumeReupload(e) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (f.size > 5 * 1024 * 1024) return store.toast("简历文件不能超过 5MB", "error");
+  const pid = person.value && person.value.id;
+  if (!pid) return;
+  const b64 = await fileToBase64(f);
+  const out = await store.run(() => api.reanalyzeResume(pid, { filename: f.name, base64: b64 }));
+  if (out) {
+    const how = out.mode === "llm" ? `AI 分析${out.model ? " · " + out.model : ""}` : "规则分析";
+    store.toast(`简历已分析：${out.skills.length} 项技能（${how}）`, "ok");
+  }
+}
 const canManage = computed(() => ["coe", "admin"].includes(store.role));
 
 function openInit() {
@@ -228,6 +251,10 @@ function switchPerson(e) {
           </select>
         </label>
         <button v-if="isSelf" class="btn ghost small" @click="openCreds">采集配置</button>
+        <button v-if="isSelf || canManage" class="btn ghost small" :disabled="store.busy" @click="pickResume">
+          上传 / 重新分析简历
+        </button>
+        <input ref="resumeInput" type="file" accept=".pdf,.docx,.txt,.md" style="display: none" @change="onResumeReupload" />
         <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
       </div>
     </div>
@@ -277,7 +304,10 @@ function switchPerson(e) {
         </div>
         <div v-if="person.resume" class="kv-row">
           <span class="k"><b>简历</b> <span class="small muted">{{ person.resume.file }}</span></span>
-          <span class="v small">{{ person.resume.chars }} 字<span v-if="(person.resume.keywords || []).length"> · 关键词：{{ person.resume.keywords.slice(0, 4).join("、") }}</span></span>
+          <span class="v small">
+            {{ person.resume.chars }} 字 · {{ person.resume.mode === "llm" ? "AI 分析" + (person.resume.model ? " · " + person.resume.model : "") : "规则分析" }}
+            <span v-if="(person.resume.keywords || []).length"> · 技能：{{ person.resume.keywords.slice(0, 4).join("、") }}</span>
+          </span>
         </div>
       </div>
     </div>
@@ -370,7 +400,7 @@ function switchPerson(e) {
         <div class="form-row">
           <label>简历（可选）</label>
           <input type="file" accept=".pdf,.docx,.txt,.md" @change="onResumePick" />
-          <span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB；自动抽取技能关键词，写入「简历」证据（待确认）</span>
+          <span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB；AI 分析技能与等级，写入「简历」证据（待确认）</span>
         </div>
         <div class="modal-actions">
           <button class="btn" @click="showInit = false">取消</button>

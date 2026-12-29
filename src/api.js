@@ -54,6 +54,7 @@ export const api = {
   // people
   createPerson: (body) => request("POST", "/api/people", body),
   updatePerson: (id, body) => request("PUT", `/api/people/${encodeURIComponent(id)}`, body),
+  reanalyzeResume: (id, body) => request("POST", `/api/people/${encodeURIComponent(id)}/resume`, body),
   saveInterest: (body) => request("POST", "/api/interest/result", body),
   updatePersonSkill: (pid, sid, body) => request("PUT", `/api/people/${pid}/skills/${sid}`, body),
   // staffing

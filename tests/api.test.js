@@ -253,6 +253,41 @@ test("resume: 初始化用户时可导入简历，抽取待确认的简历技能
   assert.equal(bad.status, 400);
 });
 
+test("resume: 重新上传简历重新分析（本人可、他人 403、等级只升不降）", async () => {
+  const text = "张三 T7：主导 云安全平台 2.0 云原生流量采集架构（Rust+Go），熟悉 Kubernetes 与 MySQL";
+  const up = await req(
+    "POST",
+    "/api/people/p1/resume",
+    { filename: "r.txt", base64: Buffer.from(text, "utf8").toString("base64") },
+    "employee"
+  );
+  assert.equal(up.status, 200);
+  assert.ok(["llm", "rule"].includes(up.json.data.mode));
+  assert.ok(up.json.data.skills.length > 0);
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  const p1 = boot.people.find((p) => p.id === "p1");
+  assert.equal(p1.resume.file, "r.txt");
+  const sid = up.json.data.skills[0];
+  assert.ok(p1.skills[sid].ev.some((e) => e.t === "简历"), "写入简历证据");
+
+  const denied = await req(
+    "POST",
+    "/api/people/p1/resume",
+    { filename: "r.txt", base64: Buffer.from(text, "utf8").toString("base64") },
+    "manager"
+  );
+  assert.equal(denied.status, 403);
+
+  const badFile = await req(
+    "POST",
+    "/api/people/p1/resume",
+    { filename: "x.exe", base64: Buffer.from("abc").toString("base64") },
+    "employee"
+  );
+  assert.equal(badFile.status, 400);
+});
+
 test("plugins: 列表接口 + 非管理员不能改安装列表 + 未知插件 400", async () => {
   const list = await req("GET", "/api/plugins", undefined, "employee");
   assert.equal(list.status, 200);

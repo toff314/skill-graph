@@ -10,7 +10,7 @@ import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
 import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
-import { extractResumeKeywords, extractResumeSkills, extractResumeText } from "./resume.js";
+import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
 import { searchBossJd } from "./bossjd.js";
@@ -564,22 +564,81 @@ export function createApp(store) {
     return `p${n}`;
   }
 
-  function createPersonRecord(v, actor) {
+  /** 技能名 → 词典技能（精确/去空格匹配；短名如 AI/Go 看前缀，长名看包含） */
+  function findDictSkill(d, name) {
+    const norm = (x) => String(x || "").trim().toLowerCase().replace(/\s+/g, "");
+    const low = norm(name);
+    if (!low) return null;
+    const exact = d.skills.find((s) => norm(s.name) === low);
+    if (exact) return exact;
+    return (
+      d.skills.find((s) => {
+        const n = norm(s.name);
+        if (!n) return false;
+        if (low.length >= 3) return n.includes(low) || low.includes(n);
+        return n.startsWith(low) || low.startsWith(n);
+      }) || null
+    );
+  }
+
+  /** 把简历分析结果（AI / 规则）写入成员技能：词典有就复用，词典没有就自动建技能；等级取 max（不降已有等级） */
+  function applyResumeAnalysis(d, person, analysis, { file, chars, actor }) {
+    const today = new Date().toISOString().slice(0, 10);
+    const used = [];
+    const created = [];
+    person.skills = person.skills || {};
+    for (const sk of analysis.skills || []) {
+      const name = String((sk && sk.name) || "").trim();
+      if (!name) continue;
+      let dictSkill = findDictSkill(d, name);
+      if (!dictSkill) {
+        if (created.length >= 15) continue;
+        let n = d.skills.length + 1;
+        while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
+        const id = `SK${String(n).padStart(2, "0")}`;
+        const cat = categoryOfKeyword(name);
+        ensureCategory(d, cat);
+        dictSkill = { id, name, cat, def: `${name}（从简历提取，待 COE 补充定义与 L1–L5）`, src: ["简历"], verified: false };
+        d.skills.push(dictSkill);
+        created.push(id);
+      }
+      const sid = dictSkill.id;
+      if (used.includes(sid)) continue;
+      used.push(sid);
+      const level = Math.max(1, Math.min(5, Math.round(Number(sk.level) || 2)));
+      const text = String(sk.evidence || `简历技能：${dictSkill.name}`).slice(0, 160);
+      const prev = person.skills[sid];
+      if (prev) {
+        prev.level = Math.max(Number(prev.level) || 0, level);
+        prev.ev = prev.ev || [];
+        if (!prev.ev.some((e) => e.t === "简历" && e.text === text)) prev.ev.push({ t: "简历", d: today, text });
+      } else {
+        person.skills[sid] = { level, status: "pending", ev: [{ t: "简历", d: today, text }] };
+      }
+    }
+    person.resume = {
+      file,
+      chars,
+      skills: used,
+      keywords: used.map((sid) => (d.skills.find((s) => s.id === sid) || {}).name).filter(Boolean).slice(0, 12),
+      mode: analysis.mode || "rule",
+      ...(analysis.model ? { model: analysis.model } : {}),
+      at: today,
+    };
+    store.audit(actor, "resume.import", person.id, `${file} → ${used.length} 项技能（含新建 ${created.length}，${analysis.mode || "rule"}）`);
+    return { skills: used, created, mode: analysis.mode || "rule", model: analysis.model || "" };
+  }
+
+  async function createPersonRecord(v, actor) {
     const d = store.data;
     // 岗位词典为空（空环境）时，问卷里填的岗位先自由记录；有岗位词典后必须属于词典
     if (d.roles.length && !d.roles.some((r) => r.id === v.role)) return { code: 400, kind: "VALIDATION", msg: `未知岗位：${v.role}` };
     if (d.people.some((p) => p.name === v.name)) return { code: 409, kind: "CONFLICT", msg: `已有同名成员：${v.name}` };
 
-    let resume = null;
+    let resumeText = null;
     if (v.resume) {
       try {
-        const text = extractResumeText(v.resume.filename, v.resume.base64);
-        resume = {
-          file: v.resume.filename,
-          chars: text.length,
-          matched: extractResumeSkills(text, d.skills),
-          keywords: extractResumeKeywords(text),
-        };
+        resumeText = extractResumeText(v.resume.filename, v.resume.base64);
       } catch (e) {
         return { code: 400, kind: "RESUME", msg: `简历解析失败：${e.message}` };
       }
@@ -599,54 +658,18 @@ export function createApp(store) {
       skills: {},
       projects: [],
     };
-    if (resume) {
-      const today = new Date().toISOString().slice(0, 10);
-      const covered = new Set();
-      for (const m of resume.matched) {
-        if (!d.skills.some((s) => s.id === m.skill)) continue;
-        item.skills[m.skill] = { level: m.level, status: "pending", ev: [{ t: "简历", d: today, text: m.snippet }] };
-        for (const k of m.keywords || []) covered.add(String(k).toLowerCase());
-      }
-      // 词典为空 / 词典外的关键词：自动建技能（src:["简历"]）并挂到本人，上传即分析、不用再点
-      const created = [];
-      for (const kw of resume.keywords) {
-        const lowKw = String(kw).toLowerCase();
-        if (covered.has(lowKw)) continue;
-        if (d.skills.some((s) => String(s.name).toLowerCase() === lowKw)) continue;
-        if (created.length >= 15) break;
-        let n = d.skills.length + 1;
-        while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
-        const id = `SK${String(n).padStart(2, "0")}`;
-        const cat = categoryOfKeyword(kw);
-        ensureCategory(d, cat);
-        d.skills.push({
-          id,
-          name: kw,
-          cat,
-          def: `${kw}（从简历提取，待 COE 补充定义与 L1–L5）`,
-          src: ["简历"],
-          verified: false,
-        });
-        item.skills[id] = { level: 2, status: "pending", ev: [{ t: "简历", d: today, text: `简历关键词：${kw}` }] };
-        created.push(id);
-      }
-      item.resume = {
-        file: resume.file,
-        chars: resume.chars,
-        skills: [...resume.matched.map((m) => m.skill), ...created],
-        keywords: resume.keywords,
-        at: today,
-      };
-      store.audit(actor, "resume.import", item.id, `${resume.file} → ${item.resume.skills.length} 项技能（含新建 ${created.length}）`);
+    if (resumeText !== null) {
+      const analysis = await analyzeResumeWithLlm(resumeText, { skills: d.skills, gradeT: item.gradeT, llm: d.llm });
+      applyResumeAnalysis(d, item, analysis, { file: v.resume.filename, chars: resumeText.length, actor });
     }
     d.people.push(item);
     return { item };
   }
 
-  app.post("/api/people", requirePerm("people:write"), (req, res) => {
+  app.post("/api/people", requirePerm("people:write"), async (req, res) => {
     const parsed = personCreateSchema.safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
-    const out = createPersonRecord(parsed.data, req.actor);
+    const out = await createPersonRecord(parsed.data, req.actor);
     if (out.msg) return fail(res, out.code, out.kind, out.msg);
     store.audit(req.actor, "people.create", out.item.id, out.item.name);
     store.save();
@@ -654,16 +677,39 @@ export function createApp(store) {
   });
 
   // 首次登录问卷：普通用户创建「自己的」档案并关联账号
-  app.post("/api/onboarding", (req, res) => {
+  app.post("/api/onboarding", async (req, res) => {
     if (req.account.personId) return fail(res, 409, "CONFLICT", "已完成初始化，无需重复填写");
     const parsed = personCreateSchema.safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
-    const out = createPersonRecord(parsed.data, req.actor);
+    const out = await createPersonRecord(parsed.data, req.actor);
     if (out.msg) return fail(res, out.code, out.kind, out.msg);
     req.account.personId = out.item.id;
     store.audit(req.actor, "onboarding", out.item.id, out.item.name);
     store.save();
     ok(res, out.item);
+  });
+
+  // 重新上传简历 → AI 分析技能与等级（本人或 COE/管理员）
+  app.post("/api/people/:id/resume", async (req, res) => {
+    const d = store.data;
+    const p = d.people.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const self = !!req.account.personId && req.account.personId === p.id;
+    if (!self && !can(req.roleId, "people:write")) return fail(res, 403, "FORBIDDEN", "当前角色没有权限");
+    const parsed = z
+      .object({ filename: z.string().trim().min(1).max(120), base64: z.string().min(1).max(8_000_000) })
+      .safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    let text;
+    try {
+      text = extractResumeText(parsed.data.filename, parsed.data.base64);
+    } catch (e) {
+      return fail(res, 400, "RESUME", `简历解析失败：${e.message}`);
+    }
+    const analysis = await analyzeResumeWithLlm(text, { skills: d.skills, gradeT: p.gradeT, llm: d.llm });
+    const out = applyResumeAnalysis(d, p, analysis, { file: parsed.data.filename, chars: text.length, actor: req.actor });
+    store.save();
+    ok(res, out);
   });
 
   app.put("/api/people/:id", requirePerm("people:write"), (req, res) => {

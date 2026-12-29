@@ -71,6 +71,9 @@ export const api = {
   teamStrategy: () => request("GET", "/api/team/strategy"),
   // 成长历程（scoreHistory + xpEvents）
   growth: (pid) => request("GET", `/api/people/${encodeURIComponent(pid)}/growth`),
+  // 游戏化面板（玩家等级 / 成就 / 任务）+ 排行榜
+  game: (pid) => request("GET", `/api/people/${encodeURIComponent(pid)}/game`),
+  leaderboard: () => request("GET", "/api/leaderboard"),
   // 关系图（内置降级） + Neo4j 同步
   graphRelations: () => request("GET", "/api/graph/relations"),
   neo4jSync: () => request("POST", "/api/neo4j/sync"),

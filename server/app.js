@@ -17,6 +17,7 @@ import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensu
 import { dedupeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
+import { playerLevel, achievements, quests, leaderboard } from "./game.js";
 import { searchBossJd, searchBossCompanies } from "./bossjd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
@@ -960,6 +961,20 @@ export function createApp(store) {
       history: p.scoreHistory || [],
       events: (d.xpEvents || []).filter((e) => e.personId === p.id).slice(0, 100),
     });
+  });
+
+  // 游戏化面板：玩家等级（XP/称号）/ 成就徽章 / 任务 / 排行榜
+  app.get("/api/people/:pid/game", (req, res) => {
+    const d = store.data;
+    const p = d.people.find((x) => x.id === req.params.pid);
+    if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const isSelf = !!req.account.personId && req.account.personId === p.id;
+    if (!isSelf && !["manager", "hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "无权查看");
+    ok(res, { player: playerLevel(p), achievements: achievements(d, p), quests: quests(d, p) });
+  });
+
+  app.get("/api/leaderboard", (req, res) => {
+    ok(res, leaderboard(store.data));
   });
 
   // 职业兴趣测评结果（O*NET / RIASEC）：只存一份（当前登录用户）

@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref, onMounted } from "vue";
 import { useAppStore } from "../store.js";
+import { api } from "../api.js";
 import { roleName, skillOf, levelOf } from "../helpers.js";
 
 const store = useAppStore();
@@ -52,6 +53,17 @@ const installedPlugins = computed(() => (D.value.plugins || []).filter((p) => p.
 function configuredCount(p) {
   return (p.config || []).filter((c) => p.configured && p.configured[c.key]).length;
 }
+
+// 排行榜（XP 榜）
+const leader = ref([]);
+onMounted(async () => {
+  try {
+    leader.value = await api.leaderboard();
+  } catch {
+    leader.value = [];
+  }
+});
+const medal = (rank) => (rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank);
 
 const roleDef = computed(
   () => (D.value.rbacRoles || []).find((r) => r.id === store.role) || { name: store.role, portal: "", desc: "", pages: [] }
@@ -176,6 +188,18 @@ const roleDef = computed(
         </div>
       </div>
     </div>
+
+    <div class="card mt14">
+      <h3>冒险者排行榜 <span class="hint">总经验 = 各技能分之和 · 每 100 XP 升 1 级</span></h3>
+      <div v-if="!leader.length" class="empty">还没有可排名的成员</div>
+      <div v-for="x in leader.slice(0, 10)" :key="x.id" class="lb-row">
+        <span class="lb-rank">{{ medal(x.rank) }}</span>
+        <span class="lb-name">{{ x.name }} <span class="small muted">{{ x.unit }}</span></span>
+        <span class="lb-lv">Lv.{{ x.level }} <span class="small muted">{{ x.title }}</span></span>
+        <div class="lb-bar"><i :style="{ width: Math.min(100, x.xp % 100 || (x.xp ? 100 : 0)) + '%' }"></i></div>
+        <span class="lb-xp">{{ x.xp }} XP</span>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -183,4 +207,15 @@ const roleDef = computed(
 .flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
 .flow-step { flex: 1; min-width: 200px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
 .flow-arrow { display: flex; align-items: center; color: #94a3b8; font-size: 18px; }
+</style>
+
+<style>
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
+.lb-row:last-child { border-bottom: 0; }
+.lb-rank { width: 26px; text-align: center; font-size: 15px; }
+.lb-name { width: 150px; font-weight: 600; }
+.lb-lv { width: 150px; font-size: 13px; color: #4f46e5; font-weight: 600; }
+.lb-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.lb-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6366f1, #22c55e); border-radius: 999px; }
+.lb-xp { width: 70px; text-align: right; font-size: 12px; color: #64748b; }
 </style>

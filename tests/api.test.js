@@ -792,3 +792,18 @@ test("账号归档（管理员）：列表 / 归档后不能登录 / 恢复后�
   const deny = await req("POST", `/api/users/${me.id}/archive`, {}, "admin");
   assert.equal(deny.status, 400);
 });
+
+test("游戏化面板：/api/people/p1/game + /api/leaderboard", async () => {
+  const g = await req("GET", "/api/people/p1/game", undefined, "employee");
+  assert.equal(g.status, 200);
+  assert.ok(g.json.data.player.level >= 1);
+  assert.ok(g.json.data.achievements.total > 0);
+  assert.ok(Array.isArray(g.json.data.quests));
+
+  const denied = await req("GET", "/api/people/p2/game", undefined, "employee");
+  assert.equal(denied.status, 403);
+
+  const lb = await req("GET", "/api/leaderboard", undefined, "employee");
+  assert.equal(lb.status, 200);
+  assert.ok(Array.isArray(lb.json.data));
+});

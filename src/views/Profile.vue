@@ -264,6 +264,7 @@ async function rateSkill(body) {
   if (out) {
     store.toast(`技能分 ${out.score} · L${out.level}（自评 ${out.self} + 领导评 ${out.leader}）`, "ok");
     loadGrowth();
+    loadGame();
   }
 }
 
@@ -278,9 +279,22 @@ async function loadGrowth() {
     growth.value = null;
   }
 }
+const game = ref(null);
+async function loadGame() {
+  const p = person.value;
+  if (!p || !p.id) return;
+  try {
+    game.value = await api.game(p.id);
+  } catch {
+    game.value = null;
+  }
+}
 watch(
   () => person.value && person.value.id,
-  () => loadGrowth(),
+  () => {
+    loadGrowth();
+    loadGame();
+  },
   { immediate: true }
 );
 const growthSeries = computed(() => {
@@ -333,6 +347,51 @@ const spark = computed(() => {
           <span class="chip">已认证 {{ counts.verified }}</span>
           <span class="chip">待确认 {{ counts.pending }}</span>
           <span class="chip">自评 {{ counts.self }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="game" class="card mt14 game-hero">
+      <div class="player-row">
+        <div class="player-avatar">{{ (person.name || "?")[0] }}</div>
+        <div class="player-main">
+          <div class="player-name">
+            {{ person.name }}
+            <span class="lv-badge">Lv.{{ game.player.level }}</span>
+            <span class="player-title">{{ game.player.title }}</span>
+          </div>
+          <div class="xpbar big"><i :style="{ width: game.player.progress + '%' }"></i></div>
+          <div class="small muted">
+            总经验 {{ game.player.xp }} XP · 距下一级还差 {{ Math.max(0, Math.round(game.player.nextXp - game.player.xp)) }} XP
+          </div>
+        </div>
+        <div class="game-stats">
+          <b>{{ game.achievements.unlocked }}/{{ game.achievements.total }}</b>
+          <span>成就</span>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="game" class="grid-2 mt14">
+      <div class="card">
+        <h3>成就徽章 <span class="hint">已解锁 {{ game.achievements.unlocked }} / {{ game.achievements.total }}</span></h3>
+        <div class="ach-grid">
+          <div v-for="a in game.achievements.list" :key="a.id" class="ach" :class="{ on: a.unlocked }" :title="a.desc">
+            <span class="ach-icon">{{ a.icon }}</span>
+            <span class="ach-name">{{ a.name }}</span>
+            <span class="ach-desc small muted">{{ a.desc }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>任务 <span class="hint">跟着任务走，把技能点攒起来</span></h3>
+        <div v-for="q in game.quests" :key="q.id" class="quest" :class="{ done: q.done }">
+          <span class="qico">{{ q.done ? "✅" : "🎯" }}</span>
+          <div class="qmain">
+            <div class="qname">{{ q.name }} <span class="small muted">{{ q.current }}/{{ q.target }}</span></div>
+            <div class="qdesc small muted">{{ q.desc }}</div>
+            <div class="xpbar"><i :style="{ width: Math.round((q.current / q.target) * 100) + '%' }"></i></div>
+          </div>
         </div>
       </div>
     </div>
@@ -404,19 +463,26 @@ const spark = computed(() => {
         <div class="skill-tree">
           <div v-for="g in groups" :key="g.c" class="tg">
             <div class="tg-title"><span>{{ g.c }}</span><span>{{ g.items.length }}</span></div>
-            <div
-              v-for="sid in g.items"
-              :key="sid"
-              class="skill-row"
-              :class="{ active: evidence && evidence.sid === sid }"
-              @click="skillId = sid"
-            >
-              <span class="sk-name">{{ skillOf(D, sid).name }}</span>
-              <span class="dots">
-                <i v-for="i in 5" :key="i" :class="{ on: i <= person.skills[sid].level }"></i>
-              </span>
-              <span class="small muted">{{ Math.round(person.skills[sid].score || 0) }} 分</span>
-              <span class="badge" :class="STATUS_CLS[person.skills[sid].status]">{{ STATUS_TXT[person.skills[sid].status] }}</span>
+            <div class="sk-nodes">
+              <div
+                v-for="sid in g.items"
+                :key="sid"
+                class="sk-node"
+                :class="['lv' + (person.skills[sid].level || 0), { active: evidence && evidence.sid === sid }]"
+                @click="skillId = sid"
+              >
+                <div
+                  class="sk-ring"
+                  :style="{ background: `conic-gradient(#4f46e5 ${Math.round(person.skills[sid].score || 0) * 3.6}deg, #e2e8f0 0deg)` }"
+                >
+                  <span>L{{ person.skills[sid].level || 0 }}</span>
+                </div>
+                <div class="sk-body">
+                  <div class="sk-name">{{ skillOf(D, sid).name }}</div>
+                  <div class="sk-score small muted">{{ Math.round(person.skills[sid].score || 0) }} 分</div>
+                  <div class="xpbar"><i :style="{ width: Math.min(100, person.skills[sid].score || 0) + '%' }"></i></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -519,3 +585,70 @@ const spark = computed(() => {
       </div>
     </div>
 </template>
+
+
+<style>
+.game-hero .player-row { display: flex; align-items: center; gap: 14px; }
+.game-hero .player-avatar {
+  width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 24px; font-weight: 700;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, .15);
+}
+.game-hero .player-main { flex: 1; }
+.game-hero .player-name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+.game-hero .lv-badge {
+  background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; border-radius: 999px;
+  padding: 2px 10px; font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(245, 158, 11, .35);
+}
+.game-hero .player-title { font-size: 13px; color: #6366f1; font-weight: 600; }
+.game-hero .game-stats { text-align: center; }
+.game-hero .game-stats b { display: block; font-size: 20px; color: #4f46e5; }
+.game-hero .game-stats span { font-size: 12px; color: #64748b; }
+
+.xpbar { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.xpbar.big { height: 14px; margin: 8px 0 4px; }
+.xpbar i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #22c55e);
+  transition: width .6s ease;
+}
+
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ach {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px;
+  border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;
+  filter: grayscale(1); opacity: .5; text-align: center;
+}
+.ach.on { filter: none; opacity: 1; background: #eef2ff; border-color: #c7d2fe; box-shadow: 0 2px 8px rgba(99, 102, 241, .12); }
+.ach-icon { font-size: 24px; }
+.ach-name { font-size: 12.5px; font-weight: 600; }
+.ach-desc { font-size: 11px; line-height: 1.3; }
+
+.quest { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; }
+.quest:last-child { border-bottom: 0; }
+.quest .qico { font-size: 18px; }
+.quest .qmain { flex: 1; }
+.quest .qname { font-weight: 600; font-size: 13px; }
+.quest.done .qname { color: #16a34a; }
+
+.sk-nodes { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 8px; }
+.sk-node {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px;
+  border: 1px solid #e2e8f0; cursor: pointer; background: #fff; transition: box-shadow .2s;
+}
+.sk-node:hover { box-shadow: 0 2px 10px rgba(79, 70, 229, .18); }
+.sk-node.active { border-color: #4f46e5; box-shadow: 0 0 0 2px rgba(79, 70, 229, .18); }
+.sk-node.lv4 { border-color: #c4b5fd; background: #f5f3ff; }
+.sk-node.lv5 { border-color: #fcd34d; background: #fffbeb; box-shadow: 0 0 10px rgba(245, 158, 11, .3); }
+.sk-ring {
+  width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  flex: 0 0 40px;
+}
+.sk-ring span {
+  width: 30px; height: 30px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #4f46e5;
+}
+.sk-body { min-width: 110px; }
+.sk-node .sk-name { font-size: 13px; font-weight: 600; }
+.sk-node .xpbar { height: 5px; }
+</style>

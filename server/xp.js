@@ -31,22 +31,42 @@ export function skillScore(person, sid) {
   return { score, level: levelOfScore(score), process, self, leader };
 }
 
-/** 把 score / level 回写到 person.skills[sid]（前端雷达、技能树直接读 level） */
-export function recalcSkill(person, sid) {
+/** 把 score / level 回写到 person.skills[sid]（前端雷达、技能树直接读 level）；分数变化时记一笔成长历史 */
+export function recalcSkill(person, sid, opts = {}) {
   if (!person || !person.skills || !person.skills[sid]) return null;
   const r = skillScore(person, sid);
+  const prev = person.skills[sid].score;
   person.skills[sid].score = r.score;
   person.skills[sid].level = r.level;
   person.skills[sid].process = r.process;
+  if (prev !== r.score) {
+    person.scoreHistory = person.scoreHistory || [];
+    person.scoreHistory.push({
+      at: new Date().toISOString(),
+      skillId: sid,
+      score: r.score,
+      level: r.level,
+      source: opts.source || "recalc",
+      reason: opts.reason || "",
+    });
+    if (person.scoreHistory.length > 2000) person.scoreHistory = person.scoreHistory.slice(-2000);
+  }
   return r;
 }
 
-export function recalcPerson(person) {
-  for (const sid of Object.keys((person && person.skills) || {})) recalcSkill(person, sid);
+export function recalcPerson(person, opts = {}) {
+  for (const sid of Object.keys((person && person.skills) || {})) recalcSkill(person, sid, opts);
 }
 
+/** 返回本次新记了多少条成长历史（调用方可据此决定是否落盘） */
 export function recalcAll(d) {
-  for (const p of d.people || []) recalcPerson(p);
+  let n = 0;
+  for (const p of d.people || []) {
+    const before = (p.scoreHistory || []).length;
+    recalcPerson(p);
+    n += (p.scoreHistory || []).length - before;
+  }
+  return n;
 }
 
 // ---------------- 项目 = 打 Boss ----------------
@@ -110,7 +130,7 @@ export function killBoss(d, project, actor) {
       const entry = p.skills[sid];
       entry.ev = entry.ev || [];
       entry.ev.push({ t: "项目", d: day, text: `击杀 Boss「${project.name}」（贡献 ${Math.round(share * 100)}%）`, pts: exp });
-      recalcSkill(p, sid);
+      recalcSkill(p, sid, { source: "project", reason: `击杀 Boss「${project.name}」` });
       d.xpEvents.unshift({
         id: `X${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
         at: new Date().toISOString(),

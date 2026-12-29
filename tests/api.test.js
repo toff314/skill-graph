@@ -725,3 +725,23 @@ test("游戏化：自评 10 + 领导评 10、HRBP 战略、Boss 击杀", async (
   const boot = (await req("GET", "/api/bootstrap")).json.data;
   assert.equal(boot.projects.find((x) => x.id === "P-CLOUD").status, "已完成");
 });
+
+test("成长历程 + 关系图 + Neo4j 同步（未装插件 400）", async () => {
+  const g = await req("GET", "/api/people/p1/growth", undefined, "employee");
+  assert.equal(g.status, 200);
+  assert.ok(Array.isArray(g.json.data.history));
+  assert.ok(Array.isArray(g.json.data.events));
+  assert.ok(g.json.data.history.length > 0, "评分后应有分数变化记录");
+
+  const denied = await req("GET", "/api/people/p2/growth", undefined, "employee");
+  assert.equal(denied.status, 403);
+
+  const rel = await req("GET", "/api/graph/relations", undefined, "manager");
+  assert.equal(rel.status, 200);
+  assert.ok(rel.json.data.nodes.length > 0 && rel.json.data.links.length > 0);
+
+  const deniedSync = await req("POST", "/api/neo4j/sync", {}, "employee");
+  assert.equal(deniedSync.status, 403);
+  const noPlugin = await req("POST", "/api/neo4j/sync", {}, "admin");
+  assert.equal(noPlugin.status, 400);
+});

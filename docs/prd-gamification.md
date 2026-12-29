@@ -327,8 +327,10 @@
 | `POST /api/people/:pid/skills/:sid/rate` | `people:write`（领导/COE）/ 本人 self | 自评 / 领导评 0–10 | 本期 |
 | `POST /api/projects/:id/boss/finish` | `project:write` | 项目结项 → Boss 击杀 → 发放经验 | 本期 |
 | `GET /api/skills/xp?pid=` | 登录 | 计算后的技能分 + 过程明细 | 本期 |
-| `GET /api/team/strategy` | `hrbp`/`coe`/`admin` | HRBP 战略视角数据 | 本期 |
-| `POST /api/neo4j/sync` | `admin` | （可选）图同步 | 后续 |
+| `GET /api/team/strategy` | `hrbp`/`coe`/`admin` | HRBP 战略视角数据 | 已做 |
+| `GET /api/people/:pid/growth` | 本人 / manager / hrbp / coe / admin | 成长历程：`scoreHistory` + `xpEvents` | 已做 |
+| `GET /api/graph/relations` | 登录 | 关系图数据（人—技能—项目—团队，内置降级） | 已做 |
+| `POST /api/neo4j/sync` | `admin` | （可选插件 neo4j）把关系图同步到 Neo4j | 已做 |
 
 ---
 
@@ -362,11 +364,11 @@
 - [x] 我的档案：技能分 / 等级徽章 / 经验条 + 技能树（按类别、分数高度）+ 自评/领导评入口
 - [x] 排兵布阵：Boss 血条 + 队伍战力 + 结项「击杀 Boss」
 - [x] 团队 / 概览：HRBP 战略视角（战力排行 / 缺口 / 单点风险）
-- [ ] 成长时间线（xpEvents 折线，后续）
+- [x] 成长时间线：`scoreHistory` 快照 + `GET /api/people/:pid/growth` + 我的档案折线图（xpEvents 列表）
 
 ### P5 · 插件驱动显示 + Neo4j（可选）
 - [x] 前端按 `installed` 隐藏对应入口/采集字段
-- [ ] Neo4j 图同步与分析（后续；先在 PRD 定义）
+- [x] Neo4j 可选插件：`plugins/neo4j`（kind=graph）+ `GET /api/graph/relations`（内置降级）+ `POST /api/neo4j/sync`（HTTP Transaction API）+ 战略视角「同步到 Neo4j」按钮
 
 ---
 

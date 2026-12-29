@@ -32,7 +32,8 @@ plugins/
 |---|---|---|---|
 | `collector` | 个人数据采集（给个人档案提供技能证据） | 归一化 JSON（见 §5） | tengyun / jixiao / wiki / git / resume |
 | `jd` | 招聘 JD 数据 | `boss-jobs` 模板 JSON（`schemaVersion: "1.0"`） | boss |
-| `reference` | 只读基准数据（不采集） | 数据文件 + 读取模块 | onet |
+| `reference` | 只读基准数据（不采集） | 数据文件 + 读取模块 | onet / grade |
+| `graph` | 可选图分析（Neo4j） | 节点/边投影（HTTP Transaction API） | neo4j |
 
 ## 3. plugin.json（清单）
 
@@ -200,6 +201,7 @@ cp -r plugins/_template plugins/acme-hr
 | `boss` | jd | 通用 | script（`boss-cli`） | `boss-jobs.json` |
 | `onet` | reference | 通用 | — | `server/data/onet` |
 | `grade` | reference | 示例公司 | — | `plugins/grade/grade-standards.json`（安装时写入 `meta.gradeStandards`） |
+| `neo4j` | graph | 通用 | —（可选） | 人—技能—项目—团队 关系图（`/api/neo4j/sync`） |
 
 ## 9. 插件边界（谁拉什么 · 必采/可选 · 用在哪一步 · 谁用）
 
@@ -215,5 +217,6 @@ cp -r plugins/_template plugins/acme-hr
 | `boss` | 搜索职位 (`jobs`) | 搜索公司 (`companies`) | JD → 词典 / 岗位 / 岗位矩阵 | COE / 管理员 | 程序（BOSS 接口 + 网关校验）+ **AI**（JD 分析） |
 | `onet` | 离线基准（安装时下载） | — | 技能 `refs` 锚点 / RIASEC 测评 / 岗位匹配 | 全员 | 程序（离线 CSV） |
 | `grade` | 任职资格标准 | — | 职级 ↔ 能力等级、`gradeExpect` | HRBP / COE | 程序（插件数据） |
+| `neo4j` | — | 图连接（可选） | HRBP 关系分析 / 成长历程图 | HRBP / 管理员 | 程序（HTTP Transaction API；不装用内置降级） |
 
 > 插件驱动界面：`installed` 里没有的插件不显示对应入口/配置项（没装 `boss` 不显示 JD 洞察；没装 `grade` 不显示任职资格；采集配置只显示已装插件的字段）。

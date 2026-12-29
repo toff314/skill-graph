@@ -11,7 +11,7 @@ test("plugins: 扫描 plugins/ 清单，字段完整且 id = 目录名", () => {
   for (const p of list) {
     assert.ok(p.name && p.version && p.kind && p.description, `${p.id} 清单字段不全`);
     assert.equal(p.dir, p.id, "id 必须与目录名一致");
-    assert.ok(["collector", "jd", "reference"].includes(p.kind), `${p.id} kind 非法`);
+    assert.ok(["collector", "jd", "reference", "graph"].includes(p.kind), `${p.id} kind 非法`);
   }
 });
 

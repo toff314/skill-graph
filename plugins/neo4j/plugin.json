@@ -1,0 +1,37 @@
+{
+  "id": "neo4j",
+  "name": "Neo4j 关系图分析（可选）",
+  "version": "1.0.0",
+  "kind": "graph",
+  "description": "可选：把 人—技能—项目—团队 投影到 Neo4j（HTTP Transaction API），用 Cypher 做关系分析（技能分布 / 单点风险 / 成长）；不装也能用内置图",
+  "author": "core",
+  "tenants": ["*"],
+  "docs": "README.md",
+  "capabilities": ["graph"],
+  "config": [
+    {
+      "key": "uri",
+      "label": "Neo4j 地址",
+      "type": "text",
+      "required": true,
+      "where": "全局参数（租户级，存表）",
+      "how": "Neo4j HTTP 端口地址，例如 http://127.0.0.1:7474（走 /db/neo4j/tx/commit）"
+    },
+    {
+      "key": "user",
+      "label": "Neo4j 用户名",
+      "type": "text",
+      "required": false,
+      "where": "全局参数（租户级，存表）",
+      "how": "默认 neo4j"
+    },
+    {
+      "key": "password",
+      "label": "Neo4j 密码",
+      "type": "secret",
+      "required": false,
+      "where": "全局参数（租户级，存表）",
+      "how": "Neo4j 登录密码"
+    }
+  ]
+}

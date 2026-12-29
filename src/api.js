@@ -66,6 +66,11 @@ export const api = {
   finishBoss: (id) => request("POST", `/api/projects/${encodeURIComponent(id)}/boss/finish`),
   // HRBP 战略视角
   teamStrategy: () => request("GET", "/api/team/strategy"),
+  // 成长历程（scoreHistory + xpEvents）
+  growth: (pid) => request("GET", `/api/people/${encodeURIComponent(pid)}/growth`),
+  // 关系图（内置降级） + Neo4j 同步
+  graphRelations: () => request("GET", "/api/graph/relations"),
+  neo4jSync: () => request("POST", "/api/neo4j/sync"),
   // staffing
   match: (projectId) => request("POST", "/api/staffing/match", { projectId }),
   updateRoleReqs: (rid, reqs) => request("PUT", `/api/roles/${encodeURIComponent(rid)}/reqs`, { reqs }),

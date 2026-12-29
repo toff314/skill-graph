@@ -16,6 +16,7 @@ import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
 import { dedupeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
+import { buildRelations, syncNeo4j } from "./neo4j.js";
 import { searchBossJd } from "./bossjd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
@@ -257,7 +258,7 @@ export function createApp(store) {
   }
 
   app.get("/api/bootstrap", (req, res) => {
-    recalcAll(store.data); // 技能分随数据源变化实时重算（分数化等级）
+    if (recalcAll(store.data)) store.save(); // 技能分随数据源变化实时重算（分数化等级）；有成长历史新增则落盘
     // 数据可见性分级：按角色裁剪 people（本人全量 / HR 全量 / 主管技能+负荷 / 同事技能标签）
     const data = {
       ...store.data,
@@ -615,6 +616,27 @@ export function createApp(store) {
     ok(res, teamStrategy(store.data));
   });
 
+  // 关系图（内置降级）：人—技能—项目—团队
+  app.get("/api/graph/relations", (req, res) => {
+    ok(res, buildRelations(store.data));
+  });
+
+  // 可选插件 neo4j：把关系图同步到 Neo4j（HTTP Transaction API）
+  app.post("/api/neo4j/sync", requirePerm("*"), async (req, res) => {
+    if (!(store.data.pluginInstalled || []).includes("neo4j")) {
+      return fail(res, 400, "VALIDATION", "未安装 neo4j 插件（系统 → 插件）");
+    }
+    const cfg = (store.data.pluginConfig || {}).neo4j || {};
+    try {
+      const out = await syncNeo4j(store.data, cfg);
+      store.audit(req.actor, "neo4j.sync", "", `${out.nodes} 节点 / ${out.links} 关系`);
+      store.save();
+      ok(res, out);
+    } catch (e) {
+      fail(res, 500, "NEO4J", e.message);
+    }
+  });
+
   app.post("/api/projects/:id/ai-suggest", requirePerm("project:write"), async (req, res) => {
     const d = store.data;
     const p = d.projects.find((x) => x.id === req.params.id);
@@ -700,7 +722,7 @@ export function createApp(store) {
         person.skills[sid] = { level, resumeLevel: level, status: "pending", ev: [{ t: "简历", d: today, text }] };
       }
     }
-    recalcPerson(person);
+    recalcPerson(person, { source: "resume" });
     person.resume = {
       file,
       chars,
@@ -851,7 +873,10 @@ export function createApp(store) {
     const entry = person.skills[req.params.sid] || (person.skills[req.params.sid] = { ev: [] });
     if (parsed.data.self !== undefined) entry.self = parsed.data.self;
     if (parsed.data.leader !== undefined) entry.leader = parsed.data.leader;
-    const r = recalcSkill(person, req.params.sid);
+    const r = recalcSkill(person, req.params.sid, {
+      source: parsed.data.leader !== undefined ? "leader" : "self",
+      reason: parsed.data.note || (parsed.data.leader !== undefined ? "领导评" : "自评"),
+    });
     const day = new Date().toISOString().slice(0, 10);
     d.xpEvents = d.xpEvents || [];
     d.xpEvents.unshift({
@@ -868,6 +893,19 @@ export function createApp(store) {
     store.audit(req.actor, "skill.rate", `${person.id}/${req.params.sid}`, JSON.stringify({ self: parsed.data.self, leader: parsed.data.leader }));
     store.save();
     ok(res, { score: r.score, level: r.level, process: r.process, self: r.self, leader: r.leader });
+  });
+
+  // 成长历程：技能分变化历史（scoreHistory）+ 经验事件（xpEvents）
+  app.get("/api/people/:pid/growth", (req, res) => {
+    const d = store.data;
+    const p = d.people.find((x) => x.id === req.params.pid);
+    if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const isSelf = !!req.account.personId && req.account.personId === p.id;
+    if (!isSelf && !["manager", "hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "无权查看");
+    ok(res, {
+      history: p.scoreHistory || [],
+      events: (d.xpEvents || []).filter((e) => e.personId === p.id).slice(0, 100),
+    });
   });
 
   // 职业兴趣测评结果（O*NET / RIASEC）：只存一份（当前登录用户）

@@ -250,8 +250,39 @@ async function rateSkill(body) {
   const pid = person.value.id;
   const sid = evidence.value.sid;
   const out = await store.run(() => api.rateSkill(pid, sid, body));
-  if (out) store.toast(`技能分 ${out.score} · L${out.level}（自评 ${out.self} + 领导评 ${out.leader}）`, "ok");
+  if (out) {
+    store.toast(`技能分 ${out.score} · L${out.level}（自评 ${out.self} + 领导评 ${out.leader}）`, "ok");
+    loadGrowth();
+  }
 }
+
+// 成长历程（当前选中技能的分数变化）
+const growth = ref(null);
+async function loadGrowth() {
+  const p = person.value;
+  if (!p || !p.id) return;
+  try {
+    growth.value = await api.growth(p.id);
+  } catch {
+    growth.value = null;
+  }
+}
+watch(
+  () => person.value && person.value.id,
+  () => loadGrowth(),
+  { immediate: true }
+);
+const growthSeries = computed(() => {
+  const sid = evidence.value && evidence.value.sid;
+  if (!sid || !growth.value) return [];
+  return (growth.value.history || []).filter((h) => h.skillId === sid);
+});
+const spark = computed(() => {
+  const pts = growthSeries.value;
+  if (pts.length < 2) return "";
+  const W = 320, H = 60, P = 4;
+  return pts.map((p, i) => `${((W * i) / (pts.length - 1)).toFixed(1)},${(H - (Math.min(100, p.score) / 100) * (H - 2 * P) - P).toFixed(1)}`).join(" ");
+});
 </script>
 
 <template>
@@ -397,6 +428,18 @@ async function rateSkill(body) {
       <p class="small muted" style="margin: 8px 0 0">
         规则：技能等级来自「证据 + 上级/评委确认」，不自动认定；AI 抽取结果只进入待确认队列。
       </p>
+    </div>
+
+    <div class="card mt14" v-if="evidence && growth">
+      <h3>成长历程 · {{ evidence.sk.name }} <span class="hint">{{ growthSeries.length }} 个分数变化点</span></h3>
+      <svg v-if="growthSeries.length > 1" viewBox="0 0 320 60" style="width: 100%; max-width: 420px; height: 64px">
+        <polyline :points="spark" fill="none" stroke="#4f46e5" stroke-width="2" />
+      </svg>
+      <div v-else class="small muted">还没有分数变化历史（自评 / 领导评 / 采集 / 项目结项后会记录）</div>
+      <div v-for="(h, i) in growthSeries.slice().reverse().slice(0, 8)" :key="i" class="kv-row">
+        <span class="k small">{{ String(h.at).slice(0, 16).replace("T", " ") }}</span>
+        <span class="v small">{{ h.score }} 分（L{{ h.level }}） · {{ h.source }}{{ h.reason ? " · " + h.reason : "" }}</span>
+      </div>
     </div>
 
   </div>

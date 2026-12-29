@@ -20,8 +20,34 @@ async function load() {
     loading.value = false;
   }
 }
+
+// 关系图（内置降级） + 可选插件 neo4j 同步
+const hasNeo4j = computed(() => ((store.data && store.data.plugins) || []).some((p) => p.id === "neo4j" && p.installed));
+const relations = ref(null);
+const syncing = ref(false);
+async function loadRelations() {
+  try {
+    relations.value = await api.graphRelations();
+  } catch {
+    relations.value = null;
+  }
+}
+async function syncNeo4j() {
+  syncing.value = true;
+  try {
+    const out = await store.run(() => api.neo4jSync());
+    if (out) store.toast(`已同步到 Neo4j：${out.nodes} 节点 / ${out.links} 关系`, "ok");
+  } catch (e) {
+    store.toast(e.message || "同步失败", "error");
+  } finally {
+    syncing.value = false;
+  }
+}
 onMounted(() => {
-  if (canView.value) load();
+  if (canView.value) {
+    load();
+    loadRelations();
+  }
 });
 </script>
 
@@ -83,6 +109,20 @@ onMounted(() => {
           <span class="v small">唯一掌握：{{ r.holder }}</span>
         </div>
       </div>
+    </div>
+
+    <div class="card mt14" v-if="data">
+      <h3>
+        关系图（Neo4j 可选）
+        <span class="hint" v-if="relations">节点 {{ relations.nodes.length }} · 关系 {{ relations.links.length }}</span>
+        <button v-if="hasNeo4j" class="btn ghost small" :disabled="syncing" @click="syncNeo4j">{{ syncing ? "同步中…" : "同步到 Neo4j" }}</button>
+      </h3>
+      <p class="small muted" style="margin: 0" v-if="!hasNeo4j">
+        未安装 neo4j 插件：使用内置关系数据降级（系统 → 插件 可安装）。
+      </p>
+      <p class="small muted" style="margin: 0" v-else>
+        已安装 neo4j 插件：点「同步到 Neo4j」写入 人—技能—项目—团队 图（连接配置在 系统 → 插件 → Neo4j）。
+      </p>
     </div>
   </div>
 </template>

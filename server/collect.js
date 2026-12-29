@@ -239,7 +239,7 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
     out.jira = { total: jira.total, matched: matches.length };
   }
 
-  recalcPerson(person); // 技能分随采集结果重算
+  recalcPerson(person, { source: "collect" }); // 技能分随采集结果重算
   return out;
 }
 

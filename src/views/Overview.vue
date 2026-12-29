@@ -13,9 +13,9 @@ const st = computed(() => {
   const covered = new Set();
   D.value.people.forEach((p) =>
     Object.entries(p.skills || {}).forEach(([sid, s]) => {
+      if ((s.level || 0) > 0) covered.add(sid);
       if (s.status === "verified") {
         verified++;
-        covered.add(sid);
       } else if (s.status === "pending") pending++;
       else if (s.status === "self") self++;
     })

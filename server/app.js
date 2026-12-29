@@ -12,7 +12,7 @@ import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { extractResumeKeywords, extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
-import { analyzeJds, applyJdAnalysis } from "./jd.js";
+import { analyzeJds, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
 
@@ -616,10 +616,12 @@ export function createApp(store) {
         let n = d.skills.length + 1;
         while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
         const id = `SK${String(n).padStart(2, "0")}`;
+        const cat = categoryOfKeyword(kw);
+        ensureCategory(d, cat);
         d.skills.push({
           id,
           name: kw,
-          cat: "简历提取",
+          cat,
           def: `${kw}（从简历提取，待 COE 补充定义与 L1–L5）`,
           src: ["简历"],
           verified: false,

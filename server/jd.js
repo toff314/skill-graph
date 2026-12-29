@@ -25,6 +25,30 @@ export const JD_ROLE_RULES = [
   { id: "pm", name: "产品/项目管理", keys: ["产品", "项目", "pm", "经理"] },
 ];
 
+/** 关键词 → 技能类别（7 类，和词典一致） */
+export const SKILL_CATEGORY_RULES = [
+  { cat: "云安全", words: ["云安全", "云安全平台", "CWPP", "云原生安全", "CIEM", "Kubernetes", "K8s", "Docker", "容器", "云原生", "OpenStack", "Terraform", "Helm", "Ansible", "防火墙", "WAF", "零信任", "渗透测试", "漏洞挖掘", "代码审计", "应急响应", "安全运营", "等保", "合规", "数据安全", "身份认证", "IAM", "SOC", "SIEM", "EDR"] },
+  { cat: "后端", words: ["Go", "Golang", "Java", "Python", "Rust", "C++", "PHP", "Spring Boot", "gRPC", "微服务", "MySQL", "PostgreSQL", "Redis", "Elasticsearch", "ClickHouse", "Kafka", "消息队列", "中间件", "Nginx"] },
+  { cat: "前端", words: ["Vue", "React", "Node.js"] },
+  { cat: "测试", words: ["自动化测试", "性能测试", "单元测试"] },
+  { cat: "运维交付", words: ["CI/CD", "DevOps", "Jenkins", "Linux", "Windows", "网络", "监控", "告警", "可观测", "SRE", "交付", "实施"] },
+  { cat: "产品/项目管理", words: ["需求分析", "产品设计", "项目管理", "敏捷"] },
+  { cat: "通用能力", words: ["Git", "架构设计", "技术方案", "AI", "大模型", "Agent", "数据建模", "算法"] },
+];
+
+export function categoryOfKeyword(kw) {
+  const low = String(kw || "").toLowerCase();
+  for (const r of SKILL_CATEGORY_RULES) {
+    if (r.words.some((w) => String(w).toLowerCase() === low || low.includes(String(w).toLowerCase()) || String(w).toLowerCase().includes(low))) return r.cat;
+  }
+  return "通用能力";
+}
+
+export function ensureCategory(d, cat) {
+  if (!Array.isArray(d.categories)) d.categories = [];
+  if (cat && !d.categories.includes(cat)) d.categories.push(cat);
+}
+
 /** 单条 JD 的技能集合 */
 export function skillsOfJob(job) {
   const out = new Set();
@@ -106,10 +130,12 @@ export function applyJdAnalysis(d, analysis) {
     let n = d.skills.length + 1;
     while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
     const id = `SK${String(n).padStart(2, "0")}`;
+    const cat = categoryOfKeyword(name);
+    ensureCategory(d, cat);
     d.skills.push({
       id,
       name,
-      cat: "JD 提取",
+      cat,
       def: `${name}（从招聘 JD 提取，待 COE 补充定义与 L1–L5）`,
       src: ["JD"],
       verified: false,

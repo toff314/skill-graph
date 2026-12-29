@@ -5,6 +5,7 @@
 import { openMcp } from "./mcp.js";
 import { KEYWORD_HINTS } from "./ai.js";
 import { extractResumeKeywords } from "./resume.js";
+import { categoryOfKeyword, ensureCategory } from "./jd.js";
 
 function arr(x) {
   if (Array.isArray(x)) return x;
@@ -113,10 +114,12 @@ function autoKeywordSkills(d, person, text, tag, day, covered) {
     if (!sk) {
       let n = d.skills.length + 1;
       while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
+      const cat = categoryOfKeyword(kw);
+      ensureCategory(d, cat);
       sk = {
         id: `SK${String(n).padStart(2, "0")}`,
         name: kw,
-        cat: `${tag}提取`,
+        cat,
         def: `${kw}（从 ${tag} 数据提取，待 COE 补充定义与 L1–L5）`,
         src: [tag],
         verified: false,

@@ -100,15 +100,20 @@ plugins/
 
 | 插件 | 全局参数（config 表） | 个人数据（`people` 表：`creds` / 字段） |
 |---|---|---|
-| `tengyun` | `mcpServer`（地址） | `creds.tengyunToken`（每人填自己的） |
-| `wiki` | `mcpServer`（地址） | `creds.wikiToken` |
+| `tengyun` | `mcpServer`（一般不用填） | **`creds.tengyunMcpUrl`**（每人填自己的 MCP 地址，如 `https://mcp.example.com/tengyun/<token>`） |
+| `wiki` | `mcpServer` | **`creds.wikiMcpUrl`**（`https://mcp.example.com/wiki/v1/<token>`） |
+| （jira） | — | `creds.jiraMcpUrl`（`https://mcp.example.com/jira/v2/<token>`，暂存待用） |
 | `jixiao` | `baseUrl` | `creds.jixiaoToken`（个人 authorization） |
 | `boss` | — | `creds.bossPhone` + 登录态（页面手机号+验证码登录，接口待接入） |
 | `git` | — | `creds.gitToken`、`repo`（代码仓库）、`email` |
 | `resume` | — | `resume`（简历解析结果：onboarding / 初始化用户上传时存） |
 | `onet` | —（默认目录 `server/data/onet`） | — |
 
-个人凭据在「我的档案 → 采集配置」填（`PUT /api/me/creds`），**只本人可见**（`/api/bootstrap` 会裁掉别人的 `creds`）。
+个人采集配置在「我的档案 → 采集配置」填（`PUT /api/me/creds`），**只本人可见**（`/api/bootstrap` 会裁掉别人的 `creds`）。
+保存后服务端会**自动**按 `tengyunMcpUrl` / `wikiMcpUrl` 调 MCP 采集（`server/mcp.js` + `server/collect.js`）：
+- 工时系统：`get_work_log_query`（近 90 天）+ `get_tasks_recently_used` + `get_project_list_v2` → `person.tengyun` 摘要 + 技能证据（`t:"工时系统"`）
+- Wiki：`confluence_search`（`creator = currentUser() AND type = page`，50 篇）→ `person.wiki` 摘要 + 技能证据（`t:"Wiki"`）
+- 也可手动 `POST /api/me/collect` 重新采集；单个来源失败不影响另一个
 
 ### install（安装动作）
 

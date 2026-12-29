@@ -75,6 +75,10 @@ export const api = {
   applyJd: () => request("POST", "/api/jd/apply"),
   // 我的采集凭据（每人填自己的 token）
   saveCreds: (body) => request("PUT", "/api/me/creds", body),
+  // BOSS 扫码登录
+  bossQrStart: () => request("POST", "/api/me/boss/qr"),
+  bossQrStatus: () => request("GET", "/api/me/boss/qr/status"),
+  bossQrCancel: () => request("POST", "/api/me/boss/qr/cancel"),
   // personal-data.json（采集 skill 产物）
   collectImport: (body) => request("POST", "/api/me/collect-import", body),
   // settings

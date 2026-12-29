@@ -154,29 +154,95 @@ const radar = computed(() => {
 
 const canSwitchPerson = computed(() => store.role !== "employee");
 
-// 我的采集凭据（per-person token）
+// 每个人填自己的采集配置（工时系统/ wiki 的 MCP 地址 + 其它 token）→ 保存后自动采集
 const showCreds = ref(false);
-const credsForm = ref({ gitToken: "", jixiaoToken: "", tengyunToken: "", wikiToken: "", bossPhone: "" });
+const credsForm = ref({ tengyunMcpUrl: "", wikiMcpUrl: "", jiraMcpUrl: "", gitToken: "", jixiaoToken: "", bossPhone: "" });
 const credsCfg = [
+  { key: "tengyunMcpUrl", label: "工时 MCP 地址", placeholder: "https://mcp.example.com/tengyun/<你的token>" },
+  { key: "wikiMcpUrl", label: "Wiki MCP 地址", placeholder: "https://mcp.example.com/wiki/v1/<你的token>" },
+  { key: "jiraMcpUrl", label: "Jira MCP 地址（可选）", placeholder: "https://mcp.example.com/jira/v2/<你的token>" },
   { key: "gitToken", label: "Git Token", placeholder: "GitLab Personal Access Token" },
   { key: "jixiaoToken", label: "绩效系统 Token（authorization）", placeholder: "jixiao authorization 头" },
-  { key: "tengyunToken", label: "工时系统 Token", placeholder: "工时 MCP token" },
-  { key: "wikiToken", label: "Wiki Token", placeholder: "wiki MCP token" },
 ];
 function openCreds() {
   const c = (person.value && person.value.creds) || {};
   credsForm.value = {
+    tengyunMcpUrl: c.tengyunMcpUrl || "",
+    wikiMcpUrl: c.wikiMcpUrl || "",
+    jiraMcpUrl: c.jiraMcpUrl || "",
     gitToken: c.gitToken || "",
     jixiaoToken: c.jixiaoToken || "",
-    tengyunToken: c.tengyunToken || "",
-    wikiToken: c.wikiToken || "",
     bossPhone: c.bossPhone || "",
   };
   showCreds.value = true;
 }
 async function saveCreds() {
-  const out = await store.run(() => api.saveCreds(credsForm.value), "采集凭据已保存");
-  if (out) showCreds.value = false;
+  store.busy = true;
+  try {
+    const out = await api.saveCreds(credsForm.value);
+    const c = out.collect || {};
+    const parts = [];
+    for (const [k, label] of [["tengyun", "工时系统"], ["wiki", "Wiki"]]) {
+      if (!c[k]) continue;
+      if (c[k].error) parts.push(`${label} 采集失败：${c[k].error}`);
+      else if (k === "tengyun") parts.push(`工时系统 ${c[k].worklogs} 条工时 / ${c[k].projects} 个项目（命中 ${c[k].matched} 技能）`);
+      else parts.push(`Wiki ${c[k].pages} 篇（命中 ${c[k].matched} 技能）`);
+    }
+    const failed = parts.some((x) => x.includes("失败"));
+    store.toast("采集配置已保存" + (parts.length ? "；" + parts.join(" · ") : ""), failed ? "error" : "ok");
+    await store.load();
+    showCreds.value = false;
+  } catch (e) {
+    store.toast(e.message || "保存失败", "error");
+  } finally {
+    store.busy = false;
+  }
+}
+
+// BOSS 直聘扫码登录（服务端 Xvfb+Chrome 打开登录页 → 截图二维码 → 轮询）
+const showBossQr = ref(false);
+const bossQr = ref("");
+const bossQrMsg = ref("");
+let bossQrTimer = null;
+
+async function openBossQr() {
+  showBossQr.value = true;
+  bossQr.value = "";
+  bossQrMsg.value = "正在生成二维码…";
+  clearInterval(bossQrTimer);
+  try {
+    const out = await api.bossQrStart();
+    bossQr.value = out.qr;
+    bossQrMsg.value = "请用 BOSS 直聘 App 扫码登录";
+    bossQrTimer = setInterval(async () => {
+      try {
+        const st = await api.bossQrStatus();
+        if (st.status === "ok") {
+          clearInterval(bossQrTimer);
+          bossQrMsg.value = "登录成功";
+          showBossQr.value = false;
+          store.toast("BOSS 直聘登录成功", "ok");
+          await store.load();
+        } else if (st.status === "expired") {
+          clearInterval(bossQrTimer);
+          bossQrMsg.value = "二维码已过期，请关闭后重新打开";
+        } else if (st.status === "error") {
+          clearInterval(bossQrTimer);
+          bossQrMsg.value = "登录失败：" + (st.error || "");
+        }
+      } catch {
+        /* keep polling */
+      }
+    }, 2000);
+  } catch (e) {
+    bossQrMsg.value = e.message || "二维码生成失败";
+  }
+}
+function closeBossQr() {
+  clearInterval(bossQrTimer);
+  bossQrTimer = null;
+  api.bossQrCancel().catch(() => {});
+  showBossQr.value = false;
 }
 
 const evidence = computed(() => {
@@ -207,6 +273,7 @@ function switchPerson(e) {
           </select>
         </label>
         <button v-if="isSelf" class="btn ghost small" @click="openCreds">采集配置</button>
+        <button v-if="isSelf" class="btn ghost small" @click="openBossQr">BOSS 扫码登录</button>
         <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
       </div>
     </div>
@@ -346,6 +413,17 @@ function switchPerson(e) {
         <div class="modal-actions">
           <button class="btn" @click="showCreds = false">取消</button>
           <button class="btn primary" :disabled="store.busy" @click="saveCreds">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="showBossQr" class="modal-mask" @click.self="closeBossQr">
+      <div class="modal" style="width: 420px; text-align: center">
+        <h3>BOSS 直聘扫码登录</h3>
+        <img v-if="bossQr" :src="bossQr" alt="qr" style="width: 260px; height: 260px; border: 1px solid #e2e8f0; border-radius: 8px" />
+        <p class="small muted" style="margin: 8px 0">{{ bossQrMsg }}</p>
+        <div class="modal-actions">
+          <button class="btn" @click="closeBossQr">关闭</button>
         </div>
       </div>
     </div>

@@ -1,5 +1,9 @@
 # boss — BOSS 直聘招聘 JD 插件（jd · script · 通用）
 
+> **扫码登录（系统内）**：我的档案 → 「BOSS 扫码登录」→ 服务端用 Xvfb + Chrome 打开登录页 → 截图二维码 → 用 BOSS 直聘 App 扫码 → 自动拿 cookie 存 `people[].creds.bossSession`
+> - API：`POST /api/me/boss/qr`（出二维码 dataURL）、`GET /api/me/boss/qr/status`（轮询，成功后存 session）、`POST /api/me/boss/qr/cancel`
+> - 不要走「短信验证码登录」：`send/smsCodeV2` 前会弹**极验验证**（captcha-sdk，`captcha/getTypeV2`），硬解容易触发风控；扫码不需要极验
+
 > SkillGraph 插件目录 `plugins/boss/`：`plugin.json` 见同目录；归一化产物 `boss-jobs.json` 遵循 `boss-cli/schema/boss-jobs.schema.json`（`schemaVersion: "1.0"`）。
 >
 > 包含三块工具：BOSS直聘数据采集（boss-cli）+ 浏览器反反调试扩展（keep-debug）+ 抓 HAR（har-capture），2026-12。

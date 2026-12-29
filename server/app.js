@@ -13,6 +13,8 @@ import { peopleForRole } from "./visibility.js";
 import { extractResumeKeywords, extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, applyJdAnalysis } from "./jd.js";
+import { collectForPerson } from "./collect.js";
+import { startBossQrLogin, pollBossQrLogin, closeBossLogin } from "./bosslogin.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const execFileAsync = promisify(execFile);
@@ -836,19 +838,20 @@ export function createApp(store) {
   });
 
   // 我的采集凭据（per-person：每个人填自己的 git/jixiao/tengyun/wiki token；别人看不到）
-  app.put("/api/me/creds", (req, res) => {
+  const credsSchema = z.object({
+    gitToken: z.string().trim().max(1000).optional(),
+    jixiaoToken: z.string().trim().max(4000).optional(),
+    tengyunMcpUrl: z.string().trim().max(500).optional(),
+    wikiMcpUrl: z.string().trim().max(500).optional(),
+    jiraMcpUrl: z.string().trim().max(500).optional(),
+    bossPhone: z.string().trim().max(30).optional(),
+  });
+
+  app.put("/api/me/creds", async (req, res) => {
     const d = store.data;
     const person = d.people.find((p) => p.id === req.account.personId);
     if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
-    const parsed = z
-      .object({
-        gitToken: z.string().trim().max(1000).optional(),
-        jixiaoToken: z.string().trim().max(4000).optional(),
-        tengyunToken: z.string().trim().max(4000).optional(),
-        wikiToken: z.string().trim().max(4000).optional(),
-        bossPhone: z.string().trim().max(30).optional(),
-      })
-      .safeParse(req.body);
+    const parsed = credsSchema.safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     person.creds = { ...(person.creds || {}) };
     const changed = [];
@@ -863,7 +866,59 @@ export function createApp(store) {
     }
     store.audit(req.actor, "me.creds.update", person.id, changed.join(", ") || "（清空）");
     store.save();
-    ok(res, person.creds);
+    // 保存后自动采集：配了 tengyun / wiki 的 MCP 地址就自动抓（单个失败不影响另一个）
+    let collect = null;
+    try {
+      collect = await collectForPerson(store.data, person);
+    } catch (e) {
+      collect = { error: String(e.message || e) };
+    }
+    store.save();
+    ok(res, { creds: person.creds, collect });
+  });
+
+  // 手动「重新采集」本人的工时系统 / wiki 数据（也可由上面保存 creds 自动触发）
+  app.post("/api/me/collect", async (req, res) => {
+    const d = store.data;
+    const person = d.people.find((p) => p.id === req.account.personId);
+    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+    const out = await collectForPerson(d, person);
+    if (!out) return fail(res, 400, "VALIDATION", "还没有配置工时系统 / wiki 的 MCP 地址（我的档案 → 采集配置）");
+    store.audit(req.actor, "me.collect", person.id, JSON.stringify(out).slice(0, 200));
+    store.save();
+    ok(res, out);
+  });
+
+  // BOSS 直聘扫码登录（服务端 Xvfb + Chrome：打开登录页 → 二维码 → 轮询 cookie → 存 creds.bossSession）
+  app.post("/api/me/boss/qr", async (req, res) => {
+    const person = store.data.people.find((p) => p.id === req.account.personId);
+    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+    try {
+      const out = await startBossQrLogin(req.account.id);
+      ok(res, out);
+    } catch (e) {
+      fail(res, 500, "BOSS_LOGIN", `二维码生成失败：${e.message}`);
+    }
+  });
+
+  app.get("/api/me/boss/qr/status", async (req, res) => {
+    const person = store.data.people.find((p) => p.id === req.account.personId);
+    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
+    const out = await pollBossQrLogin(req.account.id);
+    if (out.status === "ok") {
+      person.creds = { ...(person.creds || {}) };
+      person.creds.bossSession = out.session;
+      person.creds.bossLoginAt = new Date().toISOString();
+      store.audit(req.actor, "me.boss.login", person.id, `cookies ${out.session.cookies.length}`);
+      store.save();
+      return ok(res, { status: "ok" });
+    }
+    ok(res, { status: out.status, error: out.error });
+  });
+
+  app.post("/api/me/boss/qr/cancel", async (req, res) => {
+    await closeBossLogin(req.account.id);
+    ok(res, { ok: true });
   });
 
   // ---------------- staffing ----------------

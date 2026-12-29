@@ -528,14 +528,13 @@ test("LLM 配置：仅管理员可读写；不回显给非管理员；不传 api
 });
 
 test("我的采集凭据：每人填自己的 token（只本人可见）", async () => {
-  const r = await req("PUT", "/api/me/creds", { gitToken: "glpat-xxx", jixiaoToken: "auth-yyy", tengyunToken: "ty-zzz", wikiToken: "wk-www" }, "employee");
+  const r = await req("PUT", "/api/me/creds", { gitToken: "glpat-xxx", jixiaoToken: "auth-yyy" }, "employee");
   assert.equal(r.status, 200);
-  assert.equal(r.json.data.gitToken, "glpat-xxx");
+  assert.equal(r.json.data.creds.gitToken, "glpat-xxx");
 
   const bootEmp = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
   const me = bootEmp.people.find((p) => p.id === bootEmp.me.personId);
   assert.equal(me.creds.gitToken, "glpat-xxx");
-  assert.equal(me.creds.tengyunToken, "ty-zzz");
 
   const bootAdmin = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
   const p1Admin = bootAdmin.people.find((p) => p.id === bootEmp.me.personId);
@@ -548,6 +547,70 @@ test("我的采集凭据：每人填自己的 token（只本人可见）", async
   // 空字符串 = 清空该 token
   const clr = await req("PUT", "/api/me/creds", { gitToken: "" }, "employee");
   assert.equal(clr.status, 200);
-  assert.equal(clr.json.data.gitToken, undefined);
-  assert.equal(clr.json.data.jixiaoToken, "auth-yyy");
+  assert.equal(clr.json.data.creds.gitToken, undefined);
+  assert.equal(clr.json.data.creds.jixiaoToken, "auth-yyy");
+});
+
+test("采集配置：填 MCP 地址保存后自动采集（工时系统 + wiki）→ 摘要 + 技能证据", async () => {
+  const http = await import("node:http");
+  const mcp = http.createServer((rq, rs) => {
+    let body = "";
+    rq.on("data", (c) => (body += c));
+    rq.on("end", () => {
+      if (rq.method === "DELETE") {
+        rs.writeHead(200);
+        return rs.end("{}");
+      }
+      let j = {};
+      try {
+        j = JSON.parse(body || "{}");
+      } catch {}
+      if (j.method === "initialize") {
+        rs.writeHead(200, { "content-type": "application/json", "mcp-session-id": "sess-1" });
+        return rs.end(JSON.stringify({ jsonrpc: "2.0", id: j.id, result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: {} } }));
+      }
+      if (j.method === "notifications/initialized") {
+        rs.writeHead(202);
+        return rs.end();
+      }
+      if (j.method === "tools/call") {
+        const name = j.params && j.params.name;
+        let data = [];
+        if (name === "get_work_log_query") data = [{ date: "2026-12-20", content: "云安全平台 云安全 设计", projectName: "云安全平台", hours: 3 }];
+        if (name === "confluence_search") data = [{ id: "1", title: "《云安全平台 3.2.0 设计》", url: "u", space: { key: "s" }, content: { value: "Kubernetes 容器安全" } }];
+        rs.writeHead(200, { "content-type": "application/json" });
+        return rs.end(JSON.stringify({ jsonrpc: "2.0", id: j.id, result: { content: [{ type: "text", text: JSON.stringify(data) }] } }));
+      }
+      rs.writeHead(200, { "content-type": "application/json" });
+      rs.end(JSON.stringify({ jsonrpc: "2.0", id: j.id, result: {} }));
+    });
+  });
+  await new Promise((r) => mcp.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${mcp.address().port}/mcp`;
+
+  try {
+    const r = await req("PUT", "/api/me/creds", { tengyunMcpUrl: url, wikiMcpUrl: url }, "employee");
+    assert.equal(r.status, 200);
+    assert.equal(r.json.data.collect.tengyun.worklogs, 1);
+    assert.equal(r.json.data.collect.wiki.pages, 1);
+
+    const boot = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+    const me = boot.people.find((p) => p.id === boot.me.personId);
+    assert.equal(me.tengyun.worklogs, 1);
+    assert.equal(me.wiki.pages, 1);
+    const evTags = Object.values(me.skills).flatMap((s) => (s.ev || []).map((e) => e.t));
+    assert.ok(evTags.includes("工时系统"), "应写工时系统证据");
+    assert.ok(evTags.includes("Wiki"), "应写 Wiki 证据");
+  } finally {
+    mcp.close();
+  }
+});
+
+test("BOSS 扫码登录：没有会话时 status=none；没有档案 400", async () => {
+  const st = await req("GET", "/api/me/boss/qr/status", undefined, "employee");
+  assert.equal(st.status, 200);
+  assert.equal(st.json.data.status, "none");
+
+  const noPerson = await req("GET", "/api/me/boss/qr/status", undefined, "admin");
+  assert.equal(noPerson.status, 400);
 });

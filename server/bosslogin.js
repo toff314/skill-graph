@@ -23,6 +23,69 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/** 页面正在跳转时 evaluate 会抛 Navigating frame was detached / context destroyed，重试即可 */
+async function safeEval(page, fn, arg, tries = 6) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await page.evaluate(fn, arg);
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/detached|destroyed|Cannot find context|Execution context/i.test(msg)) throw e;
+      await sleep(400);
+    }
+  }
+  return undefined;
+}
+
+/** 取 cookie：页面跳转会 detach page 级 CDP 会话，优先用浏览器级 Storage.getCookies（page.cookies），多级回退 */
+async function getAllCookies(browser, page, cdp) {
+  try {
+    const list = await page.cookies();
+    if (Array.isArray(list)) return list;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const { cookies } = await cdp.send("Network.getAllCookies");
+    if (Array.isArray(cookies)) return cookies;
+  } catch {
+    /* ignore */
+  }
+  try {
+    for (const p of await browser.pages()) {
+      try {
+        const list = await p.cookies();
+        if (Array.isArray(list)) return list;
+      } catch {
+        /* ignore */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+
+/** 打开 BOSS 登录页并等表单真正就绪（登录页会自行重定向，刚 domcontentloaded 就操作会 Navigating frame was detached） */
+async function openLoginPage(page) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await page.goto("https://www.zhipin.com/web/user/", { waitUntil: "domcontentloaded", timeout: 60000 });
+    } catch {
+      /* 跳转被打断，继续等 */
+    }
+    for (let i = 0; i < 30; i++) {
+      const ok = await safeEval(page, () => !!document.querySelector('input[placeholder="手机号"]'));
+      if (ok) {
+        await sleep(800);
+        return;
+      }
+      await sleep(500);
+    }
+  }
+  throw new Error("BOSS 登录页加载失败，请重试");
+}
+
 function findChrome() {
   const cands = [process.env.CHROME_PATH];
   const pw = path.join(os.homedir(), ".cache", "ms-playwright");
@@ -101,10 +164,9 @@ export async function startBossQrLogin(userId) {
     await cdp.send("Runtime.enable");
     if (keepDebug) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: keepDebug });
     await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36");
-    await page.goto("https://www.zhipin.com/web/user/", { waitUntil: "domcontentloaded", timeout: 60000 });
-    await sleep(2000);
+    await openLoginPage(page);
     // 切到「APP扫码登录」tab（不点发送验证码，避免触发极验/风控）
-    await page.evaluate(() => {
+    await safeEval(page, () => {
       const el = [...document.querySelectorAll("*")].find((e) => (e.innerText || "").trim() === "APP扫码登录" && e.children.length === 0);
       if (el) el.click();
     });
@@ -112,17 +174,28 @@ export async function startBossQrLogin(userId) {
     // 等二维码图片加载完成（blob img，宽 ≥ 150）
     let qrEl = null;
     for (let i = 0; i < 40; i++) {
-      const h = await page.evaluateHandle(() => {
-        const list = [...document.querySelectorAll("img")].filter(
-          (x) => String(x.src || "").startsWith("blob:") && x.width >= 150 && x.complete && x.naturalWidth > 0
-        );
-        return list[0] || null;
-      });
+      let h = null;
+      try {
+        h = await page.evaluateHandle(() => {
+          const list = [...document.querySelectorAll("img")].filter(
+            (x) => String(x.src || "").startsWith("blob:") && x.width >= 150 && x.complete && x.naturalWidth > 0
+          );
+          return list[0] || null;
+        });
+      } catch {
+        await sleep(250);
+        continue;
+      }
       qrEl = h.asElement();
       if (qrEl) break;
       await sleep(250);
     }
-    const buf = qrEl ? await qrEl.screenshot({ type: "png" }) : await page.screenshot({ type: "png" });
+    let buf = null;
+    try {
+      buf = qrEl ? await qrEl.screenshot({ type: "png" }) : await page.screenshot({ type: "png" });
+    } catch {
+      buf = await page.screenshot({ type: "png" });
+    }
     sessions.set(userId, { browser, page, cdp, at: Date.now(), kind: "qr" });
     return { qr: `data:image/png;base64,${Buffer.from(buf).toString("base64")}` };
   } catch (e) {
@@ -135,7 +208,21 @@ export async function startBossQrLogin(userId) {
   }
 }
 
+const qrPolling = new Set(); // 串行化同一用户的扫码轮询，避免上一轮还在取 token 时并发轮询竞态
+
 export async function pollBossQrLogin(userId) {
+  const s = sessions.get(userId);
+  if (!s || s.kind !== "qr") return { status: "none" };
+  if (qrPolling.has(userId)) return { status: "pending" };
+  qrPolling.add(userId);
+  try {
+    return await doPollQr(userId);
+  } finally {
+    qrPolling.delete(userId);
+  }
+}
+
+async function doPollQr(userId) {
   const s = sessions.get(userId);
   if (!s || s.kind !== "qr") return { status: "none" };
   if (Date.now() - s.at > 6 * 60 * 1000) {
@@ -143,7 +230,7 @@ export async function pollBossQrLogin(userId) {
     return { status: "expired" };
   }
   try {
-    const { cookies } = await s.cdp.send("Network.getAllCookies");
+    const cookies = await getAllCookies(s.browser, s.page, s.cdp);
     const zc = (cookies || []).filter((c) => String(c.domain).includes("zhipin"));
     const logged = zc.some((c) => c.name === "zp_at" && c.value);
     if (!logged) return { status: "pending" };
@@ -282,7 +369,7 @@ async function solveGeetestClick(page) {
 }
 
 async function buildBossSession(page, cdp) {
-  const { cookies } = await cdp.send("Network.getAllCookies");
+  const cookies = await getAllCookies(page.browser(), page, cdp);
   const zc = (cookies || []).filter((c) => String(c.domain).includes("zhipin")).map((c) => ({
     name: c.name,
     value: c.value,
@@ -347,17 +434,32 @@ export async function startBossSmsLogin(userId, phone) {
       }
     });
 
-    await page.goto("https://www.zhipin.com/web/user/", { waitUntil: "domcontentloaded", timeout: 60000 });
-    await sleep(2000);
-    const phoneInput = await page.$('input[placeholder="手机号"]');
-    if (!phoneInput) throw new Error("没找到手机号输入框");
-    await phoneInput.click();
-    await phoneInput.type(String(phone), { delay: 30 });
-    const cb = await page.$("input[type=checkbox]");
-    if (cb) await cb.click();
+    await openLoginPage(page);
+    let typed = false;
+    for (let i = 0; i < 5 && !typed; i++) {
+      try {
+        const phoneInput = await page.$('input[placeholder="手机号"]');
+        if (!phoneInput) {
+          await sleep(400);
+          continue;
+        }
+        await phoneInput.click();
+        await phoneInput.type(String(phone), { delay: 30 });
+        typed = true;
+      } catch {
+        await sleep(400);
+      }
+    }
+    if (!typed) throw new Error("填写手机号失败，请重试");
+    try {
+      const cb = await page.$("input[type=checkbox]");
+      if (cb) await cb.click();
+    } catch {
+      /* 页面跳转打断，忽略 */
+    }
     await sleep(300);
 
-    await page.evaluate(() => {
+    await safeEval(page, () => {
       const el = [...document.querySelectorAll("*")].find((e) => (e.innerText || "").trim() === "发送验证码" && e.children.length === 0);
       if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     });
@@ -367,8 +469,8 @@ export async function startBossSmsLogin(userId, phone) {
     let solveCount = 0;
     const deadline = Date.now() + 45000;
     while (Date.now() < deadline && !smsResp) {
-      const st = await page
-        .evaluate(() => {
+      const st =
+        (await safeEval(page, () => {
           const rb = document.querySelector(".geetest_radar_btn");
           let radar = null;
           if (rb) {
@@ -378,11 +480,14 @@ export async function startBossSmsLogin(userId, phone) {
           const slider = !!document.querySelector(".geetest_slider");
           const click = (document.body.innerText || "").includes("依次点击");
           return { radar, slider, click };
-        })
-        .catch(() => ({}));
+        })) || {};
 
       if (st.radar && !radarClicked) {
-        await mouseClick(page, st.radar.x, st.radar.y);
+        try {
+          await mouseClick(page, st.radar.x, st.radar.y);
+        } catch {
+          /* 页面跳转打断，下轮重试 */
+        }
         radarClicked = true;
         await sleep(1000);
         continue;
@@ -430,20 +535,32 @@ export async function verifyBossSmsLogin(userId, code) {
   const s = sessions.get(userId);
   if (!s || s.kind !== "sms") throw new Error("没有进行中的登录，请先获取验证码");
   const { page, cdp } = s;
-  const input = await page.$('input[placeholder="短信验证码"]');
-  if (!input) throw new Error("没找到验证码输入框");
-  await input.click();
-  await input.type(String(code), { delay: 40 });
+  let typed = false;
+  for (let i = 0; i < 5 && !typed; i++) {
+    try {
+      const input = await page.$('input[placeholder="短信验证码"]');
+      if (!input) {
+        await sleep(400);
+        continue;
+      }
+      await input.click();
+      await input.type(String(code), { delay: 40 });
+      typed = true;
+    } catch {
+      await sleep(400);
+    }
+  }
+  if (!typed) throw new Error("没找到验证码输入框");
   await sleep(300 + Math.random() * 200);
 
-  await page.evaluate(() => {
+  await safeEval(page, () => {
     const el = [...document.querySelectorAll("*")].find((e) => (e.innerText || "").trim() === "登录/注册" && e.children.length === 0);
     if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
 
   let logged = false;
   for (let i = 0; i < 60; i++) {
-    const { cookies } = await cdp.send("Network.getAllCookies");
+    const cookies = await getAllCookies(page.browser(), page, cdp);
     if ((cookies || []).some((c) => String(c.domain).includes("zhipin") && c.name === "zp_at" && c.value)) {
       logged = true;
       break;

@@ -265,16 +265,23 @@ function switchPerson(e) {
       </p>
     </div>
 
+  </div>
+  <div v-else class="card">
+    <h3>还没有成员档案</h3>
+    <p class="small muted">点下方按钮初始化第一个成员。</p>
+    <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
+  </div>
     <div v-if="showInit" class="modal-mask" @click.self="showInit = false">
       <div class="modal">
         <h3>初始化用户 <span class="hint">新员工问卷（COE / 管理员）</span></h3>
         <div class="form-row"><label>姓名 *</label><input v-model="initForm.name" placeholder="例如：张三" /></div>
         <div class="form-row">
           <label>岗位 *</label>
-          <select v-model="initForm.role">
+          <select v-if="(D.roles || []).length" v-model="initForm.role">
             <option value="" disabled>请选择</option>
             <option v-for="r in D.roles" :key="r.id" :value="r.id">{{ r.name }}</option>
           </select>
+          <input v-else v-model="initForm.role" placeholder="例如：后端开发（岗位词典待导入，先手填）" />
         </div>
         <div class="form-grid">
           <div class="form-row"><label>职级 P</label><input v-model="initForm.gradeP" placeholder="P3" /></div>
@@ -296,10 +303,4 @@ function switchPerson(e) {
         </div>
       </div>
     </div>
-  </div>
-  <div v-else class="card">
-    <h3>还没有成员档案</h3>
-    <p class="small muted">点下方按钮初始化第一个成员。</p>
-    <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
-  </div>
 </template>

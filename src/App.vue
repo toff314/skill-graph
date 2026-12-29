@@ -88,6 +88,11 @@ async function doLogout() {
 
     <main id="view">
       <div v-if="store.loading" class="card">加载中…</div>
+      <div v-else-if="!store.data" class="card">
+        <h3>未登录</h3>
+        <p class="small muted">请先登录。</p>
+        <RouterLink class="btn primary small" to="/login">去登录</RouterLink>
+      </div>
       <div v-else-if="store.error" class="card">
         <h3>加载失败</h3>
         <p class="small muted">{{ store.error }}</p>

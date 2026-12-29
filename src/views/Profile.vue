@@ -204,7 +204,6 @@ function switchPerson(e) {
           <span class="chip">自评 {{ counts.self }}</span>
         </div>
       </div>
-      <button class="btn primary" @click="store.toast('已提交技能认证申请（演示）', 'ok')">申请技能认证</button>
     </div>
 
     <div class="grid-2 mt14">

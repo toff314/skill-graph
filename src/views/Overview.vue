@@ -78,7 +78,7 @@ const roleDef = computed(
     </div>
 
     <div class="kpis">
-      <div class="card kpi"><div class="kpi-label">团队成员</div><div class="num">{{ st.people }}</div><div class="kpi-note">试点样例（化名）</div></div>
+      <div class="card kpi"><div class="kpi-label">团队成员</div><div class="num">{{ st.people }}</div><div class="kpi-note">在册成员</div></div>
       <div class="card kpi"><div class="kpi-label">技能条目</div><div class="num">{{ st.skills }}</div><div class="kpi-note">{{ D.categories.length }} 个类别</div></div>
       <div class="card kpi"><div class="kpi-label">已认证技能</div><div class="num">{{ st.verified }}</div><div class="kpi-note">待确认 {{ st.pending }} · 自评 {{ st.self }}</div></div>
       <div class="card kpi"><div class="kpi-label">技能覆盖率</div><div class="num">{{ st.coverage }}%</div><div class="kpi-note">{{ st.covered }}/{{ st.skills }} 项技能有人掌握</div></div>

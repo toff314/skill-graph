@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadSeed } from "./seed.js";
+import { hashPassword } from "./auth.js";
 
 /**
  * 简单的 JSON 文件存储：单进程、原子写（tmp + rename）。
@@ -10,6 +11,19 @@ function normalizeData(d) {
   d.audits = d.audits || [];
   d.skillCandidates = d.skillCandidates || [];
   d.pluginConfig = d.pluginConfig || {};
+  d.users = d.users || [];
+  d.sessions = d.sessions || {};
+  if (d.interestResult === undefined) d.interestResult = null;
+  // 种子用户里有明文 password → 转成 salt/hash（只在没有 hash 时转换）
+  d.users.forEach((u) => {
+    if (u.password && !u.hash) {
+      const { salt, hash } = hashPassword(u.password);
+      u.salt = salt;
+      u.hash = hash;
+      delete u.password;
+    }
+    if (u.personId === undefined) u.personId = null;
+  });
   (d.projects || []).forEach((p) => {
     p.need = p.need || [];
     p.team = p.team || [];

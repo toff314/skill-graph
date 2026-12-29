@@ -1,13 +1,21 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useAppStore } from "../store.js";
 import { api } from "../api.js";
 import { roleName, skillOf, STATUS_TXT, STATUS_CLS } from "../helpers.js";
 
 const store = useAppStore();
 const D = computed(() => store.data);
+const me = computed(() => (D.value && D.value.me) || null);
 
-const personId = ref("p1");
+const personId = ref("");
+watch(
+  () => me.value && me.value.personId,
+  (id) => {
+    if (id && !personId.value) personId.value = id;
+  },
+  { immediate: true }
+);
 const skillId = ref(null);
 
 const showInit = ref(false);
@@ -67,11 +75,18 @@ async function saveInit() {
   }
 }
 
-const person = computed(() => D.value.people.find((p) => p.id === personId.value) || D.value.people[0]);
+const person = computed(
+  () =>
+    D.value.people.find((p) => p.id === personId.value) ||
+    D.value.people.find((p) => me.value && p.id === me.value.personId) ||
+    D.value.people[0] ||
+    null
+);
+const isSelf = computed(() => !!(person.value && me.value && me.value.personId === person.value.id));
 
 const counts = computed(() => {
   let verified = 0, pending = 0, self = 0;
-  Object.values(person.value.skills || {}).forEach((s) => {
+  Object.values((person.value && person.value.skills) || {}).forEach((s) => {
     if (s.status === "verified") verified++;
     else if (s.status === "pending") pending++;
     else self++;
@@ -156,7 +171,7 @@ function switchPerson(e) {
 </script>
 
 <template>
-  <div>
+  <div v-if="person">
     <div class="page-head">
       <div><h1>我的技能档案</h1><p class="sub">数据 → 标签 → 画像 → 证据链 · 本人可见全量</p></div>
       <div class="inline-actions">
@@ -175,7 +190,7 @@ function switchPerson(e) {
       <div class="ph-main">
         <div class="ph-name">
           {{ person.name }}
-          <span v-if="person.isMe" class="badge ok">本人</span>
+          <span v-if="isSelf" class="badge ok">本人</span>
         </div>
         <div class="ph-sub">{{ person.title || roleName(D, person.role) }} · {{ roleName(D, person.role) }} · {{ D.meta.unitShort }}</div>
         <div class="ph-chips">
@@ -281,5 +296,10 @@ function switchPerson(e) {
         </div>
       </div>
     </div>
+  </div>
+  <div v-else class="card">
+    <h3>还没有成员档案</h3>
+    <p class="small muted">点下方按钮初始化第一个成员。</p>
+    <button v-if="canManage" class="btn primary small" @click="openInit">+ 初始化用户</button>
   </div>
 </template>

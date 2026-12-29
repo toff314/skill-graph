@@ -30,20 +30,39 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 | `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_MODEL` | — | AI「项目 → 技能需求」拆解用的 Anthropic 兼容接口；不配置时自动降级为规则 |
 | `SKILLGRAPH_AI_DISABLED` | — | 设为 `1` 强制走规则（测试用） |
 
+## 登录与首次使用
+
+- 系统需要登录：`/login`（用户名 + 密码）；登录后接口用 `Authorization: Bearer <token>` 鉴权（账号/会话存 `store.data.users` / `sessions`）
+- 预置账号（`server/data/tenants/<tenant>/users.json`；首次加载时把明文 password 转成 scrypt hash）：
+
+| 账号 | 密码 | 角色 |
+|---|---|---|
+| admin | admin123 | 管理员 |
+| manager | manager123 | 主管 |
+| hrbp | hrbp123 | HRBP |
+| coe | coe123 | COE / HR |
+| employee | employee123 | 员工（关联 张三） |
+
+- 普通用户可在登录页**自助注册**（`role = employee`）
+- **首次登录问卷**：普通用户登录后若还没有关联人员档案（`personId` 为空）→ 强制跳 `/onboarding` 填「姓名 / 岗位 / 职级 P·T / 团队 / 邮箱 / 简历（可选）」→ 创建自己的档案并关联账号 → 进入「我的档案」
+- **管理员**不填问卷：首页提示去「系统 → 插件」安装 / 配置数据源插件
+- 退出登录后 token 作废；`/api/bootstrap` 不返回 `users / sessions / pluginConfig`
+
 ## 页面
 
 | 路由 | 页面 | 说明 |
 |---|---|---|
-| `/overview` | 概览 | KPI、证据来源、绩效闭环进度、待确认证据、项目、岗位缺口 |
-| `/profile` | 我的技能档案 | 雷达图、技能树、证据链（简历/绩效/Git/Wiki） |
-| `/heatmap` | 团队技能地图 | 人 × 技能热力图，筛选/点击看证据 |
-| `/graph` | 技能图谱 | 我的 / 全局图谱、节点详情、多跳查询 |
+| `/login` | 登录 | 用户名 / 密码（+ 普通用户自助注册） |
+| `/onboarding` | 初始化问卷 | 首次登录（普通用户没有档案时）创建自己的档案 |
+| `/overview` | 概览 | KPI、证据来源、**数据 → 应用链路**、绩效闭环进度、待确认证据、项目、岗位缺口 |
+| `/profile` | 我的档案 | Tab：技能档案（雷达 / 技能树 / 证据链）+ 职业兴趣（O*NET RIASEC 30 题，只存一份结果） |
+| `/team` | 团队 | Tab：技能地图 / 技能图谱 |
 | `/staffing` | 排兵布阵 | **项目 CRUD**、技能需求编辑（增删改）、**AI 拆解项目 → 技能需求**、候选匹配、组队、缺口、一键推荐 |
 | `/performance` | 绩效闭环 | 目标制定 / 过程管理 / 考核 / 复盘；AI 技能证据确认/驳回；新增过程记录；保存复盘 |
-| `/dictionary` | 技能词典 | 搜索、分类筛选、新增 / 编辑 / 删除（被引用时禁止删除） |
-| `/audit` | 审计日志 | 写操作审计（角色 / 动作 / 目标 / 时间），一键重置演示数据 |
-| `/interest` | 职业兴趣测评 | O*NET / My Next Move RIASEC 30 题 + 岗位方向匹配 + 存入个人档案 |
-| `/plugins` | 插件 | 数据源插件列表（已安装 / 未安装）；管理员可开关 |
+| `/jobs` | 职位与技能 | Tab：**岗位**（岗位 → 技能要求 → 在岗人 → 覆盖/缺口）、技能词典、任职资格（职级标准 + 岗位矩阵编辑） |
+| `/system` | 系统 | Tab：插件（安装 / 配置）、审计日志（含角色权限矩阵 + 指标，admin / COE） |
+
+旧路由自动重定向：`/heatmap`→`/team?tab=heatmap`、`/graph`→`/team?tab=graph`、`/dictionary`→`/jobs?tab=dictionary`、`/grade`→`/jobs?tab=grade`、`/interest`→`/profile?tab=interest`、`/plugins`→`/system?tab=plugins`、`/audit`→`/system?tab=audit`
 
 ## 插件体系（数据源接入）
 
@@ -86,23 +105,29 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 
 | 端 | 角色 | 默认页 | 可见页面 | 能写的操作 |
 |---|---|---|---|---|
-| 用户端 | 员工 employee | 我的技能档案 | 我的技能档案 / 概览 / 团队技能地图 / 技能图谱 / 绩效闭环 / 任职资格 / 职业兴趣测评 / 插件 | 确认/驳回自己的 AI 证据；绩效过程记录 / 复盘；保存自己的 RIASEC 测评 |
-| 管理端 | 主管 / 项目负责人 manager | 概览 | 全部 + 排兵布阵 | 项目 / 需求 / 组队 / AI 拆解、绩效过程/复盘、确认证据 |
-| 管理端 | HRBP hrbp | 概览 | 概览 / 团队技能地图 / 技能图谱 / 我的技能档案 / 绩效闭环 / 任职资格 / 职业兴趣测评 / 插件 | 绩效过程/复盘、确认证据、**岗位技能矩阵（role:write）** |
-| 管理端 | COE / HR coe | 概览 | 概览 / 技能词典 / 我的技能档案 / 团队技能地图 / 技能图谱 / 任职资格 / 职业兴趣测评 / 插件 / **审计日志** | 技能词典 CRUD、人员技能等级、岗位技能矩阵、审计查看 |
-| 管理端 | 管理员 admin | 概览 | 全部 | 全部（含审计日志、导出/导入、重置、插件安装） |
+| 用户端 | 员工 employee | 我的档案 | 我的档案 / 概览 / 团队 / 绩效闭环 / 职位与技能 | 确认/驳回自己的 AI 证据；绩效过程记录 / 复盘；保存职业兴趣结果 |
+| 管理端 | 主管 / 项目负责人 manager | 概览 | 概览 / 我的档案 / 团队 / 排兵布阵 / 绩效闭环 / 职位与技能 | 项目 / 需求 / 组队 / AI 拆解、绩效过程/复盘、确认证据 |
+| 管理端 | HRBP hrbp | 概览 | 概览 / 我的档案 / 团队 / 绩效闭环 / 职位与技能 | 绩效过程/复盘、确认证据、**岗位技能矩阵（role:write）** |
+| 管理端 | COE / HR coe | 概览 | 概览 / 我的档案 / 团队 / 职位与技能 / **系统** | 技能词典 CRUD、人员技能等级、岗位技能矩阵、审计查看 |
+| 管理端 | 管理员 admin | 概览 | 全部 7 页 | 全部（含系统：审计日志、导出/导入、重置、插件安装/配置） |
 
-- 用户端（员工）：登录后默认进「我的技能档案」，看不看得到管理页由 `pages` 限制；
-- 管理端（主管/HR）：主管进「排兵布阵」「绩效闭环」；COE 进「技能词典」；管理员进「审计日志」。
+- 用户端（员工）：登录后默认进「我的档案」，可看页面由 `pages` 限制；
+- 管理端（主管/HR）：主管进「排兵布阵」「绩效闭环」；COE 走「职位与技能 → 技能词典」与「系统 → 审计日志」；管理员进「系统」。
 
 ## 后端 API
 
 统一响应：成功 `{ ok: true, data }`，失败 `{ ok: false, error: { code, message } }`。
-鉴权：演示环境用请求头 `X-Role`（`admin` / `manager` / `coe` / `hrbp` / `employee`），写接口按 RBAC 校验，越权返回 403。
+鉴权：登录后带 `Authorization: Bearer <token>`（`/api/health`、`/api/auth/login`、`/api/auth/register` 公开）；接口按登录用户的角色做 RBAC 校验，越权 403，未登录 401。
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| GET | `/api/health` | — | 健康检查 |
+| GET | `/api/health` | — | 健康检查（公开） |
+| POST | `/api/auth/register` | — | 注册普通用户（role=employee），返回 token（公开） |
+| POST | `/api/auth/login` | — | 登录，返回 `{ token, user }`（公开） |
+| POST | `/api/auth/logout` | 登录 | 退出（token 作废） |
+| GET | `/api/auth/me` | 登录 | 当前用户 |
+| POST | `/api/onboarding` | 登录（无档案） | 首次登录问卷：创建自己的档案并关联账号（已关联 → 409） |
+| POST | `/api/interest/result` | 登录 | 保存职业兴趣结果（只存一份 `interestResult`） |
 | GET | `/api/bootstrap` | — | 数据（含 `rbacRoles`）；`people` 按角色裁剪（见「数据可见性」） |
 | GET | `/api/audits?limit=50` | `audit:read` | 审计日志（admin / COE·HR） |
 | POST | `/api/skills` | `skill:write` | 新增技能 |
@@ -135,7 +160,7 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | HRBP hrbp | `perf:write`, `suggest:confirm`, `role:write` |
 | 员工 employee | `suggest:confirm`, `perf:write`（只读其余） |
 
-左侧栏可切换当前角色验证权限；服务端始终校验 `X-Role`。
+权限按登录账号的角色校验（服务端强制）；角色切换 = 换账号登录。
 
 ### 数据可见性（按角色裁剪）
 
@@ -143,7 +168,7 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 
 | 视角 | 可见内容 |
 |---|---|
-| 本人（`isMe`） | 全量（技能 + 证据原文 + 职级 + 负荷 + 测评 + 简历） |
+| 本人（登录用户关联的 `personId`） | 全量（技能 + 证据原文 + 职级 + 负荷 + 测评 + 简历） |
 | admin / COE / HRBP | 全量 |
 | manager（直接主管） | 别人：技能（等级 + 状态）+ 负荷；无证据原文 / 职级 / 测评 |
 | employee（同事） | 别人：只有技能标签（等级 + 状态）；无证据 / 负荷 / 职级 / 测评 |
@@ -227,7 +252,7 @@ npm test
 
 - 数据为演示数据（本人数据来自简历 + 绩效 HAR 快照 + 工时快照 + Git 提交统计 + Wiki MCP），其余成员为化名。
 - 前端与服务端使用同一套匹配公式；以服务端 `/api/staffing/match` 为准。
-- 无真实登录：演示用 `X-Role` 头切换角色，生产接入公司统一登录后把 `req.user` 换为会话用户即可。
+- 登录：本地账号（`users.json` 种子 + 自助注册），`Authorization: Bearer <token>` 会话；生产接入公司统一登录后把 `req.account` 换为 SSO 会话用户即可。
 
 ## 技能词典来源与校验（O*NET）
 
@@ -307,7 +332,7 @@ server/data/tenants/
 
 ## 职业兴趣测评（O*NET / RIASEC）
 
-- 页面：`/interest`（所有角色可见）。30 题（R/I/A/S/E/C 各 5 题），1–5 分；答完「查看结果」→ 得分雷达 + RIASEC 前三代码 + 岗位方向匹配；结果可「保存到我的档案」。
+- 页面：`/profile?tab=interest`（「我的档案 → 职业兴趣」）。30 题（R/I/A/S/E/C 各 5 题），1–5 分；答完「查看结果」→ 得分雷达 + RIASEC 前三代码 + 岗位方向匹配；结果「保存测评结果」→ 只存一份 `store.data.interestResult`。
 - 数据：`server/data/interest.json`（题目 / 六维说明 / 岗位方向映射 `roleHints`，公司无关）；算分：`server/interest.js#scoreInterest`（每题 1–5 归一到 0–100）。
-- API：`GET /api/bootstrap` 返回 `interest`；`POST /api/people/:id/riasec` 把 `{scores, code, top, hints}` 存到 `people[].riasec`，审计 `riasec.save`。
+- API：`GET /api/bootstrap` 返回 `interest`（题目）与 `interestResult`（结果）；`POST /api/interest/result` 保存 `{scores, code, top}` 到 `interestResult`，审计 `interest.save`。
 - 说明：RIASEC 只代表兴趣偏好（不是能力），岗位匹配按「岗位 ↔ 两个 RIASEC 维度的均值」做提示，最终安排仍以技能证据 + 上级/评委确认为准。

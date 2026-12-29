@@ -15,10 +15,29 @@ const app = createApp(store);
 let server;
 let base;
 
+const tokens = new Map();
+
+/** 登录（账号名=角色名，密码=角色名+123，见 tenants/<t>/users.json） */
+async function tokenFor(role) {
+  if (!tokens.has(role)) {
+    const r = await fetch(base + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: role, password: `${role}123` }),
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(`login failed for ${role}: ${JSON.stringify(j)}`);
+    tokens.set(role, j.data.token);
+  }
+  return tokens.get(role);
+}
+
 async function req(method, url, body, role = "admin") {
+  const headers = { "Content-Type": "application/json" };
+  if (role !== null) headers.Authorization = `Bearer ${await tokenFor(role)}`;
   const resp = await fetch(base + url, {
     method,
-    headers: { "Content-Type": "application/json", "X-Role": role },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await resp.json();
@@ -192,14 +211,13 @@ test("interest: O*NET RIASEC 30 题算分并保存到个人档案", async () => 
   assert.equal(scored.scores.R, 75);
   assert.equal(scored.code.slice(0, 2), "IR");
 
-  const pid = boot0.people[0].id;
-  const saved = await req("POST", `/api/people/${pid}/riasec`, scored);
+  const saved = await req("POST", "/api/interest/result", scored);
   assert.equal(saved.status, 200);
   assert.equal(saved.json.data.code, scored.code);
 
   const boot = (await req("GET", "/api/bootstrap")).json.data;
-  assert.ok(boot.people.find((p) => p.id === pid).riasec.code.startsWith("IR"));
-  assert.ok(boot.audits.some((a) => a.action === "riasec.save"));
+  assert.ok(boot.interestResult && boot.interestResult.code.startsWith("IR"), "职业兴趣只存一份（interestResult）");
+  assert.ok(boot.audits.some((a) => a.action === "interest.save"));
 });
 
 test("resume: 初始化用户时可导入简历，抽取待确认的简历技能证据", async () => {
@@ -263,17 +281,17 @@ test("权限封口：audits 需 audit:read、export 需 admin、staffing 需 pro
   assert.equal(await yes("POST", "/api/staffing/match", { projectId: "P-CLOUD" }, "manager"), 200);
 });
 
-test("riasec: 员工只能保存自己的测评，不能改别人", async () => {
-  const boot = (await req("GET", "/api/bootstrap")).json.data;
-  const me = boot.people.find((p) => p.isMe) || boot.people[0];
-  const other = boot.people.find((p) => p.id !== me.id);
+test("职业兴趣：结果只有一份（任何登录用户可保存；未登录 401）", async () => {
   const scored = { scores: { R: 1, I: 2, A: 3, S: 4, E: 5, C: 1 }, code: "IES" };
 
-  const denied = await req("POST", `/api/people/${other.id}/riasec`, scored, "employee");
-  assert.equal(denied.status, 403);
+  const anon = await req("POST", "/api/interest/result", scored, null);
+  assert.equal(anon.status, 401);
 
-  const mine = await req("POST", `/api/people/${me.id}/riasec`, scored, "employee");
-  assert.equal(mine.status, 200);
+  const emp = await req("POST", "/api/interest/result", scored, "employee");
+  assert.equal(emp.status, 200);
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.equal(boot.interestResult.code, "IES");
+  assert.equal(boot.interestResult.by, "employee");
 });
 
 test("隐私分级：employee 看别人只有技能标签；manager 多负荷；HR/管理员全量", async () => {
@@ -340,4 +358,64 @@ test("plugins: 页面配置插件参数（admin 保存/清空；非 admin 403 �
   const boot2 = (await req("GET", "/api/bootstrap")).json.data;
   assert.equal(boot2.plugins.find((p) => p.id === "git").configured.repo, false);
   assert.ok(boot2.audits.some((a) => a.action === "plugin.config"));
+});
+
+
+test("登录/注册：未登录 401；注册新用户 → 登录 → 首次登录无档案 → onboarding 创建档案", async () => {
+  // 未登录
+  const anon = await req("GET", "/api/bootstrap", undefined, null);
+  assert.equal(anon.status, 401);
+
+  // 错误密码
+  const bad = await fetch(base + "/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "admin", password: "wrong" }),
+  });
+  assert.equal(bad.status, 401);
+
+  // 自助注册（普通用户 employee）
+  const uname = `testuser${Date.now() % 100000}`;
+  const reg = await req("POST", "/api/auth/register", { username: uname, password: "secret123" }, null);
+  assert.equal(reg.status, 200);
+  assert.equal(reg.json.data.user.role, "employee");
+  assert.equal(reg.json.data.user.personId, null);
+  const token = reg.json.data.token;
+
+  // 新用户 bootstrap：me 有、personId 为空（什么都没）
+  const boot1 = await fetch(base + "/api/bootstrap", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+  assert.equal(boot1.data.me.username, uname);
+  assert.equal(boot1.data.me.personId, null);
+
+  // 首次登录问卷：创建自己的档案并关联账号
+  const ob = await fetch(base + "/api/onboarding", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ name: `新员工_${uname}`, role: "backend", gradeP: "P3", gradeT: "T7", unit: "平台研发组" }),
+  }).then((r) => r.json());
+  assert.equal(ob.ok, true);
+  assert.ok(ob.data.id);
+
+  const boot2 = await fetch(base + "/api/bootstrap", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+  assert.equal(boot2.data.me.personId, ob.data.id);
+  // 再次 onboarding → 409
+  const again = await fetch(base + "/api/onboarding", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ name: "重复", role: "backend" }),
+  });
+  assert.equal(again.status, 409);
+
+  // 退出后 token 失效
+  await fetch(base + "/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  const after = await fetch(base + "/api/bootstrap", { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(after.status, 401);
+});
+
+test("账号：bootstrap 不泄露 users / sessions / pluginConfig；管理员登录后能看配置值", async () => {
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.equal(boot.users, undefined);
+  assert.equal(boot.sessions, undefined);
+  assert.equal(boot.pluginConfig, undefined);
+  assert.equal(boot.me.username, "admin");
 });

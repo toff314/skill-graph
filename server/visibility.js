@@ -2,7 +2,7 @@
  * 按角色裁剪 `GET /api/bootstrap` 中的人员数据（数据可见性分级）。
  *
  * 规则（对应需求「隐私与合规」）：
- * - 本人（isMe）：全量
+ * - 本人（登录用户关联的 personId）：全量
  * - admin / coe / hrbp（HR 系列）：全量
  * - manager（直接主管）：别人只保留「技能（等级 + 状态）+ 负荷」
  * - employee（同事）：别人只保留「技能标签（等级 + 状态）」
@@ -12,11 +12,11 @@
  */
 export const FULL_PEOPLE_ROLES = new Set(["admin", "coe", "hrbp"]);
 
-export function peopleForRole(people, roleId) {
+export function peopleForRole(people, roleId, selfPersonId) {
   const list = people || [];
   if (FULL_PEOPLE_ROLES.has(roleId)) return list;
   return list.map((p) => {
-    if (p.isMe) return p;
+    if (selfPersonId && p.id === selfPersonId) return p;
     const out = { id: p.id, name: p.name, role: p.role, title: p.title, projects: p.projects || [] };
     if (roleId === "manager") out.load = p.load;
     const skills = {};

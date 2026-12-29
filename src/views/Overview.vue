@@ -43,8 +43,8 @@ const gaps = computed(() => {
   return rows.sort((a, b) => a.pct - b.pct || a.min - b.min).slice(0, 5);
 });
 
-const stages = computed(() => D.value.perf.stages);
-const pending = computed(() => D.value.perf.skillSuggestions.filter((s) => s.status === "pending").slice(0, 4));
+const stages = computed(() => (D.value.perf && D.value.perf.stages) || []);
+const pending = computed(() => ((D.value.perf && D.value.perf.skillSuggestions) || []).filter((s) => s.status === "pending").slice(0, 4));
 const cls = { done: "done", doing: "doing", todo: "todo" };
 
 const roleDef = computed(
@@ -92,6 +92,35 @@ const roleDef = computed(
       </div>
     </div>
 
+    <div class="card" style="margin-bottom: 14px">
+      <h3>数据怎么被用起来 <span class="hint">数据源 → 技能证据 → 应用场景</span></h3>
+      <div class="flow">
+        <div class="flow-step">
+          <b>① 数据源</b>
+          <div class="small muted">{{ (D.meta.evidenceSources || []).map((s) => s.name).join(" / ") || "—" }}</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <b>② 技能证据</b>
+          <div class="small muted">{{ st.verified }} 已认证 · {{ st.pending }} 待确认 · 覆盖 {{ st.covered }}/{{ st.skills }} 技能</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <b>③ 应用</b>
+          <div class="small">
+            <RouterLink to="/profile">我的档案</RouterLink> ·
+            <RouterLink to="/jobs">职位与技能</RouterLink> ·
+            <RouterLink to="/staffing">排兵布阵</RouterLink> ·
+            <RouterLink to="/performance">绩效闭环</RouterLink>
+          </div>
+          <div class="small muted">看清自己 / 岗位标准 / 选人配队 / 绩效证据</div>
+        </div>
+      </div>
+      <p v-if="store.role === 'admin'" class="small" style="margin: 10px 0 0">
+        管理员：先去 <RouterLink to="/system?tab=plugins">系统 → 插件</RouterLink> 安装 / 配置数据源插件（工时系统、绩效、Wiki、Git、简历、BOSS、O*NET）。
+      </p>
+    </div>
+
     <div class="grid-2">
       <div class="card">
         <h3>绩效闭环进度</h3>
@@ -132,3 +161,9 @@ const roleDef = computed(
     </div>
   </div>
 </template>
+
+<style>
+.flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+.flow-step { flex: 1; min-width: 200px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+.flow-arrow { display: flex; align-items: center; color: #94a3b8; font-size: 18px; }
+</style>

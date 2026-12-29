@@ -35,6 +35,7 @@ function readJson(dir, file, fallback) {
  *   grade-standards.json 职级标准（可选）
  *   evidence-sources.json 证据源（绩效系统 / 工时系统 / Git / 知识库 / 简历…）
  *   people.json / projects.json / perf.json  演示数据（可选）
+ *   users.json           账号（用户名 / 角色 / 关联人员 personId）
  * 引擎代码只读这份合并后的结构，不再写死任何公司名。
  */
 export function loadTenant(id = defaultTenantId()) {
@@ -50,6 +51,7 @@ export function loadTenant(id = defaultTenantId()) {
   const people = readJson(dir, "people.json", { people: [] });
   const projects = readJson(dir, "projects.json", { projects: [] });
   const perf = readJson(dir, "perf.json", { perf: {} });
+  const users = readJson(dir, "users.json", { users: [] });
 
   return {
     meta: {
@@ -68,6 +70,9 @@ export function loadTenant(id = defaultTenantId()) {
     people: people.people || [],
     projects: projects.projects || [],
     perf: perf.perf || {},
+    users: users.users || [],
+    sessions: {},
+    interestResult: null,
     audits: [],
     skillCandidates: [],
   };

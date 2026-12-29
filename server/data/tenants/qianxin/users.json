@@ -1,0 +1,39 @@
+{
+  "users": [
+    {
+      "id": "u1",
+      "username": "admin",
+      "password": "admin123",
+      "role": "admin",
+      "personId": null
+    },
+    {
+      "id": "u2",
+      "username": "manager",
+      "password": "manager123",
+      "role": "manager",
+      "personId": null
+    },
+    {
+      "id": "u3",
+      "username": "hrbp",
+      "password": "hrbp123",
+      "role": "hrbp",
+      "personId": null
+    },
+    {
+      "id": "u4",
+      "username": "coe",
+      "password": "coe123",
+      "role": "coe",
+      "personId": null
+    },
+    {
+      "id": "u5",
+      "username": "employee",
+      "password": "employee123",
+      "role": "employee",
+      "personId": "p1"
+    }
+  ]
+}

@@ -1,10 +1,12 @@
-let roleGetter = () => "admin";
-export function setRoleGetter(fn) {
-  roleGetter = fn;
+let tokenGetter = () => "";
+export function setTokenGetter(fn) {
+  tokenGetter = fn;
 }
 
 export async function request(method, url, body) {
-  const headers = { Accept: "application/json", "X-Role": roleGetter() };
+  const headers = { Accept: "application/json" };
+  const token = tokenGetter();
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const resp = await fetch(url, {
     method,
@@ -27,6 +29,12 @@ export async function request(method, url, body) {
 }
 
 export const api = {
+  // auth
+  login: (username, password) => request("POST", "/api/auth/login", { username, password }),
+  register: (username, password) => request("POST", "/api/auth/register", { username, password }),
+  logout: () => request("POST", "/api/auth/logout"),
+  me: () => request("GET", "/api/auth/me"),
+  onboarding: (body) => request("POST", "/api/onboarding", body),
   bootstrap: () => request("GET", "/api/bootstrap"),
   // skills
   createSkill: (body) => request("POST", "/api/skills", body),
@@ -46,7 +54,7 @@ export const api = {
   // people
   createPerson: (body) => request("POST", "/api/people", body),
   updatePerson: (id, body) => request("PUT", `/api/people/${encodeURIComponent(id)}`, body),
-  saveRiasec: (pid, body) => request("POST", `/api/people/${pid}/riasec`, body),
+  saveInterest: (body) => request("POST", "/api/interest/result", body),
   updatePersonSkill: (pid, sid, body) => request("PUT", `/api/people/${pid}/skills/${sid}`, body),
   // staffing
   match: (projectId) => request("POST", "/api/staffing/match", { projectId }),

@@ -14,7 +14,7 @@ const answers = reactive(Object.fromEntries((interest.value.questions || []).map
 const showResult = ref(false);
 const result = ref(null);
 
-const me = computed(() => D.value.people.find((p) => p.isMe) || D.value.people[0]);
+const saved = computed(() => D.value.interestResult || null);
 const answered = computed(() => Object.values(answers).filter((v) => v > 0).length);
 const total = computed(() => questions.value.length);
 
@@ -43,7 +43,7 @@ function compute() {
 
 async function save() {
   if (!result.value) return;
-  await store.run(() => api.saveRiasec(me.value.id, result.value), "测评结果已保存到个人档案");
+  await store.run(() => api.saveInterest(result.value), "测评结果已保存");
 }
 
 const radar = computed(() => {
@@ -79,8 +79,8 @@ const radar = computed(() => {
     <div class="card" style="margin-bottom: 14px">
       <p class="small muted" style="margin: 0">
         对每道题选择喜欢程度（1 = 非常不喜欢 … 5 = 非常喜欢）。全答完后查看结果；结果可以保存到
-        <b>{{ me.name }}</b> 的个人档案。
-        <template v-if="me.riasec"> 上次保存：<span class="badge info">{{ me.riasec.code }}</span> {{ me.riasec.at }}</template>
+        <template v-if="saved"> 上次保存：<span class="badge info">{{ saved.code }}</span> {{ saved.at }}</template>
+        <template v-else> 还没有保存过测评结果。</template>
       </p>
     </div>
 
@@ -128,7 +128,7 @@ const radar = computed(() => {
       </div>
 
       <div style="margin-top: 12px">
-        <button class="btn primary small" @click="save">保存到我的档案（{{ me.name }}）</button>
+        <button class="btn primary small" @click="save">保存测评结果</button>
       </div>
       <p class="small muted" style="margin: 8px 0 0">RIASEC 是兴趣偏好，不等于能力；实际岗位安排以技能证据 + 上级/评委确认为准。</p>
     </div>

@@ -7,6 +7,7 @@ import { loadInterest } from "./interest.js";
 import { pluginsForTenant, readTenantInstalled, writeTenantInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { extractResumeSkills, extractResumeText } from "./resume.js";
+import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 
 const ok = (res, data) => res.json({ ok: true, data });
 const fail = (res, status, code, message) => res.status(status).json({ ok: false, error: { code, message } });
@@ -90,11 +91,19 @@ export function createApp(store) {
   app.disable("x-powered-by");
   app.use(express.json({ limit: "10mb" }));
 
-  // 角色（演示：用 X-Role 头；生产由登录会话注入）
+  // 登录态：Authorization: Bearer <token> → req.account / req.roleId / req.user（/api 下除公开接口外都必须登录）
+  const PUBLIC_PATHS = new Set(["/api/health", "/api/auth/login", "/api/auth/register"]);
   app.use((req, res, next) => {
-    const rid = String(req.get("x-role") || "admin").toLowerCase();
-    req.user = ROLE_DEFS.find((r) => r.id === rid) || ROLE_DEFS[0];
-    req.roleId = req.user.id;
+    if (!req.path.startsWith("/api/")) return next();
+    if (PUBLIC_PATHS.has(req.path)) return next();
+    const token = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    const sess = token && (store.data.sessions || {})[token];
+    const account = sess && (store.data.users || []).find((u) => u.id === sess.userId);
+    if (!account) return fail(res, 401, "UNAUTHORIZED", "未登录或登录已失效");
+    req.account = account;
+    req.actor = account.username;
+    req.roleId = account.role;
+    req.user = ROLE_DEFS.find((r) => r.id === account.role) || ROLE_DEFS[0];
     next();
   });
 
@@ -104,6 +113,74 @@ export function createApp(store) {
     }
     next();
   };
+
+  // ---------------- auth（登录 / 注册 / 会话） ----------------
+  function nextUserId(users) {
+    let n = users.length + 1;
+    while (users.some((u) => u.id === `u${n}`)) n++;
+    return `u${n}`;
+  }
+
+  function makeSession(user) {
+    const token = newToken();
+    store.data.sessions = store.data.sessions || {};
+    store.data.sessions[token] = { userId: user.id, at: new Date().toISOString() };
+    const keys = Object.keys(store.data.sessions);
+    if (keys.length > 200) delete store.data.sessions[keys[0]];
+    store.save();
+    return token;
+  }
+
+  app.post("/api/auth/register", (req, res) => {
+    const parsed = z
+      .object({
+        username: z.string().trim().min(2, "用户名至少 2 位").max(30).regex(/^[a-zA-Z0-9_-]+$/, "用户名只能是字母/数字/_/-"),
+        password: z.string().min(6, "密码至少 6 位").max(64),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const low = parsed.data.username.toLowerCase();
+    if (d.users.some((u) => u.username.toLowerCase() === low)) return fail(res, 409, "CONFLICT", "用户名已存在");
+    const { salt, hash } = hashPassword(parsed.data.password);
+    const user = {
+      id: nextUserId(d.users),
+      username: parsed.data.username,
+      role: "employee",
+      salt,
+      hash,
+      personId: null,
+      createdAt: new Date().toISOString(),
+    };
+    d.users.push(user);
+    const token = makeSession(user);
+    store.audit("系统", "auth.register", user.id, user.username);
+    ok(res, { token, user: publicUser(user) });
+  });
+
+  app.post("/api/auth/login", (req, res) => {
+    const parsed = z.object({ username: z.string().trim().min(1), password: z.string().min(1) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const low = parsed.data.username.toLowerCase();
+    const user = store.data.users.find((u) => u.username.toLowerCase() === low);
+    if (!user || !verifyPassword(parsed.data.password, user.salt, user.hash)) {
+      return fail(res, 401, "UNAUTHORIZED", "用户名或密码错误");
+    }
+    const token = makeSession(user);
+    store.audit("系统", "auth.login", user.id, user.username);
+    ok(res, { token, user: publicUser(user) });
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    const token = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    if (token && store.data.sessions) {
+      delete store.data.sessions[token];
+      store.save();
+    }
+    ok(res, { ok: true });
+  });
+
+  app.get("/api/auth/me", (req, res) => ok(res, { user: publicUser(req.account), role: req.user }));
 
   app.get("/api/health", (req, res) => ok(res, { status: "ok", time: new Date().toISOString(), version: store.data.meta.version }));
 
@@ -130,8 +207,12 @@ export function createApp(store) {
       rbacRoles: ROLE_DEFS,
       interest: loadInterest(),
       plugins: pluginsWithConfig(tenantId(), req.roleId),
+      me: publicUser(req.account),
     };
-    data.people = peopleForRole(store.data.people, req.roleId);
+    delete data.sessions; // 不要把会话 token 发给前端
+    delete data.users; // 不要暴露账号（含 salt/hash）
+    delete data.pluginConfig; // 插件配置值只通过 plugins[].values 给管理员
+    data.people = peopleForRole(store.data.people, req.roleId, req.account.personId);
     ok(res, data);
   });
 
@@ -146,7 +227,7 @@ export function createApp(store) {
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     try {
       const installed = writeTenantInstalled(tenantId(), parsed.data.installed);
-      store.audit(req.user.name, "plugins.update", tenantId(), installed.join(", "));
+      store.audit(req.actor, "plugins.update", tenantId(), installed.join(", "));
       store.save();
       ok(res, { tenant: tenantId(), installed, plugins: pluginsWithConfig(tenantId(), req.roleId) });
     } catch (e) {
@@ -172,7 +253,7 @@ export function createApp(store) {
     const d = store.data;
     d.pluginConfig = d.pluginConfig || {};
     d.pluginConfig[plugin.id] = clean;
-    store.audit(req.user.name, "plugin.config", plugin.id, Object.keys(clean).join(", ") || "（清空）");
+    store.audit(req.actor, "plugin.config", plugin.id, Object.keys(clean).join(", ") || "（清空）");
     store.save();
     ok(res, { id: plugin.id, values: clean });
   });
@@ -192,7 +273,7 @@ export function createApp(store) {
     if (d.skills.some((s) => s.name === v.name)) return fail(res, 409, "CONFLICT", `技能已存在：${v.name}`);
     const item = { id: nextSkillId(d.skills), name: v.name, cat: v.cat, def: v.def, src: v.src && v.src.length ? v.src : ["人工"] };
     d.skills.push(item);
-    store.audit(req.user.name, "skill.create", item.id, item.name);
+    store.audit(req.actor, "skill.create", item.id, item.name);
     store.save();
     ok(res, item);
   });
@@ -207,7 +288,7 @@ export function createApp(store) {
     if (v.cat && !d.categories.includes(v.cat)) return fail(res, 400, "VALIDATION", `未知类别：${v.cat}`);
     if (v.name && d.skills.some((x) => x.id !== s.id && x.name === v.name)) return fail(res, 409, "CONFLICT", `技能名重复：${v.name}`);
     Object.assign(s, v);
-    store.audit(req.user.name, "skill.update", s.id, JSON.stringify(v));
+    store.audit(req.actor, "skill.update", s.id, JSON.stringify(v));
     store.save();
     ok(res, s);
   });
@@ -223,7 +304,7 @@ export function createApp(store) {
     if (d.people.some((p) => p.skills && p.skills[id])) refs.push("人员技能档案");
     if (refs.length) return fail(res, 409, "IN_USE", `技能仍被引用：${refs.join("、")}`);
     const [removed] = d.skills.splice(idx, 1);
-    store.audit(req.user.name, "skill.delete", id, removed.name);
+    store.audit(req.actor, "skill.delete", id, removed.name);
     store.save();
     ok(res, { id });
   });
@@ -253,7 +334,7 @@ export function createApp(store) {
       createdAt: new Date().toISOString().slice(0, 10),
     };
     d.skillCandidates.push(item);
-    store.audit(req.user.name, "skillCandidate.create", item.id, name);
+    store.audit(req.actor, "skillCandidate.create", item.id, name);
     store.save();
     ok(res, item);
   });
@@ -278,7 +359,7 @@ export function createApp(store) {
     const item = { id: nextSkillId(d.skills), name, cat, def: parsed.data.def, src: ["人工"] };
     d.skills.push(item);
     d.skillCandidates.splice(idx, 1);
-    store.audit(req.user.name, "skillCandidate.approve", item.id, `${c.name} → ${item.name}`);
+    store.audit(req.actor, "skillCandidate.approve", item.id, `${c.name} → ${item.name}`);
     store.save();
     ok(res, item);
   });
@@ -288,7 +369,7 @@ export function createApp(store) {
     const idx = d.skillCandidates.findIndex((c) => c.id === req.params.id);
     if (idx < 0) return fail(res, 404, "NOT_FOUND", "候选不存在");
     const [removed] = d.skillCandidates.splice(idx, 1);
-    store.audit(req.user.name, "skillCandidate.reject", removed.id, removed.name);
+    store.audit(req.actor, "skillCandidate.reject", removed.id, removed.name);
     store.save();
     ok(res, { id: removed.id });
   });
@@ -309,7 +390,7 @@ export function createApp(store) {
       createdAt: new Date().toISOString().slice(0, 10),
     };
     d.projects.push(item);
-    store.audit(req.user.name, "project.create", item.id, item.name);
+    store.audit(req.actor, "project.create", item.id, item.name);
     store.save();
     ok(res, item);
   });
@@ -324,7 +405,7 @@ export function createApp(store) {
       return fail(res, 409, "CONFLICT", "项目名已存在");
     }
     Object.assign(p, parsed.data);
-    store.audit(req.user.name, "project.update", p.id, p.name);
+    store.audit(req.actor, "project.update", p.id, p.name);
     store.save();
     ok(res, p);
   });
@@ -334,7 +415,7 @@ export function createApp(store) {
     const idx = d.projects.findIndex((x) => x.id === req.params.id);
     if (idx < 0) return fail(res, 404, "NOT_FOUND", "项目不存在");
     const [removed] = d.projects.splice(idx, 1);
-    store.audit(req.user.name, "project.delete", removed.id, removed.name);
+    store.audit(req.actor, "project.delete", removed.id, removed.name);
     store.save();
     ok(res, { id: removed.id });
   });
@@ -352,7 +433,7 @@ export function createApp(store) {
       seen.add(n.skill);
     }
     p.need = parsed.data.need;
-    store.audit(req.user.name, "project.needs.update", p.id, `${p.need.length} 条`);
+    store.audit(req.actor, "project.needs.update", p.id, `${p.need.length} 条`);
     store.save();
     ok(res, p);
   });
@@ -365,7 +446,7 @@ export function createApp(store) {
     if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
     if (parsed.data.team.some((id) => !d.people.some((x) => x.id === id))) return fail(res, 400, "VALIDATION", "成员不存在");
     p.team = [...new Set(parsed.data.team)];
-    store.audit(req.user.name, "project.team.update", p.id, `${p.team.length} 人`);
+    store.audit(req.actor, "project.team.update", p.id, `${p.team.length} 人`);
     store.save();
     ok(res, p);
   });
@@ -375,7 +456,7 @@ export function createApp(store) {
     const p = d.projects.find((x) => x.id === req.params.id);
     if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
     const result = await suggestProjectSkills({ project: p, skills: d.skills });
-    store.audit(req.user.name, "ai.suggest", p.id, `${result.mode} · ${result.suggestions.length} 条`);
+    store.audit(req.actor, "ai.suggest", p.id, `${result.mode} · ${result.suggestions.length} 条`);
     ok(res, result);
   });
 
@@ -400,28 +481,20 @@ export function createApp(store) {
     return `p${n}`;
   }
 
-  app.post("/api/people", requirePerm("people:write"), (req, res) => {
-    const parsed = personCreateSchema.safeParse(req.body);
-    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+  function createPersonRecord(v, actor) {
     const d = store.data;
-    const v = parsed.data;
-    if (!d.roles.some((r) => r.id === v.role)) return fail(res, 400, "VALIDATION", `未知岗位：${v.role}`);
-    if (d.people.some((p) => p.name === v.name)) return fail(res, 409, "CONFLICT", `已有同名成员：${v.name}`);
+    if (!d.roles.some((r) => r.id === v.role)) return { code: 400, kind: "VALIDATION", msg: `未知岗位：${v.role}` };
+    if (d.people.some((p) => p.name === v.name)) return { code: 409, kind: "CONFLICT", msg: `已有同名成员：${v.name}` };
 
     let resume = null;
     if (v.resume) {
       try {
         const text = extractResumeText(v.resume.filename, v.resume.base64);
-        resume = {
-          file: v.resume.filename,
-          chars: text.length,
-          matched: extractResumeSkills(text, d.skills),
-        };
+        resume = { file: v.resume.filename, chars: text.length, matched: extractResumeSkills(text, d.skills) };
       } catch (e) {
-        return fail(res, 400, "RESUME", `简历解析失败：${e.message}`);
+        return { code: 400, kind: "RESUME", msg: `简历解析失败：${e.message}` };
       }
     }
-
     const item = {
       id: nextPersonId(d.people),
       name: v.name,
@@ -439,24 +512,36 @@ export function createApp(store) {
       const today = new Date().toISOString().slice(0, 10);
       for (const m of resume.matched) {
         if (!d.skills.some((s) => s.id === m.skill)) continue;
-        item.skills[m.skill] = {
-          level: m.level,
-          status: "pending",
-          ev: [{ t: "简历", d: today, text: m.snippet }],
-        };
+        item.skills[m.skill] = { level: m.level, status: "pending", ev: [{ t: "简历", d: today, text: m.snippet }] };
       }
-      item.resume = {
-        file: resume.file,
-        chars: resume.chars,
-        skills: resume.matched.map((m) => m.skill),
-        at: today,
-      };
-      store.audit(req.user.name, "resume.import", item.id, `${resume.file} → ${item.resume.skills.length} 项技能`);
+      item.resume = { file: resume.file, chars: resume.chars, skills: resume.matched.map((m) => m.skill), at: today };
+      store.audit(actor, "resume.import", item.id, `${resume.file} → ${item.resume.skills.length} 项技能`);
     }
     d.people.push(item);
-    store.audit(req.user.name, "people.create", item.id, item.name);
+    return { item };
+  }
+
+  app.post("/api/people", requirePerm("people:write"), (req, res) => {
+    const parsed = personCreateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const out = createPersonRecord(parsed.data, req.actor);
+    if (out.msg) return fail(res, out.code, out.kind, out.msg);
+    store.audit(req.actor, "people.create", out.item.id, out.item.name);
     store.save();
-    ok(res, item);
+    ok(res, out.item);
+  });
+
+  // 首次登录问卷：普通用户创建「自己的」档案并关联账号
+  app.post("/api/onboarding", (req, res) => {
+    if (req.account.personId) return fail(res, 409, "CONFLICT", "已完成初始化，无需重复填写");
+    const parsed = personCreateSchema.safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const out = createPersonRecord(parsed.data, req.actor);
+    if (out.msg) return fail(res, out.code, out.kind, out.msg);
+    req.account.personId = out.item.id;
+    store.audit(req.actor, "onboarding", out.item.id, out.item.name);
+    store.save();
+    ok(res, out.item);
   });
 
   app.put("/api/people/:id", requirePerm("people:write"), (req, res) => {
@@ -469,7 +554,7 @@ export function createApp(store) {
       return fail(res, 400, "VALIDATION", `未知岗位：${parsed.data.role}`);
     }
     Object.assign(p, parsed.data);
-    store.audit(req.user.name, "people.update", p.id, p.name);
+    store.audit(req.actor, "people.update", p.id, p.name);
     store.save();
     ok(res, p);
   });
@@ -489,13 +574,13 @@ export function createApp(store) {
       const prev = person.skills[req.params.sid] || { ev: [] };
       person.skills[req.params.sid] = { ...prev, level: parsed.data.level, status: parsed.data.status || prev.status || "self" };
     }
-    store.audit(req.user.name, "people.skill.update", person.id, `${req.params.sid} -> L${parsed.data.level}`);
+    store.audit(req.actor, "people.skill.update", person.id, `${req.params.sid} -> L${parsed.data.level}`);
     store.save();
     ok(res, person);
   });
 
-  // 职业兴趣测评结果（O*NET / RIASEC）保存到个人档案
-  app.post("/api/people/:id/riasec", (req, res) => {
+  // 职业兴趣测评结果（O*NET / RIASEC）：只存一份（当前登录用户）
+  app.post("/api/interest/result", (req, res) => {
     const parsed = z
       .object({
         scores: z.record(z.string(), z.number()),
@@ -504,16 +589,10 @@ export function createApp(store) {
       })
       .safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
-    const d = store.data;
-    const p = d.people.find((x) => x.id === req.params.id);
-    if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
-    if (!can(req.roleId, "people:write") && !p.isMe) {
-      return fail(res, 403, "FORBIDDEN", "只能保存自己的测评结果（HR / 管理员可代保存）");
-    }
-    p.riasec = { ...parsed.data, at: new Date().toISOString().slice(0, 10) };
-    store.audit(req.user.name, "riasec.save", p.id, parsed.data.code);
+    store.data.interestResult = { ...parsed.data, at: new Date().toISOString().slice(0, 10), by: req.account.username };
+    store.audit(req.actor, "interest.save", "me", parsed.data.code);
     store.save();
-    ok(res, p.riasec);
+    ok(res, store.data.interestResult);
   });
 
   // 岗位技能矩阵（M2：HRBP / COE 维护）
@@ -530,7 +609,7 @@ export function createApp(store) {
     const seen = new Set();
     const reqs = parsed.data.reqs.filter(([sid]) => (seen.has(sid) ? false : (seen.add(sid), true)));
     d.roleReqs[req.params.rid] = reqs;
-    store.audit(req.user.name, "roleReqs.update", req.params.rid, `${reqs.length} 项`);
+    store.audit(req.actor, "roleReqs.update", req.params.rid, `${reqs.length} 项`);
     store.save();
     ok(res, reqs);
   });
@@ -572,7 +651,7 @@ export function createApp(store) {
       me.skills[sid].ev = me.skills[sid].ev || [];
       me.skills[sid].ev.push({ t: "AI 抽取", d: s.confirmedAt, text: s.from });
     }
-    store.audit(req.user.name, "suggestion.confirm", s.id, s.to);
+    store.audit(req.actor, "suggestion.confirm", s.id, s.to);
     store.save();
     ok(res, s);
   });
@@ -582,7 +661,7 @@ export function createApp(store) {
     const s = d.perf.skillSuggestions.find((x) => x.id === req.params.id);
     if (!s) return fail(res, 404, "NOT_FOUND", "建议不存在");
     s.status = "rejected";
-    store.audit(req.user.name, "suggestion.reject", s.id, s.to);
+    store.audit(req.actor, "suggestion.reject", s.id, s.to);
     store.save();
     ok(res, s);
   });
@@ -600,7 +679,7 @@ export function createApp(store) {
     const item = { ...parsed.data, state: "done" };
     d.perf.checkins.push(item);
     d.perf.checkins.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    store.audit(req.user.name, "perf.checkin.add", parsed.data.date, parsed.data.text);
+    store.audit(req.actor, "perf.checkin.add", parsed.data.date, parsed.data.text);
     store.save();
     ok(res, item);
   });
@@ -611,7 +690,7 @@ export function createApp(store) {
     const d = store.data;
     d.perf.retroNote = parsed.data.note;
     d.perf.retroUpdatedAt = new Date().toISOString().slice(0, 10);
-    store.audit(req.user.name, "perf.retro.save", "retro", `${parsed.data.note.length} 字`);
+    store.audit(req.actor, "perf.retro.save", "retro", `${parsed.data.note.length} 字`);
     store.save();
     ok(res, { retroNote: d.perf.retroNote, updatedAt: d.perf.retroUpdatedAt });
   });
@@ -619,7 +698,7 @@ export function createApp(store) {
   // ---------------- admin (plugins 见上) ----------------
   app.post("/api/admin/reset", requirePerm("*"), (req, res) => {
     store.reset();
-    store.audit(req.user.name, "admin.reset", "", "");
+    store.audit(req.actor, "admin.reset", "", "");
     ok(res, { reset: true });
   });
 
@@ -658,8 +737,12 @@ export function createApp(store) {
       perf: bundle.perf || {},
       skillCandidates: bundle.skillCandidates || [],
       audits: store.data.audits || [],
+      users: store.data.users || [],
+      sessions: store.data.sessions || {},
+      pluginConfig: store.data.pluginConfig || {},
+      interestResult: store.data.interestResult || null,
     });
-    store.audit(req.user.name, "data.import", "", `${bundle.skills.length} 技能 / ${bundle.people.length} 人 / ${bundle.projects.length} 项目`);
+    store.audit(req.actor, "data.import", "", `${bundle.skills.length} 技能 / ${bundle.people.length} 人 / ${bundle.projects.length} 项目`);
     ok(res, { skills: bundle.skills.length, people: bundle.people.length, projects: bundle.projects.length });
   });
 

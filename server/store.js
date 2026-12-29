@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadSeed } from "./seed.js";
 import { hashPassword } from "./auth.js";
+import { ensureStandards } from "./standards.js";
 
 /**
  * 简单的 JSON 文件存储：单进程、原子写（tmp + rename）。
@@ -13,6 +14,8 @@ function normalizeData(d) {
   d.pluginConfig = d.pluginConfig || {};
   d.pluginInstalled = d.pluginInstalled || [];
   d.jds = d.jds || [];
+  d.xpEvents = d.xpEvents || [];
+  ensureStandards(d);
   d.llm = d.llm || { baseUrl: "", apiKey: "", model: "" };
   d.users = d.users || [];
   d.sessions = d.sessions || {};

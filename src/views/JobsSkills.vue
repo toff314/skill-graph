@@ -16,11 +16,13 @@ const perms = computed(() => {
   return (r && r.perms) || [];
 });
 const canSkill = computed(() => perms.value.includes("*") || perms.value.includes("skill:write"));
+// 插件驱动显示：没装 boss 不显示 JD 洞察；没装 grade 不显示任职资格
+const hasPlugin = (id) => (((store.data && store.data.plugins) || []).some((p) => p.id === id && p.installed));
 const TABS = computed(() => [
   ["jobs", "岗位"],
-  ["jd", "JD 洞察"],
+  ...(hasPlugin("boss") ? [["jd", "JD 洞察"]] : []),
   ...(canSkill.value ? [["dictionary", "技能词典"]] : []),
-  ["grade", "任职资格"],
+  ...(hasPlugin("grade") ? [["grade", "任职资格"]] : []),
 ]);
 const tab = computed({
   get: () => (TABS.value.some(([k]) => k === route.query.tab) ? route.query.tab : "jobs"),

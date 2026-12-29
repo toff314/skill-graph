@@ -1,0 +1,187 @@
+/**
+ * 游戏化核心：技能分（0–100）= 过程分（≤80）+ 自评（0–10）+ 领导评（0–10）；
+ * 过程分来自各类数据源的公式；项目 = 打 Boss（血量 / 战力 / 击杀奖励）。
+ * 设计：docs/prd-gamification.md §5
+ */
+import { levelOfScore } from "./standards.js";
+
+const round1 = (x) => Math.round((Number(x) || 0) * 10) / 10;
+
+/** 过程分（每个数据源一个公式，上限合计 80） */
+export function processScore(person, sid) {
+  const entry = (person.skills || {})[sid] || {};
+  const ev = entry.ev || [];
+  const n = (t) => ev.filter((e) => e && e.t === t).length;
+  const resume = Math.min(20, Math.max(0, ((Number(entry.resumeLevel) || 0) - 1) * 5)); // 简历 AI 初评：L1 0 → L5 20
+  const tengyun = Math.min(20, 5 * n("工时系统")); // 工时：每条证据 5 分
+  const wiki = Math.min(10, 2.5 * n("Wiki")); // Wiki：每篇 2.5 分
+  const git = Math.min(10, 2.5 * n("GitLab")); // Git：每次 2.5 分
+  const jira = Math.min(10, 2.5 * n("Jira")); // Jira：每 issue 2.5 分
+  const project = Math.min(10, ev.filter((e) => e && e.t === "项目").reduce((s, e) => s + (Number(e.pts) || 3), 0));
+  return Math.min(80, round1(resume + tengyun + wiki + git + jira + project));
+}
+
+/** 技能分 = 过程分 + 自评（≤10）+ 领导评（≤10），上限 100；level 由分数门槛推导（20/40/60/80） */
+export function skillScore(person, sid) {
+  const entry = (person.skills || {})[sid] || {};
+  const process = processScore(person, sid);
+  const self = Math.max(0, Math.min(10, Number(entry.self) || 0));
+  const leader = Math.max(0, Math.min(10, Number(entry.leader) || 0));
+  const score = Math.min(100, round1(process + self + leader));
+  return { score, level: levelOfScore(score), process, self, leader };
+}
+
+/** 把 score / level 回写到 person.skills[sid]（前端雷达、技能树直接读 level） */
+export function recalcSkill(person, sid) {
+  if (!person || !person.skills || !person.skills[sid]) return null;
+  const r = skillScore(person, sid);
+  person.skills[sid].score = r.score;
+  person.skills[sid].level = r.level;
+  person.skills[sid].process = r.process;
+  return r;
+}
+
+export function recalcPerson(person) {
+  for (const sid of Object.keys((person && person.skills) || {})) recalcSkill(person, sid);
+}
+
+export function recalcAll(d) {
+  for (const p of d.people || []) recalcPerson(p);
+}
+
+// ---------------- 项目 = 打 Boss ----------------
+
+/** Boss 血量 = Σ 需求(min×20×count)；队伍战力 = Σ 成员按需求加权的技能分（同单位，比值 ≥1 可击杀） */
+export function bossStats(d, project) {
+  const needs = project.need || [];
+  const items = needs.map((n) => {
+    const min = Math.max(1, Number(n.min) || 1);
+    const count = Math.max(1, Number(n.count) || 1);
+    return { skill: n.skill, min, count, hp: min * 20 * count };
+  });
+  const maxHp = items.reduce((s, x) => s + x.hp, 0);
+  const people = d.people || [];
+  const team = (project.team || []).map((pid) => {
+    const p = people.find((x) => x.id === pid);
+    let power = 0;
+    for (const it of items) {
+      const sc = Math.min(100, Number((p && p.skills && p.skills[it.skill] && p.skills[it.skill].score) || 0));
+      power += (sc / 100) * it.hp;
+    }
+    return { pid, name: p ? p.name : pid, power: round1(power) };
+  });
+  const teamPower = round1(team.reduce((s, t) => s + t.power, 0));
+  const ratio = maxHp ? Math.round((teamPower / maxHp) * 100) / 100 : 0;
+  const gaps = items
+    .map((it) => {
+      let best = 0;
+      for (const pid of project.team || []) {
+        const p = people.find((x) => x.id === pid);
+        best = Math.max(best, Number((p && p.skills && p.skills[it.skill] && p.skills[it.skill].score) || 0));
+      }
+      return { skill: it.skill, need: it.min * 20, best: Math.round(best), ok: best >= it.min * 20 };
+    })
+    .filter((g) => !g.ok);
+  const killed = project.status === "已完成";
+  return { hp: killed ? 0 : maxHp, maxHp, teamPower, ratio, team, gaps, killed, boss: project.boss || null };
+}
+
+/** 项目结项 = 击杀 Boss：给参与成员的相关技能加「项目」证据（pts = 5 + 10×贡献占比），写 xpEvents */
+export function killBoss(d, project, actor) {
+  const stats = bossStats(d, project);
+  const rewards = [];
+  if (project.status === "已完成" && project.boss && project.boss.killedAt) return { stats, rewards };
+  const day = new Date().toISOString().slice(0, 10);
+  project.status = "已完成";
+  project.boss = { hp: 0, maxHp: stats.maxHp, killedAt: day, ratio: stats.ratio };
+  stats.killed = true;
+  stats.hp = 0;
+  stats.boss = project.boss;
+  d.xpEvents = d.xpEvents || [];
+  const needSkills = [...new Set((project.need || []).map((n) => n.skill))];
+  for (const t of stats.team) {
+    const p = (d.people || []).find((x) => x.id === t.pid);
+    if (!p) continue;
+    const share = stats.teamPower > 0 ? t.power / stats.teamPower : 0;
+    const exp = round1(5 + 10 * share);
+    p.skills = p.skills || {};
+    const targets = needSkills.filter((sid) => p.skills[sid]);
+    for (const sid of targets) {
+      const entry = p.skills[sid];
+      entry.ev = entry.ev || [];
+      entry.ev.push({ t: "项目", d: day, text: `击杀 Boss「${project.name}」（贡献 ${Math.round(share * 100)}%）`, pts: exp });
+      recalcSkill(p, sid);
+      d.xpEvents.unshift({
+        id: `X${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        at: new Date().toISOString(),
+        personId: p.id,
+        skillId: sid,
+        source: "project",
+        delta: exp,
+        reason: `击杀 Boss「${project.name}」`,
+        actor: actor || "系统",
+      });
+    }
+    rewards.push({ pid: p.id, name: p.name, exp, share: Math.round(share * 100), skills: targets });
+  }
+  d.xpEvents = d.xpEvents.slice(0, 500);
+  return { stats, rewards };
+}
+
+// ---------------- HRBP 战略视角 ----------------
+
+/** 团队战力排行 / 技能缺口 / 单点风险（某技能分 ≥60 的人只有 1 个） */
+export function teamStrategy(d) {
+  const people = d.people || [];
+  const byTeam = new Map();
+  for (const p of people) {
+    const key = p.unit || "未分组";
+    if (!byTeam.has(key)) byTeam.set(key, []);
+    byTeam.get(key).push(p);
+  }
+  const teams = [];
+  for (const [name, members] of byTeam) {
+    let sum = 0;
+    const maxBySkill = new Map();
+    for (const p of members) {
+      for (const [sid, e] of Object.entries(p.skills || {})) {
+        const sc = Number(e.score) || 0;
+        sum += sc;
+        maxBySkill.set(sid, Math.max(maxBySkill.get(sid) || 0, sc));
+      }
+    }
+    const topSkills = [...maxBySkill.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([sid, sc]) => ({ skill: sid, score: Math.round(sc) }));
+    teams.push({
+      team: name,
+      members: members.length,
+      strength: Math.round(sum),
+      efficiency: members.length ? Math.round((sum / members.length) * 10) / 10 : 0,
+      topSkills,
+    });
+  }
+  teams.sort((a, b) => b.strength - a.strength);
+
+  const risks = [];
+  for (const s of d.skills || []) {
+    const holders = people.filter((p) => Number((((p.skills || {})[s.id] || {}).score) || 0) >= 60);
+    if (holders.length === 1) risks.push({ skill: s.id, name: s.name, holder: holders[0].name });
+  }
+
+  const gaps = [];
+  for (const [name, members] of byTeam) {
+    const roles = [...new Set(members.map((p) => p.role).filter(Boolean))];
+    for (const rid of roles) {
+      for (const [sid, min] of d.roleReqs[rid] || []) {
+        const need = (Number(min) || 1) * 20;
+        const best = members.reduce((m, p) => Math.max(m, Number((((p.skills || {})[sid] || {}).score) || 0)), 0);
+        if (best < need) gaps.push({ team: name, role: rid, skill: sid, need, best: Math.round(best) });
+      }
+    }
+  }
+  gaps.sort((a, b) => b.need - b.best - (a.need - a.best));
+
+  return { teams, risks, gaps: gaps.slice(0, 15) };
+}

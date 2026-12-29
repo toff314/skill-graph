@@ -671,3 +671,57 @@ test("BOSS JD 拉取（用登录态搜关键词）：employee 403；没登录态
   assert.equal(noSession.status, 400);
   assert.equal(noSession.json.error.code, "BOSS_LOGIN");
 });
+
+test("技能标准 API：dedupe / standardize（AI 禁用时不改动） / verify 需 skill:write", async () => {
+  const dd = await req("POST", "/api/skills/dedupe", {}, "coe");
+  assert.equal(dd.status, 200);
+  assert.ok(Array.isArray(dd.json.data.merged));
+
+  const st = await req("POST", "/api/skills/standardize", {}, "coe");
+  assert.equal(st.status, 200);
+  assert.equal(st.json.data.mode, "rule"); // SKILLGRAPH_AI_DISABLED=1 → 不调用 LLM
+  assert.equal(st.json.data.updated, 0);
+
+  const v = await req("POST", "/api/skills/SEC01/verify", {}, "coe");
+  assert.equal(v.status, 200);
+  assert.equal(v.json.data.verified, true);
+
+  const emp = await req("POST", "/api/skills/SEC01/verify", {}, "employee");
+  assert.equal(emp.status, 403);
+});
+
+test("游戏化：自评 10 + 领导评 10、HRBP 战略、Boss 击杀", async () => {
+  // employee 是 p1 本人 → 可自评；不能评别人、不能给领导评
+  const s1 = await req("POST", "/api/people/p1/skills/SEC01/rate", { self: 7 }, "employee");
+  assert.equal(s1.status, 200);
+  assert.equal(s1.json.data.self, 7);
+  const deny1 = await req("POST", "/api/people/p2/skills/SEC01/rate", { self: 5 }, "employee");
+  assert.equal(deny1.status, 403);
+  const deny2 = await req("POST", "/api/people/p1/skills/SEC01/rate", { leader: 9 }, "employee");
+  assert.equal(deny2.status, 403);
+
+  // manager 给成员 leader 评
+  const l1 = await req("POST", "/api/people/p1/skills/SEC01/rate", { leader: 9 }, "manager");
+  assert.equal(l1.status, 200);
+  assert.equal(l1.json.data.leader, 9);
+  assert.ok(l1.json.data.score >= 16);
+
+  // HRBP 战略视角
+  const strat = await req("GET", "/api/team/strategy", undefined, "hrbp");
+  assert.equal(strat.status, 200);
+  assert.ok(Array.isArray(strat.json.data.teams));
+  const deniedStrat = await req("GET", "/api/team/strategy", undefined, "employee");
+  assert.equal(deniedStrat.status, 403);
+
+  // Boss 战：血量 / 战力 / 结项击杀
+  const boss = await req("GET", "/api/projects/P-CLOUD/boss", undefined, "manager");
+  assert.equal(boss.status, 200);
+  assert.ok(boss.json.data.maxHp > 0);
+  const deniedFinish = await req("POST", "/api/projects/P-CLOUD/boss/finish", {}, "employee");
+  assert.equal(deniedFinish.status, 403);
+  const fin = await req("POST", "/api/projects/P-CLOUD/boss/finish", {}, "manager");
+  assert.equal(fin.status, 200);
+  assert.ok(fin.json.data.stats.killed);
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.equal(boot.projects.find((x) => x.id === "P-CLOUD").status, "已完成");
+});

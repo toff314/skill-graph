@@ -133,6 +133,37 @@ async function autoPick() {
   const out = await store.run(() => api.autoPick(project.value.id, team.value).then((r) => api.updateTeam(project.value.id, r.team)), "已一键推荐");
   if (out) store.toast(`组队现有 ${out.team.length} 人`, "ok");
 }
+
+// ----- Boss 战（项目 = 打 Boss）-----
+const boss = ref(null);
+const bossLoading = ref(false);
+async function loadBoss() {
+  const id = project.value && project.value.id;
+  if (!id) return;
+  try {
+    boss.value = await api.bossStats(id);
+  } catch {
+    boss.value = null;
+  }
+}
+watch(
+  () => [projectId.value, JSON.stringify(project.value.need || []), (project.value.team || []).join(","), project.value.status],
+  loadBoss,
+  { immediate: true }
+);
+async function finishBoss() {
+  if (!confirm(`结项并击杀 Boss「${project.value.name}」？参与成员将获得技能经验。`)) return;
+  bossLoading.value = true;
+  try {
+    const out = await store.run(() => api.finishBoss(project.value.id));
+    if (out) {
+      store.toast(`Boss 已击杀！${out.rewards.length} 人获得经验`, "ok");
+      await loadBoss();
+    }
+  } finally {
+    bossLoading.value = false;
+  }
+}
 </script>
 
 <template>
@@ -155,6 +186,23 @@ async function autoPick() {
     <div v-else class="card" style="margin-bottom: 14px">
       <div class="small muted">
         项目描述：{{ project.description || "（无）" }}
+      </div>
+    </div>
+
+    <div v-if="boss" class="card" style="margin-bottom: 14px">
+      <h3>
+        Boss 战 · {{ project.name }}
+        <span class="badge" :class="boss.killed ? 'ok' : boss.ratio >= 1 ? 'info' : 'warn'">
+          {{ boss.killed ? "已击杀" : boss.ratio >= 1 ? "战力足够 · 可击杀" : "战力不足" }}
+        </span>
+        <button v-if="!boss.killed" class="btn danger small" :disabled="bossLoading" @click="finishBoss">结项 · 击杀 Boss</button>
+      </h3>
+      <div class="bar" style="height: 14px"><i :style="{ width: (boss.maxHp ? Math.round((boss.hp / boss.maxHp) * 100) : 0) + '%' }" style="background: #dc2626"></i></div>
+      <div class="small muted" style="margin-top: 4px">
+        Boss 血量 {{ boss.hp }} / {{ boss.maxHp }} · 队伍战力 {{ boss.teamPower }}（战力比 {{ boss.ratio }} · ≥ 1 可击杀）
+      </div>
+      <div v-if="boss.gaps.length" class="gap-box" style="margin-top: 8px">
+        <span v-for="g in boss.gaps" :key="g.skill" class="badge danger">{{ skillOf(D, g.skill).name }} 需 {{ g.need }} 分 / 队内最高 {{ g.best }}</span>
       </div>
     </div>
 

@@ -180,13 +180,18 @@ const canSwitchPerson = computed(() => store.role !== "employee");
 // 每个人填自己的采集配置（工时系统/ wiki 的 MCP 地址 + 其它 token）→ 保存后自动采集
 const showCreds = ref(false);
 const credsForm = ref({ tengyunMcpUrl: "", wikiMcpUrl: "", jiraMcpUrl: "", gitToken: "", jixiaoToken: "" });
-const credsCfg = [
-  { key: "tengyunMcpUrl", label: "工时 MCP 地址", placeholder: "https://mcp.example.com/tengyun/<你的token>" },
-  { key: "wikiMcpUrl", label: "Wiki MCP 地址", placeholder: "https://mcp.example.com/wiki/v1/<你的token>" },
-  { key: "jiraMcpUrl", label: "Jira MCP 地址（可选）", placeholder: "https://mcp.example.com/jira/v2/<你的token>" },
-  { key: "gitToken", label: "Git Token", placeholder: "GitLab Personal Access Token" },
-  { key: "jixiaoToken", label: "绩效系统 Token（authorization）", placeholder: "jixiao authorization 头" },
-];
+// 插件驱动显示：只显示已安装插件对应的采集字段
+const installedPlugins = computed(() => new Set((D.value.plugins || []).filter((p) => p.installed).map((p) => p.id)));
+const hasPlugin = (id) => installedPlugins.value.has(id);
+const credsCfg = computed(() =>
+  [
+    { key: "tengyunMcpUrl", plugin: "tengyun", label: "工时 MCP 地址", placeholder: "https://mcp.example.com/tengyun/<你的token>" },
+    { key: "wikiMcpUrl", plugin: "wiki", label: "Wiki MCP 地址", placeholder: "https://mcp.example.com/wiki/v1/<你的token>" },
+    { key: "jiraMcpUrl", plugin: "", label: "Jira MCP 地址（可选）", placeholder: "https://mcp.example.com/jira/v2/<你的token>" },
+    { key: "gitToken", plugin: "git", label: "Git Token", placeholder: "GitLab Personal Access Token" },
+    { key: "jixiaoToken", plugin: "jixiao", label: "绩效系统 Token（authorization）", placeholder: "jixiao authorization 头" },
+  ].filter((c) => !c.plugin || hasPlugin(c.plugin))
+);
 function openCreds() {
   const c = (person.value && person.value.creds) || {};
   credsForm.value = {
@@ -236,6 +241,16 @@ const evidence = computed(() => {
 function switchPerson(e) {
   personId.value = e.target.value;
   skillId.value = null;
+}
+
+// 游戏化评分：本人自评（0–10）+ 领导评（0–10）
+const canLeader = computed(() => ["manager", "hrbp", "coe", "admin"].includes(store.role));
+async function rateSkill(body) {
+  if (!evidence.value) return;
+  const pid = person.value.id;
+  const sid = evidence.value.sid;
+  const out = await store.run(() => api.rateSkill(pid, sid, body));
+  if (out) store.toast(`技能分 ${out.score} · L${out.level}（自评 ${out.self} + 领导评 ${out.leader}）`, "ok");
 }
 </script>
 
@@ -345,6 +360,7 @@ function switchPerson(e) {
               <span class="dots">
                 <i v-for="i in 5" :key="i" :class="{ on: i <= person.skills[sid].level }"></i>
               </span>
+              <span class="small muted">{{ Math.round(person.skills[sid].score || 0) }} 分</span>
               <span class="badge" :class="STATUS_CLS[person.skills[sid].status]">{{ STATUS_TXT[person.skills[sid].status] }}</span>
             </div>
           </div>
@@ -356,8 +372,21 @@ function switchPerson(e) {
       <h3>
         证据链 · {{ evidence.sk.name }}
         <span class="badge" :class="STATUS_CLS[evidence.s.status]">{{ STATUS_TXT[evidence.s.status] }}</span>
-        <span class="hint">{{ evidence.sk.cat }} · L{{ evidence.s.level }} · 来源：{{ (evidence.sk.src || []).join(" / ") }}</span>
+        <span class="hint">{{ evidence.sk.cat }} · L{{ evidence.s.level }} · {{ evidence.s.score || 0 }} 分 · 来源：{{ (evidence.sk.src || []).join(" / ") }}</span>
       </h3>
+      <div class="rating-row" style="display: flex; gap: 14px; align-items: center; margin: 8px 0; flex-wrap: wrap">
+        <span class="small muted">
+          技能分 {{ evidence.s.score || 0 }} / 100 = 过程 {{ evidence.s.process || 0 }} + 自评 {{ evidence.s.self || 0 }} + 领导评 {{ evidence.s.leader || 0 }}
+        </span>
+        <label v-if="isSelf" class="small">
+          自评（0–10）
+          <input type="number" min="0" max="10" step="1" :value="evidence.s.self || 0" style="width: 64px" @change="(e) => rateSkill({ self: Number(e.target.value) })" />
+        </label>
+        <label v-if="canLeader" class="small">
+          领导评（0–10）
+          <input type="number" min="0" max="10" step="1" :value="evidence.s.leader || 0" style="width: 64px" @change="(e) => rateSkill({ leader: Number(e.target.value) })" />
+        </label>
+      </div>
       <div class="evidence-list">
         <div v-for="(e, i) in evidence.evs" :key="i" class="ev-item">
           <span class="ev-type">{{ e.t }}</span>

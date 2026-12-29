@@ -3,12 +3,14 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Heatmap from "./Heatmap.vue";
 import Graph from "./Graph.vue";
+import Strategy from "./Strategy.vue";
 
 const route = useRoute();
 const router = useRouter();
 const TABS = [
   ["heatmap", "技能地图"],
   ["graph", "技能图谱"],
+  ["strategy", "战略视角"],
 ];
 const tab = computed({
   get: () => (TABS.some(([k]) => k === route.query.tab) ? route.query.tab : "heatmap"),
@@ -22,6 +24,7 @@ const tab = computed({
       <button v-for="[k, n] in TABS" :key="k" class="tab-btn" :class="{ active: tab === k }" @click="tab = k">{{ n }}</button>
     </div>
     <Heatmap v-if="tab === 'heatmap'" />
-    <Graph v-else />
+    <Graph v-else-if="tab === 'graph'" />
+    <Strategy v-else />
   </div>
 </template>

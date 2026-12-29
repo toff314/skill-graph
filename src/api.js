@@ -40,6 +40,9 @@ export const api = {
   createSkill: (body) => request("POST", "/api/skills", body),
   updateSkill: (id, body) => request("PUT", `/api/skills/${encodeURIComponent(id)}`, body),
   deleteSkill: (id) => request("DELETE", `/api/skills/${encodeURIComponent(id)}`),
+  dedupeSkills: () => request("POST", "/api/skills/dedupe"),
+  standardizeSkills: () => request("POST", "/api/skills/standardize"),
+  verifySkill: (id) => request("POST", `/api/skills/${encodeURIComponent(id)}/verify`),
   // projects
   createProject: (body) => request("POST", "/api/projects", body),
   updateProject: (id, body) => request("PUT", `/api/projects/${encodeURIComponent(id)}`, body),
@@ -57,6 +60,12 @@ export const api = {
   reanalyzeResume: (id, body) => request("POST", `/api/people/${encodeURIComponent(id)}/resume`, body),
   saveInterest: (body) => request("POST", "/api/interest/result", body),
   updatePersonSkill: (pid, sid, body) => request("PUT", `/api/people/${pid}/skills/${sid}`, body),
+  rateSkill: (pid, sid, body) => request("POST", `/api/people/${pid}/skills/${sid}/rate`, body),
+  // Boss 战（项目 = 打 Boss）
+  bossStats: (id) => request("GET", `/api/projects/${encodeURIComponent(id)}/boss`),
+  finishBoss: (id) => request("POST", `/api/projects/${encodeURIComponent(id)}/boss/finish`),
+  // HRBP 战略视角
+  teamStrategy: () => request("GET", "/api/team/strategy"),
   // staffing
   match: (projectId) => request("POST", "/api/staffing/match", { projectId }),
   updateRoleReqs: (rid, reqs) => request("PUT", `/api/roles/${encodeURIComponent(rid)}/reqs`, { reqs }),

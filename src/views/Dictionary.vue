@@ -82,13 +82,43 @@ async function removeSkill() {
   const out = await store.run(() => api.deleteSkill(selected.value.id), "技能已删除");
   if (out) sel.value = null;
 }
+
+// 技能标准治理：同义词去重 / AI 补全 def+levels / COE 确认
+const standardizing = ref(false);
+async function runDedupe() {
+  const out = await store.run(() => api.dedupeSkills());
+  if (out) {
+    const msg = out.merged.length ? `已合并：${out.merged.map(([a, b]) => `${a}→${b}`).join("、")}` : "没有发现重复技能";
+    store.toast(msg, "ok");
+  }
+}
+async function runStandardize() {
+  standardizing.value = true;
+  try {
+    const out = await store.run(() => api.standardizeSkills());
+    if (out) {
+      const ok = out.mode === "llm";
+      store.toast(ok ? `AI 已补全 ${out.updated} 个技能${out.model ? " · " + out.model : ""}` : out.message || "未补全", ok ? "ok" : "error");
+    }
+  } finally {
+    standardizing.value = false;
+  }
+}
+async function verifySkill() {
+  if (!selected.value) return;
+  await store.run(() => api.verifySkill(selected.value.id), "已确认标准");
+}
 </script>
 
 <template>
   <div>
     <div class="page-head">
       <div><h1>技能词典</h1><p class="sub">技能定义 · 等级 · 认证方式 · 来源（O*NET / JD / 绩效 / 简历 / 治理）</p></div>
-      <button class="btn primary" @click="openAdd">+ 新增技能</button>
+      <div class="inline-actions">
+        <button class="btn ghost small" @click="runDedupe">去重合并</button>
+        <button class="btn ghost small" :disabled="standardizing" @click="runStandardize">{{ standardizing ? "AI 补全中…" : "AI 补全标准" }}</button>
+        <button class="btn primary" @click="openAdd">+ 新增技能</button>
+      </div>
     </div>
 
     <div v-if="candidates.length" class="card" style="margin-bottom: 14px">
@@ -140,7 +170,10 @@ async function removeSkill() {
           <button class="btn ghost small" @click="openEdit">编辑</button>
           <button class="btn danger small" @click="removeSkill">删除</button>
         </h3>
-        <p class="small muted" style="margin: 0 0 6px">{{ selected.def }}</p>
+        <p class="small muted" style="margin: 0 0 6px">
+          {{ selected.def }}
+          <span v-if="(selected.aliases || []).length"> · 别名：{{ selected.aliases.join("、") }}</span>
+        </p>
         <div v-for="l in D.levels" :key="l.n" class="lv-desc"><b>{{ l.name }}</b><span>{{ (selected.levels && selected.levels[l.n - 1]) || l.desc }}</span></div>
         <div class="small muted" style="margin-top: 6px">认证方式：项目证据 + 上级 / 评委确认；来源：{{ (selected.src || []).join(" / ") }}</div>
         <div v-if="selected.refs && selected.refs.length" class="mt14">
@@ -154,7 +187,14 @@ async function removeSkill() {
           </div>
         </div>
         <div class="small muted" style="margin-top: 6px">
-          校验：<span class="badge ok">已交叉校验</span> {{ selected.verifiedAt || "" }}
+          <template v-if="selected.verified">
+            校验：<span class="badge ok">已确认</span> {{ selected.verifiedAt || "" }}
+          </template>
+          <template v-else>
+            校验：<span class="badge warn">待 COE 确认</span>
+            <button class="btn primary small" @click="verifySkill">确认标准</button>
+          </template>
+          <span v-if="selected.standardizedBy"> · AI 补全 {{ selected.standardizedAt || "" }}</span>
         </div>
       </div>
     </div>

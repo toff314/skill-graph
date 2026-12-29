@@ -5,6 +5,7 @@
 import { openMcp } from "./mcp.js";
 import { KEYWORD_HINTS } from "./ai.js";
 import { extractResumeKeywords } from "./resume.js";
+import { recalcPerson } from "./xp.js";
 import { categoryOfKeyword, ensureCategory } from "./jd.js";
 
 function arr(x) {
@@ -238,6 +239,7 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
     out.jira = { total: jira.total, matched: matches.length };
   }
 
+  recalcPerson(person); // 技能分随采集结果重算
   return out;
 }
 

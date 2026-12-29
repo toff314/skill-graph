@@ -1,5 +1,6 @@
 import express from "express";
 import { execFile } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -13,6 +14,8 @@ import { peopleForRole } from "./visibility.js";
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
+import { dedupeSkills, standardizeSkillsWithLlm } from "./standards.js";
+import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { searchBossJd } from "./bossjd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
@@ -254,6 +257,7 @@ export function createApp(store) {
   }
 
   app.get("/api/bootstrap", (req, res) => {
+    recalcAll(store.data); // 技能分随数据源变化实时重算（分数化等级）
     // 数据可见性分级：按角色裁剪 people（本人全量 / HR 全量 / 主管技能+负荷 / 同事技能标签）
     const data = {
       ...store.data,
@@ -293,6 +297,22 @@ export function createApp(store) {
     }
   });
 
+  /** 插件的 data 文件（如 grade 的任职资格标准）→ 写入 store.data（安装时加载） */
+  function applyPluginData(plugin) {
+    if (!plugin || !plugin.data) return "";
+    const file = path.join(REPO_ROOT, "plugins", plugin.dir || plugin.id, plugin.data);
+    if (!fs.existsSync(file)) throw new Error(`插件数据文件不存在：${plugin.data}`);
+    const j = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (plugin.id === "grade") {
+      store.data.meta = store.data.meta || {};
+      store.data.meta.gradeBands = j.gradeBands || [];
+      store.data.meta.gradeNote = j.gradeNote || "";
+      store.data.meta.gradeStandards = j.gradeStandards || {};
+      return "已加载任职资格标准";
+    }
+    return "";
+  }
+
   // 安装插件：执行插件的 install 动作（如 onet 下载离线库到默认目录 server/data/onet），成功后加入已安装
   app.post("/api/plugins/:id/install", requirePerm("*"), async (req, res) => {
     const tenant = tenantId();
@@ -309,11 +329,19 @@ export function createApp(store) {
         return fail(res, 500, "INSTALL_FAILED", `安装失败：${e.message}`);
       }
     }
+    let loaded = "";
+    if (plugin.data) {
+      try {
+        loaded = applyPluginData(plugin) || "";
+      } catch (e) {
+        return fail(res, 500, "INSTALL_FAILED", `插件数据加载失败：${e.message}`);
+      }
+    }
     const installed = [...new Set([...(store.data.pluginInstalled || []), plugin.id])];
     store.data.pluginInstalled = installed;
-    store.audit(req.actor, "plugin.install", plugin.id, plugin.install ? plugin.install.target || "install" : "启用");
+    store.audit(req.actor, "plugin.install", plugin.id, plugin.install ? plugin.install.target || "install" : loaded || "启用");
     store.save();
-    ok(res, { id: plugin.id, installed, log: String(log).slice(-2000) });
+    ok(res, { id: plugin.id, installed, log: String(log).slice(-2000), loaded });
   });
 
   // 页面配置插件参数（存运行时数据 store.data.pluginConfig[id]；不写仓库文件）
@@ -388,6 +416,36 @@ export function createApp(store) {
     store.audit(req.actor, "skill.delete", id, removed.name);
     store.save();
     ok(res, { id });
+  });
+
+  // ---------------- 技能标准：去重 / AI 补全 / COE 确认（docs/prd-gamification.md §3） ----------------
+  app.post("/api/skills/dedupe", requirePerm("skill:write"), (req, res) => {
+    const d = store.data;
+    const merged = dedupeSkills(d);
+    store.audit(req.actor, "skill.dedupe", "", merged.map(([a, b]) => `${a}→${b}`).join(", ") || "无重复");
+    store.save();
+    ok(res, { merged, total: d.skills.length });
+  });
+
+  app.post("/api/skills/standardize", requirePerm("skill:write"), async (req, res) => {
+    const d = store.data;
+    const ids = req.body && Array.isArray(req.body.ids) ? req.body.ids : null;
+    const todo = (d.skills || []).filter((s) => !ids || ids.includes(s.id));
+    const out = await standardizeSkillsWithLlm(d, { skills: todo, llm: d.llm });
+    store.audit(req.actor, "skill.standardize", "", `${out.updated} 个技能（${out.mode}${out.model ? " · " + out.model : ""}）`);
+    store.save();
+    ok(res, out);
+  });
+
+  app.post("/api/skills/:id/verify", requirePerm("skill:write"), (req, res) => {
+    const d = store.data;
+    const s = d.skills.find((x) => x.id === req.params.id);
+    if (!s) return fail(res, 404, "NOT_FOUND", "技能不存在");
+    s.verified = true;
+    s.verifiedAt = new Date().toISOString().slice(0, 10);
+    store.audit(req.actor, "skill.verify", s.id, s.name);
+    store.save();
+    ok(res, s);
   });
 
   // ---------------- skill candidates (词典外候选) ----------------
@@ -532,6 +590,31 @@ export function createApp(store) {
     ok(res, p);
   });
 
+  // Boss 战：血量 / 队伍战力 / 缺口
+  app.get("/api/projects/:id/boss", (req, res) => {
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    ok(res, bossStats(d, p));
+  });
+
+  // 项目结项 = 击杀 Boss → 成员获得技能经验
+  app.post("/api/projects/:id/boss/finish", requirePerm("project:write"), (req, res) => {
+    const d = store.data;
+    const p = d.projects.find((x) => x.id === req.params.id);
+    if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
+    const out = killBoss(d, p, req.actor);
+    store.audit(req.actor, "boss.kill", p.id, `战力比 ${out.stats.ratio}，发放 ${out.rewards.length} 人`);
+    store.save();
+    ok(res, out);
+  });
+
+  // HRBP 战略视角：团队战力 / 效率 / 缺口 / 单点风险
+  app.get("/api/team/strategy", (req, res) => {
+    if (!["hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要 HRBP / COE / 管理员权限");
+    ok(res, teamStrategy(store.data));
+  });
+
   app.post("/api/projects/:id/ai-suggest", requirePerm("project:write"), async (req, res) => {
     const d = store.data;
     const p = d.projects.find((x) => x.id === req.params.id);
@@ -610,12 +693,14 @@ export function createApp(store) {
       const prev = person.skills[sid];
       if (prev) {
         prev.level = Math.max(Number(prev.level) || 0, level);
+        prev.resumeLevel = Math.max(Number(prev.resumeLevel) || 0, level);
         prev.ev = prev.ev || [];
         if (!prev.ev.some((e) => e.t === "简历" && e.text === text)) prev.ev.push({ t: "简历", d: today, text });
       } else {
-        person.skills[sid] = { level, status: "pending", ev: [{ t: "简历", d: today, text }] };
+        person.skills[sid] = { level, resumeLevel: level, status: "pending", ev: [{ t: "简历", d: today, text }] };
       }
     }
+    recalcPerson(person);
     person.resume = {
       file,
       chars,
@@ -745,6 +830,44 @@ export function createApp(store) {
     store.audit(req.actor, "people.skill.update", person.id, `${req.params.sid} -> L${parsed.data.level}`);
     store.save();
     ok(res, person);
+  });
+
+  // 自评 / 领导评（各 0–10 分）：本人只能给自己 self，主管/HR/COE/管理员可以给成员 leader
+  app.post("/api/people/:pid/skills/:sid/rate", (req, res) => {
+    const parsed = z
+      .object({ self: z.number().min(0).max(10).optional(), leader: z.number().min(0).max(10).optional(), note: z.string().trim().max(200).optional() })
+      .safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const person = d.people.find((x) => x.id === req.params.pid);
+    if (!person) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const skill = d.skills.find((s) => s.id === req.params.sid);
+    if (!skill) return fail(res, 400, "VALIDATION", "技能不存在");
+    const isSelf = !!req.account.personId && req.account.personId === person.id;
+    const isLeader = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
+    if (parsed.data.self !== undefined && !isSelf) return fail(res, 403, "FORBIDDEN", "只能给自己自评");
+    if (parsed.data.leader !== undefined && !isLeader) return fail(res, 403, "FORBIDDEN", "只有主管 / HR / COE / 管理员可以给成员评分");
+    person.skills = person.skills || {};
+    const entry = person.skills[req.params.sid] || (person.skills[req.params.sid] = { ev: [] });
+    if (parsed.data.self !== undefined) entry.self = parsed.data.self;
+    if (parsed.data.leader !== undefined) entry.leader = parsed.data.leader;
+    const r = recalcSkill(person, req.params.sid);
+    const day = new Date().toISOString().slice(0, 10);
+    d.xpEvents = d.xpEvents || [];
+    d.xpEvents.unshift({
+      id: `X${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      personId: person.id,
+      skillId: req.params.sid,
+      source: parsed.data.leader !== undefined ? "leader" : "self",
+      delta: parsed.data.leader !== undefined ? parsed.data.leader : parsed.data.self,
+      reason: parsed.data.note || (parsed.data.leader !== undefined ? "领导评" : "自评"),
+      actor: req.actor,
+    });
+    d.xpEvents = d.xpEvents.slice(0, 500);
+    store.audit(req.actor, "skill.rate", `${person.id}/${req.params.sid}`, JSON.stringify({ self: parsed.data.self, leader: parsed.data.leader }));
+    store.save();
+    ok(res, { score: r.score, level: r.level, process: r.process, self: r.self, leader: r.leader });
   });
 
   // 职业兴趣测评结果（O*NET / RIASEC）：只存一份（当前登录用户）

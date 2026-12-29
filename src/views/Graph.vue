@@ -13,7 +13,12 @@ const qa = ref("SEC04");
 const qb = ref("SEC01");
 const maxLoad = ref(80);
 
-const graph = computed(() => layoutGraph(buildGraph(D.value, mode.value, "p1"), 980, 560));
+const meId = computed(() => (D.value.me && D.value.me.personId) || "");
+const graph = computed(() => {
+  if (!D.value.people.length) return { nodes: [], links: [] };
+  const pid = meId.value || D.value.people[0].id;
+  return layoutGraph(buildGraph(D.value, mode.value, pid), 980, 560);
+});
 const byId = computed(() => Object.fromEntries(graph.value.nodes.map((n) => [n.id, n])));
 
 const linksSvg = computed(() =>

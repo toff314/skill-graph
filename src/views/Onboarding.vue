@@ -7,6 +7,7 @@ import { api } from "../api.js";
 const store = useAppStore();
 const router = useRouter();
 const D = computed(() => store.data);
+const hasRoles = computed(() => (D.value.roles || []).length > 0);
 
 const form = ref({ name: "", role: "", gradeP: "", gradeT: "", unit: "", email: "", load: 60 });
 const resume = ref(null);
@@ -69,10 +70,11 @@ async function submit() {
       <div class="form-row"><label>姓名 *</label><input v-model="form.name" placeholder="例如：张三" /></div>
       <div class="form-row">
         <label>岗位 *</label>
-        <select v-model="form.role">
+        <select v-if="hasRoles" v-model="form.role">
           <option value="" disabled>请选择</option>
           <option v-for="r in D.roles" :key="r.id" :value="r.id">{{ r.name }}</option>
         </select>
+        <input v-else v-model="form.role" placeholder="例如：后端开发 / 安全研究（岗位词典待导入，先手填）" />
       </div>
       <div class="form-grid">
         <div class="form-row"><label>职级 P</label><input v-model="form.gradeP" placeholder="P3" /></div>

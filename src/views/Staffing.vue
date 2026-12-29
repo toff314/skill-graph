@@ -9,7 +9,8 @@ const D = computed(() => store.data);
 const worklogName = computed(() => ((D.value.meta.evidenceSources || []).find((s) => s.id === "tengyun") || {}).name || "工时");
 
 const projectId = ref("P-CLOUD");
-const project = computed(() => D.value.projects.find((p) => p.id === projectId.value) || D.value.projects[0]);
+const EMPTY_PROJECT = { id: "", name: "", status: "", description: "", need: [], team: [] };
+const project = computed(() => D.value.projects.find((p) => p.id === projectId.value) || D.value.projects[0] || EMPTY_PROJECT);
 
 watch(
   () => D.value.projects,
@@ -143,12 +144,15 @@ async function autoPick() {
           <option v-for="x in D.projects" :key="x.id" :value="x.id">{{ x.name }} · {{ x.status }}</option>
         </select>
         <button class="btn ghost small" @click="openCreate">+ 新建项目</button>
-        <button class="btn ghost small" @click="openEdit">编辑</button>
-        <button class="btn danger small" @click="removeProject">删除</button>
+        <button class="btn ghost small" :disabled="!D.projects.length" @click="openEdit">编辑</button>
+        <button class="btn danger small" :disabled="!D.projects.length" @click="removeProject">删除</button>
       </div>
     </div>
 
-    <div class="card" style="margin-bottom: 14px">
+    <div v-if="!D.projects.length" class="card" style="margin-bottom: 14px">
+      <span class="small muted">还没有项目 —— 点右上角「+ 新建项目」开始（项目 → 技能需求 → 匹配候选 → 组队）。</span>
+    </div>
+    <div v-else class="card" style="margin-bottom: 14px">
       <div class="small muted">
         项目描述：{{ project.description || "（无）" }}
       </div>

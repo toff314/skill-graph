@@ -15,17 +15,17 @@ test("plugins: 扫描 plugins/ 清单，字段完整且 id = 目录名", () => {
   }
 });
 
-test("plugins: 租户安装列表（qianxin 默认装 tengyun/jixiao，demo 只装通用）", () => {
+test("plugins: 租户安装列表（qianxin 清空后未装任何插件；demo 装通用插件）", () => {
   const qx = readTenantInstalled("qianxin");
-  assert.ok(qx.includes("tengyun") && qx.includes("jixiao") && qx.includes("boss") && qx.includes("onet"));
+  assert.deepEqual(qx, []);
 
   const demo = readTenantInstalled("demo");
   assert.ok(demo.includes("git") && demo.includes("onet") && demo.includes("boss"));
   assert.ok(!demo.includes("tengyun"));
 
   const qxTengyun = pluginsForTenant("qianxin").find((p) => p.id === "tengyun");
-  assert.equal(qxTengyun.installed, true);
-  assert.equal(qxTengyun.compatible, true);
+  assert.equal(qxTengyun.installed, false);
+  assert.equal(qxTengyun.compatible, true); // 兼容 qianxin，只是尚未安装
 
   const demoTengyun = pluginsForTenant("demo").find((p) => p.id === "tengyun");
   assert.equal(demoTengyun.installed, false);

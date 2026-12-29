@@ -8,6 +8,8 @@ import { createApp } from "../server/app.js";
 import { scoreInterest } from "../server/interest.js";
 
 process.env.SKILLGRAPH_AI_DISABLED = "1";
+// 测试用「示例公司」完整样例租户（qianxin 已清空为初始环境）
+process.env.SKILLGRAPH_TENANT = "demo";
 
 const tmpFile = path.join(os.tmpdir(), `skill-graph-test-${Date.now()}.json`);
 const store = createStore(tmpFile);
@@ -255,7 +257,7 @@ test("plugins: 列表接口 + 非管理员不能改安装列表 + 未知插件 4
   const list = await req("GET", "/api/plugins", undefined, "employee");
   assert.equal(list.status, 200);
   assert.ok(list.json.data.plugins.some((p) => p.id === "boss" && p.kind === "jd"));
-  assert.ok(list.json.data.installed.includes("tengyun"));
+  assert.ok(list.json.data.installed.includes("git"));
 
   const denied = await req("PUT", "/api/plugins", { installed: ["git"] }, "coe");
   assert.equal(denied.status, 403);

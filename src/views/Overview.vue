@@ -27,7 +27,7 @@ const st = computed(() => {
     pending,
     self,
     covered: covered.size,
-    coverage: Math.round((covered.size / D.value.skills.length) * 100),
+    coverage: D.value.skills.length ? Math.round((covered.size / D.value.skills.length) * 100) : 0,
   };
 });
 

@@ -91,7 +91,7 @@ async function saveRetro() {
       <template v-else-if="tab === 'process'">
         <div class="kpis" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 14px">
           <div class="card kpi" style="box-shadow: none"><div class="kpi-label">过程记录</div><div class="num">{{ doneCheckins }}/{{ perf.checkins.length }}</div><div class="kpi-note">check-in 节点</div></div>
-          <div class="card kpi" style="box-shadow: none"><div class="kpi-label">累计工时</div><div class="num">328h</div><div class="kpi-note">2026-11 ~ 12</div></div>
+          <div class="card kpi" style="box-shadow: none"><div class="kpi-label">累计工时</div><div class="num">{{ perf.totalHours ? perf.totalHours + "h" : "—" }}</div><div class="kpi-note">{{ perf.totalHours ? perf.hoursRange || "" : worklogName + " · 未采集" }}</div></div>
           <div class="card kpi" style="box-shadow: none"><div class="kpi-label">自动沉淀证据</div><div class="num">{{ perf.workEvidence.length }}</div><div class="kpi-note">{{ worklogName }} · 工时 / 任务</div></div>
           <div class="card kpi" style="box-shadow: none"><div class="kpi-label">待确认技能证据</div><div class="num">{{ pendingSug.length }}</div><div class="kpi-note">AI 抽取</div></div>
         </div>

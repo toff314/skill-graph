@@ -483,7 +483,8 @@ export function createApp(store) {
 
   function createPersonRecord(v, actor) {
     const d = store.data;
-    if (!d.roles.some((r) => r.id === v.role)) return { code: 400, kind: "VALIDATION", msg: `未知岗位：${v.role}` };
+    // 岗位词典为空（空环境）时，问卷里填的岗位先自由记录；有岗位词典后必须属于词典
+    if (d.roles.length && !d.roles.some((r) => r.id === v.role)) return { code: 400, kind: "VALIDATION", msg: `未知岗位：${v.role}` };
     if (d.people.some((p) => p.name === v.name)) return { code: 409, kind: "CONFLICT", msg: `已有同名成员：${v.name}` };
 
     let resume = null;
@@ -499,7 +500,7 @@ export function createApp(store) {
       id: nextPersonId(d.people),
       name: v.name,
       role: v.role,
-      title: v.title || (d.roles.find((r) => r.id === v.role) || {}).name || "",
+      title: v.title || (d.roles.find((r) => r.id === v.role) || {}).name || v.role,
       load: v.load ?? 60,
       gradeP: v.gradeP || "",
       gradeT: v.gradeT || "",
@@ -550,7 +551,7 @@ export function createApp(store) {
     const d = store.data;
     const p = d.people.find((x) => x.id === req.params.id);
     if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
-    if (parsed.data.role && !d.roles.some((r) => r.id === parsed.data.role)) {
+    if (parsed.data.role && d.roles.length && !d.roles.some((r) => r.id === parsed.data.role)) {
       return fail(res, 400, "VALIDATION", `未知岗位：${parsed.data.role}`);
     }
     Object.assign(p, parsed.data);

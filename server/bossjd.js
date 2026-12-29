@@ -3,7 +3,9 @@
  *   GET /wapi/zpgeek/search/joblist.json?query=&city=&page=&pageSize=
  *   GET /wapi/zpgeek/job/detail.json?securityId=&lid= → postDescription（详情）
  * 请求头和 boss-cli/lib/http.js 一致（cookie / token / zp_token / traceid）。
+ * code=37 环境异常时调用 solveBossGateway 浏览器解 __zp_stoken__ 后重放。
  */
+import { solveBossGateway } from "./bosslogin.js";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
 const TRACE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 
@@ -32,7 +34,7 @@ function headersFor(session) {
   return h;
 }
 
-async function bossGet(session, pathname, params) {
+async function bossGetRaw(session, pathname, params) {
   const qs = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
@@ -41,7 +43,21 @@ async function bossGet(session, pathname, params) {
     headers: headersFor(session),
     signal: AbortSignal.timeout(30000),
   });
-  const json = await resp.json();
+  return resp.json();
+}
+
+async function bossGet(session, pathname, params) {
+  let json = await bossGetRaw(session, pathname, params);
+  // code=37 环境异常：缺/过期 __zp_stoken__；照 boss-cli/lib/http.js 的逻辑用浏览器解一下再重放（最多解 2 次）
+  for (let i = 0; i < 2 && json && json.code === 37 && json.zpData && json.zpData.seed; i++) {
+    console.log(`[boss-jd] ${pathname} code=37 → 网关校验（第 ${i + 1} 次）…`);
+    try {
+      session.cookies = await solveBossGateway(session, json.zpData);
+    } catch (e) {
+      throw new Error(`BOSS ${pathname} code=37 环境异常，网关校验失败：${e.message}`);
+    }
+    json = await bossGetRaw(session, pathname, params);
+  }
   if (!json || json.code !== 0) throw new Error(`BOSS ${pathname} code=${json && json.code} ${(json && json.message) || ""}`);
   return json.zpData || {};
 }

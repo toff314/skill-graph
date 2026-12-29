@@ -120,6 +120,93 @@ async function waitSock() {
   for (let i = 0; i < 30 && !fs.existsSync(sock); i++) await sleep(100);
 }
 
+/**
+ * 求解 BOSS 网关校验（code=37 环境异常）：照站点逻辑在 Xvfb 里开 Chrome 走一遍 security.html，
+ * 让页面自己算 __zp_stoken__，再把新 cookie 列表交回去更新 session。
+ */
+export async function solveBossGateway(session, zpData) {
+  const display = ensureDisplay();
+  await waitSock();
+  const require = createRequire(import.meta.url);
+  const puppeteer = require(path.join(BOSS_CLI_DIR, "node_modules", "puppeteer-core"));
+  const keepDebugPath = path.join(BOSS_CLI_DIR, "lib", "keep-debug.js");
+  const keepDebug = fs.existsSync(keepDebugPath) ? fs.readFileSync(keepDebugPath, "utf8") : "";
+  const browser = await puppeteer.launch({
+    executablePath: findChrome(),
+    headless: false,
+    ignoreDefaultArgs: ["--enable-automation"],
+    args: [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-blink-features=AutomationControlled",
+      "--window-size=1200,860",
+    ],
+    defaultViewport: { width: 1200, height: 860 },
+    userDataDir: path.join(os.tmpdir(), "sg-boss-gateway-profile"),
+    env: { ...process.env, DISPLAY: display },
+  });
+  try {
+    const page = (await browser.pages())[0] || (await browser.newPage());
+    const cdp = await page.createCDPSession();
+    await cdp.send("Page.enable");
+    if (keepDebug) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: keepDebug });
+    await page.setUserAgent(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    );
+    for (const c of session.cookies || []) {
+      try {
+        await page.setCookie({
+          name: c.name,
+          value: c.value,
+          domain: c.domain || ".zhipin.com",
+          path: c.path || "/",
+          secure: !!c.secure,
+          httpOnly: !!c.httpOnly,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+    const su =
+      "https://www.zhipin.com/web/passport/zp/security.html" +
+      "?seed=" + encodeURIComponent(zpData.seed) +
+      "&name=" + encodeURIComponent(zpData.name) +
+      "&ts=" + encodeURIComponent(zpData.ts) +
+      "&callbackUrl=" + encodeURIComponent("https://www.zhipin.com/beijing/");
+    await page.goto(su, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+    let redirected = false;
+    const start = Date.now();
+    while (Date.now() - start < 25000) {
+      await sleep(1000);
+      if (String(page.url()).includes("_security_check")) {
+        redirected = true;
+        break;
+      }
+    }
+    if (!redirected) throw new Error("网关校验超时（未跳回回调页）");
+    const all = await getAllCookies(browser, page, cdp);
+    const zc = all.filter((c) => String(c.domain).includes("zhipin"));
+    if (!zc.some((c) => c.name === "__zp_stoken__" && c.value)) throw new Error("网关校验后没有拿到 __zp_stoken__");
+    return zc.map((c) => ({
+      name: c.name,
+      value: c.value,
+      domain: c.domain,
+      path: c.path,
+      secure: !!c.secure,
+      httpOnly: !!c.httpOnly,
+      expires: c.expires,
+    }));
+  } finally {
+    try {
+      await browser.close();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 export async function closeBossLogin(userId) {
   const s = sessions.get(userId);
   if (!s) return;

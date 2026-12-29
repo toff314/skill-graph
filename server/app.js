@@ -866,6 +866,7 @@ export function createApp(store) {
       store.save();
       ok(res, { fetched: jobs.length, added, updated, total: d.jds.length });
     } catch (e) {
+      store.save(); // 网关校验可能已刷新 session cookie，失败也落盘
       fail(res, 500, "BOSS_JD", `拉取 JD 失败：${e.message}`);
     }
   });

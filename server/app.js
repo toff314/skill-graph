@@ -111,17 +111,34 @@ export function createApp(store) {
     return (store.data.meta && store.data.meta.tenant && store.data.meta.tenant.id) || "qianxin";
   }
 
+  /** 插件 + 配置状态（配置值存 store.data.pluginConfig[id]，只给管理员看值；其他人只看是否已配） */
+  function pluginsWithConfig(tenant, roleId) {
+    const cfg = store.data.pluginConfig || {};
+    const isAdmin = can(roleId, "*");
+    return pluginsForTenant(tenant).map((p) => {
+      const values = cfg[p.id] || {};
+      const out = { ...p, configured: Object.fromEntries((p.config || []).map((c) => [c.key, !!values[c.key]])) };
+      if (isAdmin) out.values = values;
+      return out;
+    });
+  }
+
   app.get("/api/bootstrap", (req, res) => {
     // 数据可见性分级：按角色裁剪 people（本人全量 / HR 全量 / 主管技能+负荷 / 同事技能标签）
-    const data = { ...store.data, rbacRoles: ROLE_DEFS, interest: loadInterest(), plugins: pluginsForTenant(tenantId()) };
+    const data = {
+      ...store.data,
+      rbacRoles: ROLE_DEFS,
+      interest: loadInterest(),
+      plugins: pluginsWithConfig(tenantId(), req.roleId),
+    };
     data.people = peopleForRole(store.data.people, req.roleId);
     ok(res, data);
   });
 
-  // ---------------- plugins（插件注册表 + 租户安装列表；标准见 plugins/README.md） ----------------
+  // ---------------- plugins（插件注册表 + 租户安装列表 + 页面配置；标准见 plugins/README.md） ----------------
   app.get("/api/plugins", (req, res) => {
     const task = tenantId();
-    ok(res, { tenant: task, installed: readTenantInstalled(task), plugins: pluginsForTenant(task) });
+    ok(res, { tenant: task, installed: readTenantInstalled(task), plugins: pluginsWithConfig(task, req.roleId) });
   });
 
   app.put("/api/plugins", requirePerm("*"), (req, res) => {
@@ -131,10 +148,33 @@ export function createApp(store) {
       const installed = writeTenantInstalled(tenantId(), parsed.data.installed);
       store.audit(req.user.name, "plugins.update", tenantId(), installed.join(", "));
       store.save();
-      ok(res, { tenant: tenantId(), installed, plugins: pluginsForTenant(tenantId()) });
+      ok(res, { tenant: tenantId(), installed, plugins: pluginsWithConfig(tenantId(), req.roleId) });
     } catch (e) {
       return fail(res, 400, "VALIDATION", e.message);
     }
+  });
+
+  // 页面配置插件参数（存运行时数据 store.data.pluginConfig[id]；不写仓库文件）
+  app.put("/api/plugins/:id/config", requirePerm("*"), (req, res) => {
+    const parsed = z.object({ values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const plugin = pluginsForTenant(tenantId()).find((p) => p.id === req.params.id);
+    if (!plugin) return fail(res, 404, "NOT_FOUND", `未知插件：${req.params.id}`);
+    const allowed = new Set((plugin.config || []).map((c) => c.key));
+    const unknown = Object.keys(parsed.data.values).filter((k) => !allowed.has(k));
+    if (unknown.length) return fail(res, 400, "VALIDATION", `未知配置项：${unknown.join(", ")}`);
+    const clean = {};
+    for (const [k, v] of Object.entries(parsed.data.values)) {
+      if (v === null || v === undefined) continue;
+      const s = String(v).trim();
+      if (s) clean[k] = s.slice(0, 2000);
+    }
+    const d = store.data;
+    d.pluginConfig = d.pluginConfig || {};
+    d.pluginConfig[plugin.id] = clean;
+    store.audit(req.user.name, "plugin.config", plugin.id, Object.keys(clean).join(", ") || "（清空）");
+    store.save();
+    ok(res, { id: plugin.id, values: clean });
   });
 
   app.get("/api/audits", requirePerm("audit:read"), (req, res) => {

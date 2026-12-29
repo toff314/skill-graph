@@ -102,9 +102,19 @@ plugins/
 | `cli` | 命令行工具 | `bins`（候选：命令名或绝对路径） | PATH 或绝对路径存在 |
 | `me` | `~/.skillgraph/me.json` 字段 | `field` | 字段非空 |
 
-示例（绩效）：`jixiao` 的 `authorization` 头存 `~/.config/jixiao/auth`（或 env `JIXIAO_AUTHORIZATION`）；
-`boss` 的登录态存 `~/.boss-cli/session.json`（`node boss-cli.js login` 扫码生成）；
+示例（绩效）：`jixiao` 的 `authorization` 头（`file` / env `JIXIAO_AUTHORIZATION`）；
+`boss` 的登录态（`~/.boss-cli/session.json`）；
 `tengyun` / `wiki` 是 `mcp` 类型（宿主 MCP 配置）；`git` 是 `me` 类型（`repo` / `email`，**不需要 token**）；`onet` 只需 `npm run onet:fetch`。
+
+### 页面配置（推荐）
+
+所有插件参数都可在 **系统页面 → 「插件」→ 配置** 里填写，不用改文件 / 跑命令：
+
+- 页面按每个插件的 `config` 自动生成表单（`key` 即字段名）
+- 保存：`PUT /api/plugins/:id/config` `{ values: { key: "value" } }`（仅管理员）；留空 = 清除该项
+- 存哪里：运行时数据 `store.data.pluginConfig[id]`（`server/data/db.json`，**不进仓库、不进租户 JSON**）
+- 读：`GET /api/plugins` / `GET /api/bootstrap` 的每个插件带 `configured: { key: bool }`；管理员额外带 `values`
+- 审计：`plugin.config`（只记 key，不记值）
 
 ## 4. entry（采集入口）
 

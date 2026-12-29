@@ -1,3 +1,11 @@
 {
-  "installed": ["tengyun", "jixiao", "wiki", "git", "resume", "boss", "onet"]
+  "installed": [
+    "git",
+    "jixiao",
+    "onet",
+    "resume",
+    "tengyun",
+    "wiki",
+    "boss"
+  ]
 }

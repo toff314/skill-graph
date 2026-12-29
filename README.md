@@ -63,7 +63,8 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
   - 示例公司默认：`tengyun` `jixiao` `wiki` `git` `resume` `boss` `onet`
   - demo 默认：`git` `resume` `boss` `onet`
 - 其他公司：`cp -r plugins/_template plugins/<id>` → 填 `plugin.json` / 实现采集 → 加进 `plugins.json`（或管理员在「插件」页安装）
-- API：`GET /api/plugins`（全部插件 + 已安装列表）、`PUT /api/plugins`（管理员，`{installed:[...]}`）
+- API：`GET /api/plugins`（全部插件 + 已安装列表 + 配置状态）、`PUT /api/plugins`（管理员，`{installed:[...]}`）、`PUT /api/plugins/:id/config`（管理员，`{values:{key:value}}`）
+- **页面配置**：每个插件的 `config` 参数在「插件」页点「配置」填写（存运行时 `store.data.pluginConfig`，不进仓库）；留空 = 清除；非管理员看不到配置值
 - 新插件不要改引擎代码
 
 ### BOSS 直聘 JD 插件（`plugins/boss`）

@@ -59,6 +59,7 @@ export const api = {
   saveRetro: (note) => request("PUT", "/api/performance/retro", { note }),
   // plugins
   setPlugins: (installed) => request("PUT", "/api/plugins", { installed }),
+  savePluginConfig: (id, values) => request("PUT", `/api/plugins/${encodeURIComponent(id)}/config`, { values }),
   // export / import
   exportData: () => request("GET", "/api/export"),
   importData: (bundle) => request("POST", "/api/import", bundle),

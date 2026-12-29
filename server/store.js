@@ -9,6 +9,7 @@ import { loadSeed } from "./seed.js";
 function normalizeData(d) {
   d.audits = d.audits || [];
   d.skillCandidates = d.skillCandidates || [];
+  d.pluginConfig = d.pluginConfig || {};
   (d.projects || []).forEach((p) => {
     p.need = p.need || [];
     p.team = p.team || [];

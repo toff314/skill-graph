@@ -309,3 +309,35 @@ test("岗位技能矩阵（M2）：HRBP 可维护（role:write），employee 403
   assert.deepEqual(boot.roleReqs.backend, [["BE01", 3], ["SEC01", 2]]);
   assert.ok(boot.audits.some((a) => a.action === "roleReqs.update"));
 });
+
+test("plugins: 页面配置插件参数（admin 保存/清空；非 admin 403 且看不到值；未知项 400）", async () => {
+  const denied = await req("PUT", "/api/plugins/git/config", { values: { repo: "/x" } }, "employee");
+  assert.equal(denied.status, 403);
+
+  const bad = await req("PUT", "/api/plugins/git/config", { values: { nope: "x" } }, "admin");
+  assert.equal(bad.status, 400);
+
+  const missing = await req("PUT", "/api/plugins/nope/config", { values: {} }, "admin");
+  assert.equal(missing.status, 404);
+
+  const ok = await req("PUT", "/api/plugins/git/config", { values: { repo: "~/cloudsec", author: "zhangsan@example.com" } }, "admin");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.data.values.repo, "~/cloudsec");
+
+  const bootAdmin = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
+  const gitA = bootAdmin.plugins.find((p) => p.id === "git");
+  assert.equal(gitA.values.repo, "~/cloudsec");
+  assert.equal(gitA.configured.repo, true);
+
+  const bootEmp = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  const gitE = bootEmp.plugins.find((p) => p.id === "git");
+  assert.equal(gitE.values, undefined, "非 admin 不返回配置值");
+  assert.equal(gitE.configured.repo, true);
+
+  // 留空 = 清空
+  const clear = await req("PUT", "/api/plugins/git/config", { values: { repo: "", author: "" } }, "admin");
+  assert.equal(clear.status, 200);
+  const boot2 = (await req("GET", "/api/bootstrap")).json.data;
+  assert.equal(boot2.plugins.find((p) => p.id === "git").configured.repo, false);
+  assert.ok(boot2.audits.some((a) => a.action === "plugin.config"));
+});

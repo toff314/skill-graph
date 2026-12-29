@@ -13,12 +13,38 @@ const busy = ref(false);
 const KIND_TXT = { collector: "个人采集", jd: "招聘 JD", reference: "基准数据" };
 const installedIds = computed(() => plugins.value.filter((p) => p.installed).map((p) => p.id));
 
+// 页面配置弹窗
+const cfgPlugin = ref(null);
+const cfgForm = ref({});
+
+function isSecret(key) {
+  return /auth|token|secret|key|cookie|password/i.test(key);
+}
+function preview(p, key) {
+  const v = p.values && p.values[key];
+  if (!v) return "";
+  if (isSecret(key)) return `••••（${String(v).length} 位）`;
+  const s = String(v);
+  return s.length > 36 ? s.slice(0, 36) + "…" : s;
+}
+function openConfig(p) {
+  cfgPlugin.value = p;
+  cfgForm.value = {};
+  for (const c of p.config || []) cfgForm.value[c.key] = (p.values && p.values[c.key]) || "";
+}
+
 async function toggle(p) {
   if (!isAdmin.value || busy.value) return;
   busy.value = true;
   const next = p.installed ? installedIds.value.filter((x) => x !== p.id) : [...installedIds.value, p.id];
   await store.run(() => api.setPlugins(next), p.installed ? `已卸载插件：${p.name}` : `已安装插件：${p.name}`);
   busy.value = false;
+}
+
+async function saveConfig() {
+  if (!cfgPlugin.value) return;
+  const out = await store.run(() => api.savePluginConfig(cfgPlugin.value.id, cfgForm.value), `插件配置已保存：${cfgPlugin.value.name}`);
+  if (out) cfgPlugin.value = null;
 }
 
 function entryText(p) {
@@ -36,7 +62,7 @@ function entryText(p) {
         <h1>插件 <span class="hint">数据源接入 · {{ tenantName }}</span></h1>
         <p class="sub">
           插件 = 一类数据源的接入包（<code>plugins/&lt;id&gt;/plugin.json</code>），标准见 <code>plugins/README.md</code>。
-          当前租户已安装 {{ installedIds.length }} / {{ plugins.length }} 个。
+          当前租户已安装 {{ installedIds.length }} / {{ plugins.length }} 个；安装与参数都在本页操作。
         </p>
       </div>
     </div>
@@ -56,20 +82,25 @@ function entryText(p) {
         <div class="small muted" v-if="p.capabilities && p.capabilities.length">
           能力：<span v-for="c in p.capabilities" :key="c" class="tag" style="margin-right: 4px">{{ c }}</span>
         </div>
-        <div class="small muted" v-if="p.requires && p.requires.length">依赖：{{ p.requires.join("；") }}</div>
         <div class="small muted" v-if="p.config && p.config.length" style="margin-top: 4px">
           <div><b>需要配置：</b></div>
           <div v-for="c in p.config" :key="c.key" :title="c.how">
-            <span class="tag">{{ c.type }}</span> {{ c.label }}{{ c.required ? "（必需）" : "（可选）" }} — {{ c.where }}
+            <span class="tag">{{ c.type }}</span> {{ c.label }}{{ c.required ? "（必需）" : "" }} —
+            <template v-if="p.configured && p.configured[c.key]">
+              <span style="color: #15803d">已配置</span>
+              <span v-if="p.values" class="muted"> {{ preview(p, c.key) }}</span>
+            </template>
+            <span v-else style="color: #b45309">未配置</span>
           </div>
         </div>
         <div class="small muted">
           适用租户：{{ (p.tenants || ["*"]).join(", ") }}<span v-if="!p.compatible">（不兼容当前租户）</span>
         </div>
-        <div style="margin-top: 8px" v-if="isAdmin">
+        <div style="margin-top: 8px; display: flex; gap: 8px" v-if="isAdmin">
           <button class="btn small" :class="p.installed ? '' : 'primary'" :disabled="busy || !p.compatible" @click="toggle(p)">
             {{ p.installed ? "卸载" : "安装" }}
           </button>
+          <button v-if="p.config && p.config.length" class="btn small" @click="openConfig(p)">配置</button>
         </div>
       </div>
     </div>
@@ -81,10 +112,27 @@ function entryText(p) {
         <li>改 <code>plugin.json</code>：<code>id</code> 必须 = 目录名，<code>tenants</code> 填你的租户（或 <code>["*"]</code>）</li>
         <li>实现采集：<code>script</code>（脚本写 <code>$OUT</code>）/ <code>agent</code>（README 取数步骤）/ <code>reference</code>（数据）</li>
         <li>在 <code>server/data/tenants/&lt;tenant&gt;/plugins.json</code> 的 <code>installed</code> 加 id（或管理员在本页安装）</li>
+        <li>需要用户填的参数写进 <code>plugin.json</code> 的 <code>config</code>，本页会生成配置表单</li>
       </ol>
       <p class="small muted" style="margin: 8px 0 0">
-        完整标准（清单字段 / 入口类型 / 产物契约 / 目录结构）：仓库内 <code>plugins/README.md</code>。
+        完整标准（清单字段 / 入口类型 / 产物契约 / config / 目录结构）：仓库内 <code>plugins/README.md</code>。
       </p>
+    </div>
+
+    <div v-if="cfgPlugin" class="modal-mask" @click.self="cfgPlugin = null">
+      <div class="modal" style="width: 560px">
+        <h3>配置插件 · {{ cfgPlugin.name }} <span class="hint">{{ cfgPlugin.id }}</span></h3>
+        <div v-for="c in cfgPlugin.config" :key="c.key" class="form-row">
+          <label>{{ c.label }}<span v-if="c.required"> *</span> <span class="small muted">（{{ c.type }}）</span></label>
+          <input v-model="cfgForm[c.key]" :placeholder="c.where" :type="isSecret(c.key) ? 'password' : 'text'" />
+          <span class="small muted">{{ c.how }}</span>
+        </div>
+        <p class="small muted" style="margin: 8px 0 0">配置保存在运行时数据（不进仓库）；留空即清除该项。</p>
+        <div class="modal-actions">
+          <button class="btn" @click="cfgPlugin = null">取消</button>
+          <button class="btn primary" :disabled="store.busy" @click="saveConfig">保存</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

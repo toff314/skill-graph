@@ -132,8 +132,8 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | POST | `/api/interest/result` | 登录 | 保存职业兴趣结果（只存一份 `interestResult`） |
 | POST | `/api/jd/import` | `skill:write` | 导入 BOSS 直聘 JD（boss-jobs schema v1.0，按 jobId 去重） |
 | POST | `/api/boss/jd/search` | `skill:write` | 用 BOSS 登录态按关键词搜 JD（BOSS 搜索接口）→ 自动入 `jds`（前 10 条带详情 description） |
-| POST | `/api/jd/analyze` | `skill:write` | 规则分析 JD：技能频次 + 岗位 → 技能要求（min 1–3） |
-| POST | `/api/jd/apply` | `skill:write` | 一键合入：词典 skills + 岗位 roles + 岗位矩阵 roleReqs |
+| POST | `/api/jd/analyze` | `skill:write` | 分析 JD → 技能 + 岗位要求；**配了 LLM（系统 → 模型配置）走 AI 分析**（返回 `mode: llm`），未配/失败降级规则（`mode: rule`） |
+| POST | `/api/jd/apply` | `skill:write` | 一键合入：词典 skills + 岗位 roles + 岗位矩阵 roleReqs（可带上一步分析结果 `{analysis}`） |
 | POST | `/api/me/collect-import` | 登录（有档案） | 导入 personal-data.json（采集 skill 产物）→ 命中技能的「采集」证据（pending） |
 | GET | `/api/settings/llm` | `*` | 读 LLM 配置（仅 admin） |
 | PUT | `/api/settings/llm` | `*` | 保存 `{baseUrl, apiKey, model}`（仅 admin；不传 apiKey 保留原值） |

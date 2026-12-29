@@ -170,7 +170,7 @@ async function analyze() {
 async function apply() {
   busy.value = true;
   try {
-    const out = await api.applyJd();
+    const out = await api.applyJd(analysis.value);
     store.toast(`已合入：新增技能 ${out.addedSkills.length} 项、岗位 ${out.addedRoles.length} 个（词典 ${out.totalSkills} 项 / 岗位 ${out.roles} 类）`, "ok");
     await store.load();
   } catch (e) {
@@ -212,7 +212,12 @@ async function apply() {
       </div>
 
       <div v-if="analysis" class="card" style="margin-bottom: 14px">
-        <h3>分析结果 <span class="hint">{{ analysis.jobs }} 条 JD · {{ analysis.skills.length }} 个技能 · {{ analysis.roles.length }} 类岗位</span></h3>
+        <h3>
+          分析结果
+          <span class="hint">{{ analysis.jobs }} 条 JD · {{ analysis.skills.length }} 个技能 · {{ analysis.roles.length }} 类岗位</span>
+          <span class="badge" :class="analysis.mode === 'llm' ? 'ok' : 'info'">{{ analysis.mode === "llm" ? "AI 分析" + (analysis.model ? "（" + analysis.model + "）" : "") : "规则分析" }}</span>
+          <span v-if="analysis.error" class="small muted">（LLM 失败，已降级：{{ analysis.error }}）</span>
+        </h3>
         <div class="grid-2 even">
           <div>
             <h4>技能频次 Top</h4>

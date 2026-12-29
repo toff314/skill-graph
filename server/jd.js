@@ -3,6 +3,8 @@
  * 输入：store.data.jds（由 POST /api/jd/import 导入，boss-jobs schema v1.0 归一化后的子集）
  */
 
+import { callLlm, parseJsonLoose } from "./ai.js";
+
 /** 常见技能关键词（中英混写）——从 JD 标题 + 描述 + skills 标签里提取 */
 export const JD_SKILL_KEYWORDS = [
   "云安全", "云安全平台", "CWPP", "云原生安全", "CIEM", "Kubernetes", "K8s", "Docker", "容器", "云原生", "OpenStack",
@@ -161,4 +163,72 @@ export function applyJdAnalysis(d, analysis) {
   }
 
   return { addedSkills, addedRoles };
+}
+
+
+function sanitizeLlmAnalysis(parsed, rule) {
+  const ROLE_IDS = new Set(["sec", "qa", "frontend", "backend", "ops", "pm"]);
+  const skills = (Array.isArray(parsed.skills) ? parsed.skills : [])
+    .map((x) => {
+      const it = typeof x === "string" ? { name: x } : x || {};
+      const name = String(it.name || "").trim().slice(0, 40);
+      if (!name) return null;
+      const count = Math.max(1, Math.min(999, Number(it.count) || 1));
+      return { name, count };
+    })
+    .filter(Boolean)
+    .slice(0, 60);
+  const roles = (Array.isArray(parsed.roles) ? parsed.roles : [])
+    .map((r) => {
+      const id = String((r && r.id) || "").trim();
+      if (!ROLE_IDS.has(id)) return null;
+      const reqs = (Array.isArray(r.reqs) ? r.reqs : [])
+        .map((q) => {
+          const it = typeof q === "string" ? { skill: q } : q || {};
+          const skill = String(it.skill || "").trim().slice(0, 40);
+          if (!skill) return null;
+          return { skill, min: Math.max(1, Math.min(5, Math.round(Number(it.min) || 2))), count: Math.max(1, Number(it.count) || 1) };
+        })
+        .filter(Boolean)
+        .slice(0, 15);
+      if (!reqs.length) return null;
+      return { id, name: (rule.roles.find((x) => x.id === id) || {}).name || String(r.name || id), jobs: Math.max(1, Number(r.jobs) || 1), reqs };
+    })
+    .filter(Boolean)
+    .slice(0, 6);
+  if (!skills.length && !roles.length) return null;
+  return { jobs: rule.jobs, skills, roles };
+}
+
+/**
+ * JD 分析：配了 LLM（页面 模型配置 / ANTHROPIC_*）就调 LLM，否则（或失败）退回规则分析。
+ * 返回 { jobs, skills:[{name,count}], roles:[{id,name,jobs,reqs:[{skill,min,count}]}], mode, model? }
+ */
+export async function analyzeJdsWithLlm(jds, llm) {
+  const rule = analyzeJds(jds);
+  const sample = (jds || []).slice(0, 30).map((j) => ({
+    title: j.title || "",
+    skills: j.skills || [],
+    description: String(j.description || "").slice(0, 300),
+  }));
+  const prompt = `你是网络安全企业的人力资源技能分析助手。下面是 ${jds.length} 条招聘 JD（title / skills / description 摘要，JSON）：
+${JSON.stringify(sample)}
+
+请分析这些 JD，只输出 JSON（不要解释），格式：
+{"skills":[{"name":"技能名","count":命中JD数}],"roles":[{"id":"sec|qa|frontend|backend|ops|pm","name":"安全研究|测试|前端开发|后端开发|运维/交付|产品/项目管理","jobs":JD数,"reqs":[{"skill":"技能名","min":1-5}]}]}
+
+要求：
+1. skills 是 JD 里出现的关键技能（中英混合，最多 40 个），count 为估计命中的 JD 数；按 count 从高到低。
+2. roles 只用这 6 个 id/name；reqs 是该岗位最需要的技能（最多 10 个），min 为 1-5 的岗位要求等级。
+3. 只根据给出的 JD 内容，不要编造。`;
+  try {
+    const res = await callLlm(llm, prompt, { maxTokens: 3000 });
+    if (!res || !res.text) return { ...rule, mode: "rule" };
+    const parsed = parseJsonLoose(res.text);
+    const out = parsed && sanitizeLlmAnalysis(parsed, rule);
+    if (!out) throw new Error("LLM 返回格式不符合要求");
+    return { ...out, mode: "llm", model: res.model };
+  } catch (e) {
+    return { ...rule, mode: "rule", error: String(e && e.message ? e.message : e) };
+  }
 }

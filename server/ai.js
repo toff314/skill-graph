@@ -153,6 +153,26 @@ export function normalizeNewSkills(parsed, skills) {
   return out.slice(0, 3);
 }
 
+/** 通用 Anthropic 兼容 LLM 调用：返回 { text, model }；未配置 / 被禁用返回 null */
+export async function callLlm(llm, prompt, { maxTokens = 2000, timeoutMs = 60000 } = {}) {
+  const cfg = llm || {};
+  const token = cfg.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY;
+  const base = cfg.baseUrl || process.env.ANTHROPIC_BASE_URL;
+  const model = cfg.model || process.env.ANTHROPIC_MODEL || "k2.6";
+  if (process.env.SKILLGRAPH_AI_DISABLED === "1" || !token || !base) return null;
+  const b = String(base).replace(/\/+$/, "");
+  const url = b.endsWith("/v1") ? `${b}/messages` : `${b}/v1/messages`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": token, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!resp.ok) throw new Error(`LLM HTTP ${resp.status}`);
+  const payload = await resp.json();
+  return { text: extractText(payload), model };
+}
+
 export async function suggestProjectSkills({ project, skills, llm }, { timeoutMs = 45000 } = {}) {
   const cfg = llm || {};
   const token = cfg.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY;

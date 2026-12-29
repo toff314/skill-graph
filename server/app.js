@@ -12,7 +12,7 @@ import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { extractResumeKeywords, extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
-import { analyzeJds, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
+import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
 import { searchBossJd } from "./bossjd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
@@ -824,18 +824,38 @@ export function createApp(store) {
     }
   });
 
-  app.post("/api/jd/analyze", requirePerm("skill:write"), (req, res) => {
+  app.post("/api/jd/analyze", requirePerm("skill:write"), async (req, res) => {
     const d = store.data;
     const jds = d.jds || [];
-    if (!jds.length) return fail(res, 400, "VALIDATION", "还没有导入 JD（先导入 boss-jobs.json）");
-    ok(res, analyzeJds(jds));
+    if (!jds.length) return fail(res, 400, "VALIDATION", "还没有 JD（先拉取 / 导入）");
+    const out = await analyzeJdsWithLlm(jds, d.llm);
+    ok(res, out);
   });
 
   app.post("/api/jd/apply", requirePerm("skill:write"), (req, res) => {
     const d = store.data;
     const jds = d.jds || [];
-    if (!jds.length) return fail(res, 400, "VALIDATION", "还没有导入 JD");
-    const analysis = analyzeJds(jds);
+    const body = req.body || {};
+    let analysis = null;
+    if (body.analysis && Array.isArray(body.analysis.skills) && Array.isArray(body.analysis.roles)) {
+      const skills = body.analysis.skills
+        .map((x) => ({ name: String((x && x.name) || "").trim().slice(0, 40), count: Math.max(1, Number(x && x.count) || 1) }))
+        .filter((x) => x.name);
+      const roles = body.analysis.roles
+        .map((r) => ({
+          id: String((r && r.id) || ""),
+          name: String((r && r.name) || ""),
+          reqs: ((r && r.reqs) || [])
+            .map((q) => ({ skill: String((q && q.skill) || "").trim().slice(0, 40), min: Math.max(1, Math.min(5, Number(q && q.min) || 2)) }))
+            .filter((q) => q.skill),
+        }))
+        .filter((r) => r.id && r.reqs.length);
+      if (skills.length || roles.length) analysis = { jobs: jds.length, skills, roles };
+    }
+    if (!analysis) {
+      if (!jds.length) return fail(res, 400, "VALIDATION", "还没有 JD（先拉取 / 导入）");
+      analysis = analyzeJds(jds);
+    }
     const out = applyJdAnalysis(d, analysis);
     store.audit(req.actor, "jd.apply", "", `技能 +${out.addedSkills.length} / 岗位 +${out.addedRoles.length}`);
     store.save();

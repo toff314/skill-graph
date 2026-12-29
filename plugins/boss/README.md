@@ -5,6 +5,7 @@
 > - 也可走**手机号 + 验证码**登录（JD 洞察 → 「BOSS 登录」→ 手机号验证码 tab）：`POST /api/boss/sms/send {phone}`（服务端填手机号→发送→用 **ttshitu 打码**解极验：滑块用 typeid 33 缺口识别 + 拟人拖动；点选用 typeid 27 坐标点选）→ `POST /api/boss/sms/verify {code}`
 > - ttshitu 凭证：`~/.skillgraph/ttshitu.json` 或环境变量 `TTSHITU_USER/TTSHITU_PASS`（不进仓库）
 > - 极验会随机出「点选」或「滑块」；失败就停，别连续重试（防风控）
+> - 登录后可**直接拉 JD**：JD 洞察 → 输关键词 → 「拉取 JD」→ `POST /api/boss/jd/search`（用 `bossSession` 调 `search/joblist.json` + 前 10 条 `job/detail.json`）→ 入 `jds` → 「分析 JD」→「一键合入」；也可以离线用 `boss-cli --template` 导出 `boss-jobs.json` 再点「导入 JD」
 
 > SkillGraph 插件目录 `plugins/boss/`：`plugin.json` 见同目录；归一化产物 `boss-jobs.json` 遵循 `boss-cli/schema/boss-jobs.schema.json`（`schemaVersion: "1.0"`）。
 >

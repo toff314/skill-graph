@@ -70,6 +70,7 @@ export const api = {
   installPlugin: (id) => request("POST", `/api/plugins/${encodeURIComponent(id)}/install`),
   savePluginConfig: (id, values) => request("PUT", `/api/plugins/${encodeURIComponent(id)}/config`, { values }),
   // jd（BOSS 直聘招聘 JD → 词典/岗位）
+  bossJdSearch: (body) => request("POST", "/api/boss/jd/search", body),
   importJd: (body) => request("POST", "/api/jd/import", body),
   analyzeJd: () => request("POST", "/api/jd/analyze"),
   applyJd: () => request("POST", "/api/jd/apply"),

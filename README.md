@@ -131,6 +131,7 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | POST | `/api/onboarding` | 登录（无档案） | 首次登录问卷：创建自己的档案并关联账号（已关联 → 409） |
 | POST | `/api/interest/result` | 登录 | 保存职业兴趣结果（只存一份 `interestResult`） |
 | POST | `/api/jd/import` | `skill:write` | 导入 BOSS 直聘 JD（boss-jobs schema v1.0，按 jobId 去重） |
+| POST | `/api/boss/jd/search` | `skill:write` | 用 BOSS 登录态按关键词搜 JD（BOSS 搜索接口）→ 自动入 `jds`（前 10 条带详情 description） |
 | POST | `/api/jd/analyze` | `skill:write` | 规则分析 JD：技能频次 + 岗位 → 技能要求（min 1–3） |
 | POST | `/api/jd/apply` | `skill:write` | 一键合入：词典 skills + 岗位 roles + 岗位矩阵 roleReqs |
 | POST | `/api/me/collect-import` | 登录（有档案） | 导入 personal-data.json（采集 skill 产物）→ 命中技能的「采集」证据（pending） |

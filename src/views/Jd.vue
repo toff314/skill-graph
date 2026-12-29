@@ -138,6 +138,24 @@ function closeBossQr() {
   showBossQr.value = false;
 }
 
+const jdKeyword = ref("");
+
+async function searchJd() {
+  const kw = jdKeyword.value.trim();
+  if (!kw) return store.toast("请输入搜索关键词（如：安全架构师）", "error");
+  busy.value = true;
+  try {
+    const out = await api.bossJdSearch({ keyword: kw });
+    store.toast(`拉取 JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}（共 ${out.total}）`, "ok");
+    analysis.value = null;
+    await store.load();
+  } catch (e) {
+    store.toast(e.message || "拉取失败", "error");
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function analyze() {
   busy.value = true;
   try {
@@ -171,7 +189,9 @@ async function apply() {
         <p class="sub">招聘 JD（BOSS 直聘 <code>boss-jobs.json</code>）→ 技能频次 + 岗位要求 → 一键合入 词典 / 岗位 / 岗位矩阵</p>
       </div>
       <div class="inline-actions" v-if="canWrite">
-        <button class="btn ghost small" :disabled="busy" @click="fileInput.click()">导入 JD（boss-jobs.json）</button>
+        <input v-model="jdKeyword" placeholder="搜索关键词，如 安全架构师" style="width: 170px" @keyup.enter="searchJd" />
+        <button class="btn primary small" :disabled="busy" @click="searchJd">拉取 JD</button>
+        <button class="btn ghost small" :disabled="busy" title="离线/批量：boss-cli --template 导出的 boss-jobs.json" @click="fileInput.click()">导入 JD（boss-jobs.json）</button>
         <input ref="fileInput" type="file" accept=".json,application/json" style="display: none" @change="onFile" />
         <button class="btn ghost small" :disabled="busy" @click="openBossQr">BOSS 扫码登录</button>
         <button v-if="jds.length" class="btn primary small" :disabled="busy" @click="analyze">分析 JD</button>
@@ -181,7 +201,7 @@ async function apply() {
 
     <div v-if="!jds.length" class="card">
       <p class="empty">
-        还没有 JD 数据 —— 用 <code>plugins/boss/boss-cli</code> 导出 <code>boss-jobs.json</code> 后点右上角「导入 JD」。
+        还没有 JD 数据 —— 先「BOSS 扫码登录」，再输关键词点「拉取 JD」自动抓（推荐）；或上传 <code>boss-cli --template</code> 导出的 <code>boss-jobs.json</code>。
       </p>
     </div>
 

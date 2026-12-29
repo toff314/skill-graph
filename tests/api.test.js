@@ -626,3 +626,13 @@ test("BOSS 手机号验证码登录（COE/管理员）：employee 403、手机�
   const noSess = await req("POST", "/api/boss/sms/verify", { code: "123456" }, "coe");
   assert.equal(noSess.status, 500);
 });
+
+test("BOSS JD 拉取（用登录态搜关键词）：employee 403；没登录态 400；空关键词 400", async () => {
+  const denied = await req("POST", "/api/boss/jd/search", { keyword: "安全" }, "employee");
+  assert.equal(denied.status, 403);
+  const bad = await req("POST", "/api/boss/jd/search", { keyword: "" }, "coe");
+  assert.equal(bad.status, 400);
+  const noSession = await req("POST", "/api/boss/jd/search", { keyword: "安全" }, "coe");
+  assert.equal(noSession.status, 400);
+  assert.equal(noSession.json.error.code, "BOSS_LOGIN");
+});

@@ -13,6 +13,7 @@ import { peopleForRole } from "./visibility.js";
 import { extractResumeKeywords, extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
+import { searchBossJd } from "./bossjd.js";
 import { collectForPerson } from "./collect.js";
 import { startBossQrLogin, pollBossQrLogin, closeBossLogin, startBossSmsLogin, verifyBossSmsLogin } from "./bosslogin.js";
 
@@ -780,6 +781,47 @@ export function createApp(store) {
     store.audit(req.actor, "jd.import", "", `+${added} / ~${updated}（共 ${d.jds.length}）`);
     store.save();
     ok(res, { added, updated, total: d.jds.length });
+  });
+
+  // 用 BOSS 登录态直接按关键词拉 JD（BOSS 搜索接口）→ 合并进 store.data.jds
+  app.post("/api/boss/jd/search", requirePerm("skill:write"), async (req, res) => {
+    const parsed = z
+      .object({ keyword: z.string().trim().min(1).max(40), city: z.string().trim().max(12).optional(), detail: z.boolean().optional() })
+      .safeParse(req.body);
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const session = store.data.bossSession;
+    if (!session || !session.cookies || !session.cookies.length) {
+      return fail(res, 400, "BOSS_LOGIN", "还没有 BOSS 登录态：先在「JD 洞察 → BOSS 扫码登录」里登录");
+    }
+    try {
+      const jobs = await searchBossJd(session, {
+        keyword: parsed.data.keyword,
+        city: parsed.data.city || "101010100",
+        detail: parsed.data.detail !== false,
+      });
+      const d = store.data;
+      d.jds = d.jds || [];
+      let added = 0;
+      let updated = 0;
+      for (const raw of jobs) {
+        const job = normalizeJd(raw);
+        if (!job.jobId && !job.title) continue;
+        const idx = d.jds.findIndex((x) => x.jobId === job.jobId);
+        if (idx >= 0) {
+          d.jds[idx] = job;
+          updated++;
+        } else {
+          d.jds.push(job);
+          added++;
+        }
+      }
+      if (d.jds.length > 2000) d.jds = d.jds.slice(-2000);
+      store.audit(req.actor, "jd.search", parsed.data.keyword, `+${added} / ~${updated}（共 ${d.jds.length}）`);
+      store.save();
+      ok(res, { fetched: jobs.length, added, updated, total: d.jds.length });
+    } catch (e) {
+      fail(res, 500, "BOSS_JD", `拉取 JD 失败：${e.message}`);
+    }
   });
 
   app.post("/api/jd/analyze", requirePerm("skill:write"), (req, res) => {

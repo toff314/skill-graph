@@ -52,6 +52,7 @@ export function loadTenant(id = defaultTenantId()) {
   const projects = readJson(dir, "projects.json", { projects: [] });
   const perf = readJson(dir, "perf.json", { perf: {} });
   const users = readJson(dir, "users.json", { users: [] });
+  const plugins = readJson(dir, "plugins.json", { installed: [] });
 
   return {
     meta: {
@@ -72,6 +73,7 @@ export function loadTenant(id = defaultTenantId()) {
     perf: perf.perf || {},
     users: users.users || [],
     sessions: {},
+    pluginInstalled: plugins.installed || [],
     interestResult: null,
     audits: [],
     skillCandidates: [],

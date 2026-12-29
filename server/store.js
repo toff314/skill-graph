@@ -11,6 +11,7 @@ function normalizeData(d) {
   d.audits = d.audits || [];
   d.skillCandidates = d.skillCandidates || [];
   d.pluginConfig = d.pluginConfig || {};
+  d.pluginInstalled = d.pluginInstalled || [];
   d.users = d.users || [];
   d.sessions = d.sessions || {};
   if (d.interestResult === undefined) d.interestResult = null;

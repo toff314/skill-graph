@@ -40,18 +40,16 @@ export function readTenantInstalled(tenantId) {
   }
 }
 
-export function writeTenantInstalled(tenantId, installed) {
+export function normalizeInstalled(installed) {
   const ids = [...new Set((installed || []).map((x) => String(x).trim()).filter(Boolean))];
   const known = new Set(listPlugins().map((p) => p.id));
   const unknown = ids.filter((id) => !known.has(id));
   if (unknown.length) throw new Error(`未知插件：${unknown.join(", ")}`);
-  fs.mkdirSync(path.join(TENANTS_DIR, tenantId), { recursive: true });
-  fs.writeFileSync(tenantFile(tenantId), JSON.stringify({ installed: ids }, null, 2) + "\n");
   return ids;
 }
 
-export function pluginsForTenant(tenantId) {
-  const installed = readTenantInstalled(tenantId);
+/** installed 缺省时读租户种子 plugins.json；运行时安装状态在 store.data.pluginInstalled */
+export function pluginsForTenant(tenantId, installed = readTenantInstalled(tenantId)) {
   return listPlugins().map((p) => ({
     ...p,
     installed: installed.includes(p.id),

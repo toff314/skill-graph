@@ -4,7 +4,7 @@ import { rankCandidates, computeGaps, autoPick } from "./matching.js";
 import { suggestProjectSkills } from "./ai.js";
 import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
-import { pluginsForTenant, readTenantInstalled, writeTenantInstalled } from "./plugins.js";
+import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { extractResumeSkills, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
@@ -192,7 +192,7 @@ export function createApp(store) {
   function pluginsWithConfig(tenant, roleId) {
     const cfg = store.data.pluginConfig || {};
     const isAdmin = can(roleId, "*");
-    return pluginsForTenant(tenant).map((p) => {
+    return pluginsForTenant(tenant, store.data.pluginInstalled || []).map((p) => {
       const values = cfg[p.id] || {};
       const out = { ...p, configured: Object.fromEntries((p.config || []).map((c) => [c.key, !!values[c.key]])) };
       if (isAdmin) out.values = values;
@@ -219,14 +219,15 @@ export function createApp(store) {
   // ---------------- plugins（插件注册表 + 租户安装列表 + 页面配置；标准见 plugins/README.md） ----------------
   app.get("/api/plugins", (req, res) => {
     const task = tenantId();
-    ok(res, { tenant: task, installed: readTenantInstalled(task), plugins: pluginsWithConfig(task, req.roleId) });
+    ok(res, { tenant: task, installed: store.data.pluginInstalled || [], plugins: pluginsWithConfig(task, req.roleId) });
   });
 
   app.put("/api/plugins", requirePerm("*"), (req, res) => {
     const parsed = z.object({ installed: z.array(z.string()).max(100) }).safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     try {
-      const installed = writeTenantInstalled(tenantId(), parsed.data.installed);
+      const installed = normalizeInstalled(parsed.data.installed);
+      store.data.pluginInstalled = installed;
       store.audit(req.actor, "plugins.update", tenantId(), installed.join(", "));
       store.save();
       ok(res, { tenant: tenantId(), installed, plugins: pluginsWithConfig(tenantId(), req.roleId) });
@@ -239,7 +240,7 @@ export function createApp(store) {
   app.put("/api/plugins/:id/config", requirePerm("*"), (req, res) => {
     const parsed = z.object({ values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])) }).safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
-    const plugin = pluginsForTenant(tenantId()).find((p) => p.id === req.params.id);
+    const plugin = pluginsForTenant(tenantId(), store.data.pluginInstalled || []).find((p) => p.id === req.params.id);
     if (!plugin) return fail(res, 404, "NOT_FOUND", `未知插件：${req.params.id}`);
     const allowed = new Set((plugin.config || []).map((c) => c.key));
     const unknown = Object.keys(parsed.data.values).filter((k) => !allowed.has(k));
@@ -741,6 +742,7 @@ export function createApp(store) {
       users: store.data.users || [],
       sessions: store.data.sessions || {},
       pluginConfig: store.data.pluginConfig || {},
+      pluginInstalled: store.data.pluginInstalled || [],
       interestResult: store.data.interestResult || null,
     });
     store.audit(req.actor, "data.import", "", `${bundle.skills.length} 技能 / ${bundle.people.length} 人 / ${bundle.projects.length} 项目`);

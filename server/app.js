@@ -14,7 +14,7 @@ import { peopleForRole, activePeople, orgScopePeople, orgSubtreeIds } from "./vi
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
-import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm } from "./standards.js";
+import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm, findSkillByName } from "./standards.js";
 import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 import { fetchTengyunDepartments, applyDepartmentsToOrgs } from "./orgsync.js";
 import { suggestPlanItems, planWithProgress } from "./strategy.js";
@@ -1425,9 +1425,9 @@ export function createApp(store) {
     return {
       jobId: String(j.jobId || j.encryptJobId || "").slice(0, 80),
       title: String(j.title || j.jobName || "").slice(0, 120),
-      company: (j.company && j.company.name) || "",
+      company: (j.company && j.company.name) || (typeof j.company === "string" ? j.company : ""),
       city: (j.location && j.location.cityName) || j.city || "",
-      salary: (j.salary && j.salary.raw) || "",
+      salary: (j.salary && j.salary.raw) || (typeof j.salary === "string" ? j.salary : ""),
       experience: j.experience || "",
       degree: j.degree || "",
       skills: Array.isArray(j.skills) ? j.skills.slice(0, 30).map((x) => String(x).slice(0, 40)) : [],
@@ -1440,7 +1440,12 @@ export function createApp(store) {
   // 用 BOSS 登录态直接按关键词拉 JD（BOSS 搜索接口）→ 合并进 store.data.jds
   app.post("/api/boss/jd/search", requirePerm("skill:write"), async (req, res) => {
     const parsed = z
-      .object({ keyword: z.string().trim().min(1).max(40), city: z.string().trim().max(12).optional(), detail: z.boolean().optional() })
+      .object({
+        keyword: z.string().trim().min(1).max(40),
+        city: z.string().trim().max(12).optional(),
+        detail: z.boolean().optional(),
+        company: z.string().trim().max(120).optional(),
+      })
       .safeParse(req.body);
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const session = store.data.bossSession;
@@ -1453,13 +1458,18 @@ export function createApp(store) {
         city: parsed.data.city || "101010100",
         detail: parsed.data.detail !== false,
       });
+      // 按公司拉取（keyword=公司名）：只留 brandName 与公司名一致的那些 JD
+      const company = parsed.data.company;
+      const picked = company ? jobs.filter((x) => x.company === company) : jobs;
       const d = store.data;
       d.jds = d.jds || [];
       let added = 0;
       let updated = 0;
-      for (const raw of jobs) {
+      const touched = [];
+      for (const raw of picked) {
         const job = normalizeJd(raw);
         if (!job.jobId && !job.title) continue;
+        touched.push(job);
         const idx = d.jds.findIndex((x) => x.jobId === job.jobId);
         if (idx >= 0) {
           d.jds[idx] = job;
@@ -1470,9 +1480,23 @@ export function createApp(store) {
         }
       }
       if (d.jds.length > 2000) d.jds = d.jds.slice(-2000);
-      store.audit(req.actor, "jd.search", parsed.data.keyword, `+${added} / ~${updated}（共 ${d.jds.length}）`);
+      // 拉取后自动拆技能标签：BOSS 搜索接口常常不返回 skills，用 AI（失败降级规则关键词）补齐写回 j.skills
+      const jdSkills = await extractJdSkillsWithLlm(touched, d.llm);
+      for (const it of jdSkills.items || []) {
+        const j = d.jds.find((x) => x.jobId === it.jobId);
+        if (j && it.skills && it.skills.length) {
+          j.skills = [...new Set([...(j.skills || []), ...it.skills])].slice(0, 30);
+        }
+      }
+      store.audit(req.actor, "jd.search", parsed.data.keyword, `+${added} / ~${updated}（共 ${d.jds.length}）；拆技能 ${jdSkills.updated} 条（${jdSkills.mode}）`);
       store.save();
-      ok(res, { fetched: jobs.length, added, updated, total: d.jds.length });
+      ok(res, {
+        fetched: picked.length,
+        added,
+        updated,
+        total: d.jds.length,
+        jdSkills: { mode: jdSkills.mode, model: jdSkills.model || "", updated: jdSkills.updated || 0 },
+      });
     } catch (e) {
       store.save(); // 网关校验可能已刷新 session cookie，失败也落盘
       fail(res, 500, "BOSS_JD", `拉取 JD 失败：${e.message}`);
@@ -1561,6 +1585,29 @@ export function createApp(store) {
     store.audit(req.actor, "jd.apply", "", `技能 +${out.addedSkills.length} / 岗位 +${out.addedRoles.length}`);
     store.save();
     ok(res, { ...out, totalSkills: d.skills.length, roles: d.roles.length });
+  });
+
+  // 公司对标：某公司的 JD 技能要求 vs 我们的岗位技能矩阵（roleReqs）→ 建议新增 / 提升
+  app.post("/api/jd/benchmark", requirePerm("skill:write"), (req, res) => {
+    const parsed = z.object({ company: z.string().trim().min(1).max(120) }).safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const company = parsed.data.company;
+    const jobs = (d.jds || []).filter((j) => j.company === company);
+    if (!jobs.length) return fail(res, 400, "VALIDATION", `还没有「${company}」的 JD（先按公司拉取）`);
+    const out = analyzeJds(jobs);
+    const diffs = [];
+    for (const r of out.roles) {
+      const ours = new Map((d.roleReqs[r.id] || []).map(([sid, min]) => [sid, min]));
+      for (const q of r.reqs) {
+        const sk = findSkillByName(d.skills, q.skill);
+        const ourMin = sk ? ours.get(sk.id) || 0 : 0;
+        const action = ourMin === 0 ? "add" : q.min > ourMin ? "raise" : "keep";
+        if (action === "keep") continue;
+        diffs.push({ roleId: r.id, roleName: r.name, skill: q.skill, skillId: sk ? sk.id : "", ours: ourMin, theirs: q.min, action });
+      }
+    }
+    ok(res, { company, jobs: jobs.length, skills: out.skills, roles: out.roles, diffs });
   });
 
   // 我的采集凭据（per-person：每个人填自己的 git/jixiao/tengyun/wiki token；别人看不到）

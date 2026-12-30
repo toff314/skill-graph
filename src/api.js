@@ -111,6 +111,7 @@ export const api = {
   bossCompanySearch: (body) => request("POST", "/api/boss/company/search", body),
   analyzeJd: () => request("POST", "/api/jd/analyze"),
   applyJd: (analysis) => request("POST", "/api/jd/apply", analysis ? { analysis } : {}),
+  jdBenchmark: (body) => request("POST", "/api/jd/benchmark", body),
   // 我的采集凭据（每人填自己的 token）
   saveCreds: (body) => request("PUT", "/api/me/creds", body),
   // BOSS 扫码登录

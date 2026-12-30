@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useAppStore } from "../store.js";
 import { api } from "../api.js";
 
@@ -117,6 +117,60 @@ const jdKeyword = ref("");
 const companyKeyword = ref("");
 const companies = ref([]);
 
+// 公司对标：选一家有 JD 的公司 → 公司 JD 技能要求 vs 我方岗位技能矩阵
+const companyOptions = computed(() => [...new Set(jds.value.map((j) => j.company).filter(Boolean))]);
+const benchCompany = ref("");
+const benchResult = ref(null);
+watch(
+  companyOptions,
+  (v) => {
+    if (!benchCompany.value && v.length) benchCompany.value = v[0];
+  },
+  { immediate: true }
+);
+
+async function pullCompanyJd(name) {
+  busy.value = true;
+  try {
+    const out = await api.bossJdSearch({ keyword: name, company: name });
+    const sk = out.jdSkills ? `；技能标签已拆（${out.jdSkills.mode === "llm" ? "AI" : "规则"}）` : "";
+    store.toast(`拉取「${name}」JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}${sk}`, "ok");
+    await store.load();
+  } catch (e) {
+    store.toast(e.message || "拉取失败", "error");
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function benchmark() {
+  if (!benchCompany.value) return;
+  busy.value = true;
+  try {
+    benchResult.value = await api.jdBenchmark({ company: benchCompany.value });
+  } catch (e) {
+    store.toast(e.message || "对标失败", "error");
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function applyBenchmark() {
+  const b = benchResult.value;
+  if (!b) return;
+  busy.value = true;
+  try {
+    const out = await api.applyJd({ skills: b.skills, roles: b.roles });
+    store.toast(`已合入：新增技能 ${out.addedSkills.length} 项、岗位 ${out.addedRoles.length} 个`, "ok");
+    benchResult.value = null;
+    await store.load();
+  } catch (e) {
+    store.toast(e.message || "合入失败", "error");
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function searchCompany() {
   const kw = companyKeyword.value.trim();
   if (!kw) return store.toast("请输入公司关键词（如：示例公司）", "error");
@@ -139,7 +193,8 @@ async function searchJd() {
   busy.value = true;
   try {
     const out = await api.bossJdSearch({ keyword: kw });
-    store.toast(`拉取 JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}（共 ${out.total}）`, "ok");
+    const sk = out.jdSkills ? `；技能标签已拆（${out.jdSkills.mode === "llm" ? "AI" : "规则"}）` : "";
+    store.toast(`拉取 JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}（共 ${out.total}）${sk}`, "ok");
     analysis.value = null;
     await store.load();
   } catch (e) {
@@ -195,10 +250,13 @@ async function apply() {
       <h3>公司搜索结果 <span class="hint">{{ companies.length }} 家</span>
         <button class="btn ghost small" @click="companies = []">收起</button>
       </h3>
-      <div v-for="c in companies" :key="c.code || c.name" class="kv-row">
-        <span class="k"><b>{{ c.name }}</b></span>
-        <span class="v small muted">code {{ c.code || "—" }}</span>
-      </div>
+        <div v-for="c in companies" :key="c.code || c.name" class="kv-row">
+          <span class="k"><b>{{ c.name }}</b></span>
+          <span class="v small muted"
+            >code {{ c.code || "—" }}
+            <button class="btn ghost small" :disabled="busy" @click="pullCompanyJd(c.name)">拉该公司 JD</button>
+          </span>
+        </div>
     </div>
 
     <div v-if="!jds.length" class="card">
@@ -245,6 +303,37 @@ async function apply() {
             <p v-if="!analysis.roles.length" class="small muted">没有识别出岗位</p>
           </div>
         </div>
+      </div>
+
+      <div v-if="companyOptions.length" class="card" style="margin-bottom: 14px">
+        <h3>公司对标 <span class="hint">公司 JD 技能要求 vs 我方岗位技能矩阵</span></h3>
+        <div class="inline-actions">
+          <select v-model="benchCompany" style="width: 220px">
+            <option v-for="c in companyOptions" :key="c" :value="c">{{ c }}</option>
+          </select>
+          <button class="btn primary small" :disabled="busy" @click="benchmark">对标</button>
+          <button v-if="benchResult && benchResult.diffs.length" class="btn ghost small" :disabled="busy" @click="applyBenchmark">
+            一键合入岗位技能矩阵
+          </button>
+        </div>
+        <template v-if="benchResult">
+          <p class="small muted" style="margin: 8px 0">
+            {{ benchResult.jobs }} 条 JD · {{ benchResult.skills.length }} 个技能 · 差距 {{ benchResult.diffs.length }} 项
+          </p>
+          <table v-if="benchResult.diffs.length" class="dict-table">
+            <thead><tr><th>岗位</th><th>技能</th><th>我方</th><th>对方</th><th>建议</th></tr></thead>
+            <tbody>
+              <tr v-for="d in benchResult.diffs" :key="d.roleId + '|' + d.skill">
+                <td>{{ d.roleName }}</td>
+                <td>{{ d.skill }}</td>
+                <td>{{ d.ours ? "L" + d.ours : "—" }}</td>
+                <td>L{{ d.theirs }}</td>
+                <td><span class="badge" :class="d.action === 'add' ? 'warn' : 'danger'">{{ d.action === "add" ? "新增" : "提升" }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="small muted" style="margin: 8px 0">我方岗位技能矩阵已覆盖（无需要补齐的要求）</p>
+        </template>
       </div>
 
       <div class="card">

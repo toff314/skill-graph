@@ -988,3 +988,116 @@ test("账号：管理员可改角色 / 绑定成员档案；manager 绑定有组
   assert.equal((await req("DELETE", `/api/orgs/${dept.id}`, undefined, "coe")).status, 200);
   assert.equal((await req("DELETE", `/api/orgs/${other.id}`, undefined, "coe")).status, 200);
 });
+
+test("BOSS JD 拉取后自动拆技能标签并写回 j.skills（BOSS 接口 skills 为空时）", async () => {
+  const origFetch = globalThis.fetch;
+  store.data.bossSession = { cookies: [{ name: "bst", value: "x" }], token: "t", at: new Date().toISOString() };
+  try {
+    globalThis.fetch = async (url, opts) => {
+      const u = String(url);
+      if (u.includes("zhipin.com")) {
+        return {
+          json: async () => ({
+            code: 0,
+            zpData: {
+              jobList: [
+                {
+                  encryptJobId: "J-TEST-1",
+                  jobName: "云安全架构师",
+                  brandName: "测试公司",
+                  cityName: "北京",
+                  salaryDesc: "30-50K",
+                  jobExperience: "3-5年",
+                  jobDegree: "本科",
+                  skills: [],
+                  description: "",
+                },
+              ],
+            },
+          }),
+        };
+      }
+      return origFetch(url, opts);
+    };
+    const out = await req("POST", "/api/boss/jd/search", { keyword: "云安全", detail: false }, "coe");
+    assert.equal(out.status, 200);
+    assert.equal(out.json.data.fetched, 1);
+    assert.ok(out.json.data.jdSkills && out.json.data.jdSkills.updated === 1, "拉取返回拆技能结果");
+    const job = store.data.jds.find((x) => x.jobId === "J-TEST-1");
+    assert.ok(job, "JD 已入库");
+    assert.equal(job.company, "测试公司", "拉取后公司名不丢（BOSS 返回 brandName 字符串）");
+    assert.equal(job.salary, "30-50K", "拉取后薪资不丢（BOSS 返回 salaryDesc 字符串）");
+    assert.ok(job.skills.includes("云安全"), "拉取后自动从标题/描述拆出技能写入 j.skills");
+  } finally {
+    globalThis.fetch = origFetch;
+    store.data.bossSession = null;
+    store.data.jds = store.data.jds.filter((x) => x.jobId !== "J-TEST-1");
+  }
+});
+
+test("BOSS 按公司拉 JD：company 参数按 brandName 精确过滤", async () => {
+  const origFetch = globalThis.fetch;
+  store.data.bossSession = { cookies: [{ name: "bst", value: "x" }], token: "t", at: new Date().toISOString() };
+  try {
+    globalThis.fetch = async (url, opts) => {
+      const u = String(url);
+      if (u.includes("zhipin.com")) {
+        return {
+          json: async () => ({
+            code: 0,
+            zpData: {
+              jobList: [
+                { encryptJobId: "J-COMP-1", jobName: "安全架构师", brandName: "目标公司", cityName: "北京", salaryDesc: "20-30K", jobExperience: "3-5年", jobDegree: "本科", skills: [] },
+                { encryptJobId: "J-COMP-2", jobName: "后端开发", brandName: "别的公司", cityName: "北京", salaryDesc: "20-30K", jobExperience: "3-5年", jobDegree: "本科", skills: [] },
+              ],
+            },
+          }),
+        };
+      }
+      return origFetch(url, opts);
+    };
+    const out = await req("POST", "/api/boss/jd/search", { keyword: "目标公司", company: "目标公司", detail: false }, "coe");
+    assert.equal(out.status, 200);
+    assert.equal(out.json.data.fetched, 1, "只保留目标公司");
+    assert.ok(store.data.jds.some((x) => x.jobId === "J-COMP-1"), "目标公司的 JD 入库");
+    assert.ok(!store.data.jds.some((x) => x.jobId === "J-COMP-2"), "别的公司的 JD 不入库");
+  } finally {
+    globalThis.fetch = origFetch;
+    store.data.bossSession = null;
+    store.data.jds = store.data.jds.filter((x) => x.jobId !== "J-COMP-1" && x.jobId !== "J-COMP-2");
+  }
+});
+
+test("JD 公司对标：公司 JD 技能要求 vs 岗位技能矩阵（add / raise 差异）", async () => {
+  const origLen = store.data.skills.length;
+  const origReqs = JSON.stringify(store.data.roleReqs);
+  let k8s = store.data.skills.find((s) => s.name === "Kubernetes");
+  if (!k8s) {
+    k8s = { id: "SK-TEST-K8S", name: "Kubernetes", cat: "云安全", def: "", src: ["test"], verified: true };
+    store.data.skills.push(k8s);
+  }
+  store.data.roleReqs.backend = [[k8s.id, 1]];
+  store.data.jds.push(
+    { jobId: "J-BM-1", title: "后端开发工程师", company: "对标公司", city: "北京", salary: "", experience: "", degree: "", skills: [], description: "Kubernetes 与 云安全", url: "", fetchedAt: "" },
+    { jobId: "J-BM-2", title: "后端开发工程师", company: "对标公司", city: "北京", salary: "", experience: "", degree: "", skills: [], description: "Kubernetes 平台建设", url: "", fetchedAt: "" }
+  );
+  try {
+    const out = await req("POST", "/api/jd/benchmark", { company: "对标公司" }, "coe");
+    assert.equal(out.status, 200);
+    assert.equal(out.json.data.jobs, 2);
+    const k8s = out.json.data.diffs.find((x) => x.skill === "Kubernetes" && x.roleId === "backend");
+    assert.ok(k8s, "有 Kubernetes 差异");
+    assert.equal(k8s.action, "raise");
+    assert.equal(k8s.ours, 1);
+    assert.equal(k8s.theirs, 3);
+    const cloud = out.json.data.diffs.find((x) => x.skill === "云安全");
+    assert.ok(cloud && cloud.action === "add" && cloud.ours === 0, "词典没要求的 → add");
+    // 没 JD 的公司 → 400
+    const none = await req("POST", "/api/jd/benchmark", { company: "无 JD 公司" }, "coe");
+    assert.equal(none.status, 400);
+  } finally {
+    store.data.skills.length = origLen;
+    store.data.roleReqs = JSON.parse(origReqs);
+    store.data.jds = store.data.jds.filter((x) => !String(x.jobId).startsWith("J-BM-"));
+  }
+});

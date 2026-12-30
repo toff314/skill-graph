@@ -15,6 +15,7 @@ import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
 import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm } from "./standards.js";
+import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
 import { playerLevel, achievements, quests, leaderboard } from "./game.js";
@@ -442,6 +443,11 @@ export function createApp(store) {
     const v = parsed.data;
     if (!d.categories.includes(v.cat)) return fail(res, 400, "VALIDATION", `未知类别：${v.cat}`);
     if (d.skills.some((s) => s.name === v.name)) return fail(res, 409, "CONFLICT", `技能已存在：${v.name}`);
+    {
+      // 创建前用 sgrep 搜一次相似技能（语义 + 关键词混合）：命中就提示去已有技能上加别名 / 合并
+      const sim = findSimilarSkill(d, v.name);
+      if (sim) return fail(res, 409, "CONFLICT", `与已有技能「${sim.skill.name}」(${sim.skill.id}) 相似（${sim.how}），请直接用已有技能或在其别名里加「${v.name}」`);
+    }
     const item = { id: nextSkillId(d.skills), name: v.name, cat: v.cat, def: v.def, src: v.src && v.src.length ? v.src : ["人工"] };
     d.skills.push(item);
     store.audit(req.actor, "skill.create", item.id, item.name);
@@ -751,14 +757,20 @@ export function createApp(store) {
     const namesOf = (s) => [s.name, ...(s.aliases || [])].map(norm).filter(Boolean);
     const exact = d.skills.find((s) => namesOf(s).includes(low));
     if (exact) return exact;
-    return (
-      d.skills.find((s) =>
-        namesOf(s).some((n) => {
-          if (low.length >= 3) return n.includes(low) || low.includes(n);
-          return n.startsWith(low) || low.startsWith(n);
-        })
-      ) || null
+    const contains = d.skills.find((s) =>
+      namesOf(s).some((n) => {
+        if (low.length >= 3) return n.includes(low) || low.includes(n);
+        return n.startsWith(low) || low.startsWith(n);
+      })
     );
+    if (contains) return contains;
+    // 没命中就 sgrep 语义 + 关键词混合搜一次
+    const sim = findSimilarSkill(d, name);
+    if (sim) {
+      rememberAlias(sim.skill, name);
+      return sim.skill;
+    }
+    return null;
   }
 
   /** 把简历分析结果（AI / 规则）写入成员技能：词典有就复用，词典没有就自动建技能；等级取 max（不降已有等级） */

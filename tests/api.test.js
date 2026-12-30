@@ -8,6 +8,7 @@ import { createApp } from "../server/app.js";
 import { scoreInterest } from "../server/interest.js";
 
 process.env.SKILLGRAPH_AI_DISABLED = "1";
+process.env.SKILLGRAPH_SGREP_DISABLED = "1"; // 测试不走 sgrep 子进程（降级本地相似度）
 // 测试用「示例公司」完整样例租户（qianxin 已清空为初始环境）
 process.env.SKILLGRAPH_TENANT = "demo";
 
@@ -497,8 +498,9 @@ test("JD 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", async () => 
   assert.ok(Array.isArray(ap.json.data.addedSkills));
 
   const boot = (await req("GET", "/api/bootstrap")).json.data;
-  const yun = boot.skills.find((s) => s.name === "云安全");
-  assert.ok(yun, "词典应新增「云安全」");
+  // 创建技能前会先搜相似（sgrep 语义+关键词；测试里降级本地相似）：“云安全” 可能作为别名并入已有的「云安全架构」
+  const yun = boot.skills.find((s) => s.name === "云安全") || boot.skills.find((s) => (s.aliases || []).includes("云安全"));
+  assert.ok(yun, "词典应有「云安全」（或作为别名并入已有技能）");
   assert.ok(boot.roles.some((r) => r.id === "sec"));
   assert.ok((boot.roleReqs.sec || []).some(([sid]) => sid === yun.id), "岗位矩阵应写入该技能");
   assert.ok(boot.audits.some((a) => a.action === "jd.apply"));

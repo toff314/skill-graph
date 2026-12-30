@@ -5,6 +5,7 @@
 
 import { callLlm, parseJsonLoose } from "./ai.js";
 import { findSkillByName } from "./standards.js";
+import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 
 /** 常见技能关键词（中英混写）——从 JD 标题 + 描述 + skills 标签里提取 */
 export const JD_SKILL_KEYWORDS = [
@@ -129,6 +130,12 @@ export function applyJdAnalysis(d, analysis) {
   const ensureSkill = (name) => {
     const found = findSkillByName(d.skills, name); // 名称 + 别名都算命中，命中就复用不新建
     if (found) return found.id;
+    // 否则用 sgrep 语义 + 关键词混合搜一次相似技能（命中强信号 → 复用并记别名，不新建）
+    const sim = findSimilarSkill(d, name);
+    if (sim) {
+      rememberAlias(sim.skill, name);
+      return sim.skill.id;
+    }
     let n = d.skills.length + 1;
     while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
     const id = `SK${String(n).padStart(2, "0")}`;

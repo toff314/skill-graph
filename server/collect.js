@@ -8,6 +8,7 @@ import { extractResumeKeywords } from "./resume.js";
 import { recalcPerson } from "./xp.js";
 import { categoryOfKeyword, ensureCategory } from "./jd.js";
 import { findSkillByName } from "./standards.js";
+import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 
 function arr(x) {
   if (Array.isArray(x)) return x;
@@ -113,6 +114,13 @@ function autoKeywordSkills(d, person, text, tag, day, covered) {
     const low = String(kw).toLowerCase();
     if (covered.has(low)) continue;
     let sk = findSkillByName(d.skills, kw);
+    if (!sk) {
+      const sim = findSimilarSkill(d, kw); // sgrep 语义 + 关键词混合搜相似
+      if (sim) {
+        rememberAlias(sim.skill, kw);
+        sk = sim.skill;
+      }
+    }
     if (!sk) {
       let n = d.skills.length + 1;
       while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;

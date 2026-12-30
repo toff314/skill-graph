@@ -16,6 +16,7 @@ import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
 import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
+import { fetchTengyunDepartments, applyDepartmentsToOrgs } from "./orgsync.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
 import { playerLevel, achievements, quests, leaderboard } from "./game.js";
@@ -1027,6 +1028,31 @@ export function createApp(store) {
     store.audit(req.actor, "org.update", node.id, node.name);
     store.save();
     ok(res, node);
+  });
+
+  // 从工时系统同步组织树（get_project_list_v2 的 department 路径 → 拆层级建树）
+  app.post("/api/orgs/sync-tengyun", requireOrgWrite, async (req, res) => {
+    const d = store.data;
+    const body = req.body || {};
+    const pages = Math.max(1, Math.min(10, Number(body.pages) || 3));
+    let url = String(body.mcpUrl || "").trim();
+    if (!url) url = String((d.pluginConfig && d.pluginConfig.tengyun && d.pluginConfig.tengyun.mcpServer) || "").trim();
+    if (!url) {
+      const withUrl = (d.people || []).find((p) => p.creds && p.creds.tengyunMcpUrl);
+      url = withUrl ? withUrl.creds.tengyunMcpUrl : "";
+    }
+    if (!url) {
+      return fail(res, 400, "VALIDATION", "没有可用的工时 MCP 地址：先在「系统 → 插件 → 工时系统」配置，或某个成员在「采集配置」里填工时 MCP");
+    }
+    try {
+      const depts = await fetchTengyunDepartments(url, { pages });
+      const added = applyDepartmentsToOrgs(d, depts);
+      store.audit(req.actor, "org.sync", "", `工时系统部门 ${depts.length} 条路径，新增 ${added} 个组织`);
+      store.save();
+      ok(res, { departments: depts.length, added, total: (d.orgs || []).length });
+    } catch (e) {
+      fail(res, 500, "TENGYUN", `同步工时系统部门失败：${e.message}`);
+    }
   });
 
   app.delete("/api/orgs/:id", requireOrgWrite, (req, res) => {

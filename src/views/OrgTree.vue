@@ -65,6 +65,20 @@ async function delOrg(o) {
   if (!confirm(`删除组织「${o.name}」？`)) return;
   await store.run(() => api.deleteOrg(o.id), "组织已删除");
 }
+
+const syncing = ref(false);
+async function syncTengyun() {
+  syncing.value = true;
+  try {
+    const out = await api.syncOrgsTengyun({});
+    store.toast(`工时系统部门 ${out.departments} 条路径，新增 ${out.added} 个组织（共 ${out.total}）`, "ok");
+    await store.load();
+  } catch (e) {
+    store.toast(e.message || "同步失败", "error");
+  } finally {
+    syncing.value = false;
+  }
+}
 </script>
 
 <template>
@@ -82,6 +96,8 @@ async function delOrg(o) {
           <option v-for="o in treeList" :key="o.id" :value="o.id">{{ "　".repeat(o.depth) }}{{ o.name }}</option>
         </select>
         <button class="btn primary small" :disabled="!newName.trim() || store.busy" @click="addOrg">+ 新增组织</button>
+        <span style="flex: 1"></span>
+        <button class="btn ghost small" :disabled="syncing" @click="syncTengyun">{{ syncing ? "同步中…" : "从工时系统同步组织" }}</button>
       </div>
 
       <div v-if="!treeList.length" class="empty">还没有组织 —— 上面输入名称新建第一个。</div>

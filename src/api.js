@@ -45,6 +45,7 @@ export const api = {
   createOrg: (body) => request("POST", "/api/orgs", body),
   updateOrg: (id, body) => request("PUT", `/api/orgs/${encodeURIComponent(id)}`, body),
   deleteOrg: (id) => request("DELETE", `/api/orgs/${encodeURIComponent(id)}`),
+  syncOrgsTengyun: (body) => request("POST", "/api/orgs/sync-tengyun", body || {}),
   updateSkill: (id, body) => request("PUT", `/api/skills/${encodeURIComponent(id)}`, body),
   deleteSkill: (id) => request("DELETE", `/api/skills/${encodeURIComponent(id)}`),
   dedupeSkills: () => request("POST", "/api/skills/dedupe"),

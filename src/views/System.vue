@@ -6,6 +6,7 @@ import Plugins from "./Plugins.vue";
 import Audit from "./Audit.vue";
 import LlmConfig from "./LlmConfig.vue";
 import Users from "./Users.vue";
+import OrgTree from "./OrgTree.vue";
 
 const store = useAppStore();
 const route = useRoute();
@@ -17,10 +18,12 @@ const perms = computed(() => {
 });
 const canAudit = computed(() => perms.value.includes("*") || perms.value.includes("audit:read"));
 const isAdmin = computed(() => perms.value.includes("*"));
+const canPeople = computed(() => perms.value.includes("*") || perms.value.includes("people:write"));
 const TABS = computed(() => [
   ["plugins", "插件"],
   ...(isAdmin.value ? [["llm", "模型配置"]] : []),
   ...(isAdmin.value ? [["users", "账号管理"]] : []),
+  ...(canPeople.value ? [["org", "组织架构"]] : []),
   ...(canAudit.value ? [["audit", "审计日志"]] : []),
 ]);
 const tab = computed({
@@ -37,6 +40,7 @@ const tab = computed({
     <Plugins v-if="tab === 'plugins'" />
     <LlmConfig v-else-if="tab === 'llm'" />
     <Users v-else-if="tab === 'users'" />
+    <OrgTree v-else-if="tab === 'org'" />
     <Audit v-else />
   </div>
 </template>

@@ -733,6 +733,7 @@ export function createApp(store) {
     title: z.string().trim().max(40).optional(),
     email: z.string().trim().max(80).optional(),
     unit: z.string().trim().max(60).optional(),
+    orgId: z.string().trim().max(20).optional(),
     gradeP: z.string().trim().max(10).optional(),
     gradeT: z.string().trim().max(10).optional(),
     load: z.number().int().min(0).max(100).optional(),
@@ -848,12 +849,17 @@ export function createApp(store) {
       gradeP: v.gradeP || "",
       gradeT: v.gradeT || "",
       unit: v.unit || "",
+      orgId: v.orgId || "",
       email: v.email || "",
       repo: v.repo || "",
       jixiaoAuth: v.jixiaoAuth || "",
       skills: {},
       projects: [],
     };
+    if (item.orgId) {
+      const org = (d.orgs || []).find((o) => o.id === item.orgId);
+      if (org) item.unit = org.name;
+    }
     if (resumeText !== null) {
       const analysis = await analyzeResumeWithLlm(resumeText, { skills: d.skills, gradeT: item.gradeT, llm: d.llm });
       applyResumeAnalysis(d, item, analysis, { file: v.resume.filename, chars: resumeText.length, actor });
@@ -917,10 +923,113 @@ export function createApp(store) {
     if (parsed.data.role && d.roles.length && !d.roles.some((r) => r.id === parsed.data.role)) {
       return fail(res, 400, "VALIDATION", `未知岗位：${parsed.data.role}`);
     }
+    if (parsed.data.orgId !== undefined) {
+      const org = parsed.data.orgId ? (d.orgs || []).find((o) => o.id === parsed.data.orgId) : null;
+      if (parsed.data.orgId && !org) return fail(res, 400, "VALIDATION", "未知组织节点");
+      parsed.data.unit = org ? org.name : "";
+    }
     Object.assign(p, parsed.data);
     store.audit(req.actor, "people.update", p.id, p.name);
     store.save();
     ok(res, p);
+  });
+
+  // ---------------- 组织架构树（orgs）：部门 / 团队层级 ----------------
+  function orgSubtree(d, id) {
+    const out = new Set([id]);
+    const walk = (pid) => {
+      for (const o of d.orgs || []) {
+        if (o.parentId === pid && !out.has(o.id)) {
+          out.add(o.id);
+          walk(o.id);
+        }
+      }
+    };
+    walk(id);
+    return out;
+  }
+
+  const orgSchema = z.object({
+    name: z.string().trim().min(1, "组织名称必填").max(40),
+    parentId: z.string().trim().max(20).nullable().optional(),
+    leaderId: z.string().trim().max(20).nullable().optional(),
+    order: z.number().int().min(0).max(9999).optional(),
+  });
+
+  app.get("/api/orgs", (req, res) => {
+    const list = (store.data.orgs || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.id).localeCompare(String(b.id)));
+    ok(res, list);
+  });
+
+  app.post("/api/orgs", requirePerm("people:write"), (req, res) => {
+    const parsed = orgSchema.safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    d.orgs = d.orgs || [];
+    const parentId = parsed.data.parentId || null;
+    if (parentId && !d.orgs.some((o) => o.id === parentId)) return fail(res, 400, "VALIDATION", "上级组织不存在");
+    if (d.orgs.some((o) => o.name === parsed.data.name && (o.parentId || null) === parentId)) {
+      return fail(res, 409, "CONFLICT", "同级已有同名组织");
+    }
+    if (parsed.data.leaderId && !d.people.some((p) => p.id === parsed.data.leaderId)) return fail(res, 400, "VALIDATION", "负责人不存在");
+    let n = d.orgs.length + 1;
+    while (d.orgs.some((o) => o.id === `ORG${n}`)) n++;
+    const node = {
+      id: `ORG${n}`,
+      name: parsed.data.name,
+      parentId,
+      leaderId: parsed.data.leaderId || null,
+      order: parsed.data.order ?? d.orgs.length + 1,
+    };
+    d.orgs.push(node);
+    store.audit(req.actor, "org.create", node.id, node.name);
+    store.save();
+    ok(res, node);
+  });
+
+  app.put("/api/orgs/:id", requirePerm("people:write"), (req, res) => {
+    const parsed = orgSchema.partial().safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const node = (d.orgs || []).find((o) => o.id === req.params.id);
+    if (!node) return fail(res, 404, "NOT_FOUND", "组织不存在");
+    if (parsed.data.parentId !== undefined) {
+      const pid = parsed.data.parentId || null;
+      if (pid) {
+        if (!d.orgs.some((o) => o.id === pid)) return fail(res, 400, "VALIDATION", "上级组织不存在");
+        if (orgSubtree(d, node.id).has(pid)) return fail(res, 400, "VALIDATION", "不能把组织挂到自己的下级里");
+      }
+      node.parentId = pid;
+    }
+    if (parsed.data.leaderId !== undefined) {
+      if (parsed.data.leaderId && !d.people.some((p) => p.id === parsed.data.leaderId)) return fail(res, 400, "VALIDATION", "负责人不存在");
+      node.leaderId = parsed.data.leaderId || null;
+    }
+    if (parsed.data.order !== undefined) node.order = parsed.data.order;
+    if (parsed.data.name) {
+      const dup = d.orgs.some((o) => o.id !== node.id && o.name === parsed.data.name && (o.parentId || null) === (node.parentId || null));
+      if (dup) return fail(res, 409, "CONFLICT", "同级已有同名组织");
+      node.name = parsed.data.name;
+      // 成员显示用的 unit 跟着改名
+      for (const p of d.people || []) if (p.orgId === node.id) p.unit = node.name;
+    }
+    store.audit(req.actor, "org.update", node.id, node.name);
+    store.save();
+    ok(res, node);
+  });
+
+  app.delete("/api/orgs/:id", requirePerm("people:write"), (req, res) => {
+    const d = store.data;
+    const id = req.params.id;
+    const node = (d.orgs || []).find((o) => o.id === id);
+    if (!node) return fail(res, 404, "NOT_FOUND", "组织不存在");
+    if (d.orgs.some((o) => o.parentId === id)) return fail(res, 409, "IN_USE", "还有下级组织，先移走");
+    const members = (d.people || []).filter((p) => p.orgId === id);
+    if (members.length) return fail(res, 409, "IN_USE", `组织下还有 ${members.length} 个成员，先调整成员所属组织`);
+    d.orgs = d.orgs.filter((o) => o.id !== id);
+    store.audit(req.actor, "org.delete", id, node.name);
+    store.save();
+    ok(res, { id });
   });
 
   // ---------------- people skills ----------------

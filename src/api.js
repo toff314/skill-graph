@@ -41,6 +41,10 @@ export const api = {
   bootstrap: () => request("GET", "/api/bootstrap"),
   // skills
   createSkill: (body) => request("POST", "/api/skills", body),
+  // 组织架构树
+  createOrg: (body) => request("POST", "/api/orgs", body),
+  updateOrg: (id, body) => request("PUT", `/api/orgs/${encodeURIComponent(id)}`, body),
+  deleteOrg: (id) => request("DELETE", `/api/orgs/${encodeURIComponent(id)}`),
   updateSkill: (id, body) => request("PUT", `/api/skills/${encodeURIComponent(id)}`, body),
   deleteSkill: (id) => request("DELETE", `/api/skills/${encodeURIComponent(id)}`),
   dedupeSkills: () => request("POST", "/api/skills/dedupe"),

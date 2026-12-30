@@ -19,7 +19,8 @@ watch(
 const skillId = ref(null);
 
 const showInit = ref(false);
-const initForm = ref({ name: "", role: "", email: "", gradeP: "", gradeT: "", unit: "", load: 60 });
+const initForm = ref({ name: "", role: "", email: "", gradeP: "", gradeT: "", unit: "", orgId: "", load: 60 });
+const hasOrgs = computed(() => (D.value.orgs || []).length > 0);
 const initResume = ref(null);
 const resumeInput = ref(null);
 
@@ -47,7 +48,7 @@ async function onResumeReupload(e) {
 const canManage = computed(() => ["coe", "admin"].includes(store.role));
 
 function openInit() {
-  initForm.value = { name: "", role: (D.value.roles[0] || {}).id || "", email: "", gradeP: "", gradeT: "", unit: "", load: 60 };
+  initForm.value = { name: "", role: (D.value.roles[0] || {}).id || "", email: "", gradeP: "", gradeT: "", unit: "", orgId: "", load: 60 };
   initResume.value = null;
   showInit.value = true;
 }
@@ -82,7 +83,7 @@ async function saveInit() {
     email: (f.email || "").trim(),
     gradeP: (f.gradeP || "").trim(),
     gradeT: (f.gradeT || "").trim(),
-    unit: (f.unit || "").trim(),
+    ...(f.orgId ? { orgId: f.orgId } : { unit: (f.unit || "").trim() }),
     load: Number(f.load) || 60,
   };
   if (initResume.value) {
@@ -576,7 +577,14 @@ const spark = computed(() => {
           <div class="form-row"><label>职级 T</label><input v-model="initForm.gradeT" placeholder="T7" /></div>
         </div>
         <div class="form-grid">
-          <div class="form-row"><label>团队 / 部门</label><input v-model="initForm.unit" /></div>
+          <div class="form-row">
+            <label>团队 / 部门</label>
+            <select v-if="hasOrgs" v-model="initForm.orgId">
+              <option value="" disabled>请选择</option>
+              <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
+            </select>
+            <input v-else v-model="initForm.unit" />
+          </div>
           <div class="form-row"><label>当前负荷 %</label><input v-model.number="initForm.load" type="number" min="0" max="100" /></div>
         </div>
         <div class="form-row"><label>邮箱</label><input v-model="initForm.email" /></div>

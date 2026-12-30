@@ -8,9 +8,24 @@ const D = computed(() => store.data);
 
 const cat = ref("all");
 const role = ref("all");
+const org = ref("all");
 const cell = ref(null);
 
-const people = computed(() => D.value.people.filter((p) => role.value === "all" || p.role === role.value));
+// 选中某组织节点时包含它的所有下级组织
+const orgSet = computed(() => {
+  const orgs = D.value.orgs || [];
+  const out = new Set();
+  const walk = (pid) => {
+    for (const o of orgs) if ((o.parentId || null) === pid) { out.add(o.id); walk(o.id); }
+  };
+  out.add(org.value);
+  walk(org.value);
+  return out;
+});
+
+const people = computed(() =>
+  D.value.people.filter((p) => (role.value === "all" || p.role === role.value) && (org.value === "all" || orgSet.value.has(p.orgId)))
+);
 // 只显示「当前筛选下的团队里有人掌握（level > 0）」的技能，否则表会越来越宽
 const skills = computed(() =>
   D.value.skills.filter((s) => (cat.value === "all" || s.cat === cat.value) && people.value.some((p) => levelOf(p, s.id) > 0))
@@ -43,6 +58,10 @@ function openCell(pid, sid) {
         <select v-model="role">
           <option value="all">全部角色</option>
           <option v-for="r in D.roles" :key="r.id" :value="r.id">{{ r.name }}</option>
+        </select>
+        <select v-if="(D.orgs || []).length" v-model="org">
+          <option value="all">全部组织</option>
+          <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
         </select>
         <span class="spacer"></span>
         <span class="legend">

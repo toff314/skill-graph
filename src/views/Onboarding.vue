@@ -9,7 +9,8 @@ const router = useRouter();
 const D = computed(() => store.data);
 const hasRoles = computed(() => (D.value.roles || []).length > 0);
 
-const form = ref({ name: "", role: "", gradeP: "", gradeT: "", unit: "", email: "", load: 60 });
+const form = ref({ name: "", role: "", gradeP: "", gradeT: "", unit: "", orgId: "", email: "", load: 60 });
+const hasOrgs = computed(() => (D.value.orgs || []).length > 0);
 const resume = ref(null);
 const busy = ref(false);
 
@@ -44,7 +45,7 @@ async function submit() {
       email: (f.email || "").trim(),
       gradeP: (f.gradeP || "").trim(),
       gradeT: (f.gradeT || "").trim(),
-      unit: (f.unit || "").trim(),
+      ...(f.orgId ? { orgId: f.orgId } : { unit: (f.unit || "").trim() }),
       load: Number(f.load) || 60,
     };
     if (resume.value) body.resume = { filename: resume.value.name, base64: await fileToBase64(resume.value) };
@@ -81,7 +82,14 @@ async function submit() {
         <div class="form-row"><label>职级 T</label><input v-model="form.gradeT" placeholder="T7" /></div>
       </div>
       <div class="form-grid">
-        <div class="form-row"><label>团队 / 部门</label><input v-model="form.unit" /></div>
+        <div class="form-row">
+          <label>团队 / 部门</label>
+          <select v-if="hasOrgs" v-model="form.orgId">
+            <option value="" disabled>请选择</option>
+            <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
+          </select>
+          <input v-else v-model="form.unit" placeholder="例如：云安全" />
+        </div>
         <div class="form-row"><label>当前负荷 %</label><input v-model.number="form.load" type="number" min="0" max="100" /></div>
       </div>
       <div class="form-row"><label>邮箱</label><input v-model="form.email" /></div>

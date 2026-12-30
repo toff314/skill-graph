@@ -804,3 +804,44 @@ test("已归档账号：关联成员档案 / 排行榜 / 审计不再出现", as
   const lb = (await req("GET", "/api/leaderboard")).json.data;
   assert.ok(!lb.some((x) => x.id === pid), "排行榜不显示");
 });
+
+test("组织架构树：创建 / 挂父级 / 负责人 / 成员归组织 / 删除保护 / 防环", async () => {
+  const c = await req("POST", "/api/orgs", { name: "云安全管理部" }, "coe");
+  assert.equal(c.status, 200);
+  const orgId = c.json.data.id;
+
+  const child = await req("POST", "/api/orgs", { name: "平台研发组", parentId: orgId }, "coe");
+  assert.equal(child.status, 200);
+  const childId = child.json.data.id;
+
+  const emp = await req("POST", "/api/orgs", { name: "x" }, "employee");
+  assert.equal(emp.status, 403);
+
+  // 负责人 = p1
+  const lead = await req("PUT", `/api/orgs/${childId}`, { leaderId: "p1" }, "coe");
+  assert.equal(lead.status, 200);
+  assert.equal(lead.json.data.leaderId, "p1");
+
+  // 防环：上级设到自己的下级 → 400
+  const cyc = await req("PUT", `/api/orgs/${orgId}`, { parentId: childId }, "coe");
+  assert.equal(cyc.status, 400);
+
+  // p1 归到子组织：orgId → unit 同步
+  const up = await req("PUT", "/api/people/p1", { orgId: childId }, "coe");
+  assert.equal(up.status, 200);
+  assert.equal(up.json.data.orgId, childId);
+  assert.equal(up.json.data.unit, "平台研发组");
+
+  // 删除保护：有下级 / 有成员不能删
+  assert.equal((await req("DELETE", `/api/orgs/${orgId}`, undefined, "coe")).status, 409);
+  assert.equal((await req("DELETE", `/api/orgs/${childId}`, undefined, "coe")).status, 409);
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(boot.orgs.some((o) => o.id === childId && o.parentId === orgId), "bootstrap 带组织树");
+
+  // 移走成员 → 删子组织 → 删父组织
+  const clear = await req("PUT", "/api/people/p1", { orgId: "" }, "coe");
+  assert.equal(clear.status, 200);
+  assert.equal((await req("DELETE", `/api/orgs/${childId}`, undefined, "coe")).status, 200);
+  assert.equal((await req("DELETE", `/api/orgs/${orgId}`, undefined, "coe")).status, 200);
+});

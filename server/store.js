@@ -17,6 +17,21 @@ function normalizeData(d) {
   d.xpEvents = d.xpEvents || [];
   d.companies = d.companies || [];
   ensureStandards(d);
+  // 组织树：首次加载时把 people[].unit 去重升级成顶层节点，并回填 person.orgId
+  if (!Array.isArray(d.orgs)) {
+    d.orgs = [];
+    const byName = new Map();
+    for (const p of d.people || []) {
+      const u = String(p.unit || "").trim();
+      if (!u) continue;
+      if (!byName.has(u)) {
+        const id = `ORG${byName.size + 1}`;
+        byName.set(u, id);
+        d.orgs.push({ id, name: u, parentId: null, leaderId: null, order: byName.size + 1 });
+      }
+      if (!p.orgId) p.orgId = byName.get(u);
+    }
+  }
   d.llm = d.llm || { baseUrl: "", apiKey: "", model: "" };
   d.users = d.users || [];
   d.sessions = d.sessions || {};

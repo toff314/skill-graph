@@ -101,12 +101,14 @@ function findChrome() {
   throw new Error("没有找到 Chrome（可设 CHROME_PATH）");
 }
 
-/** 确保有 Xvfb 虚拟显示（无显示器 linux 下跑 headed Chrome 用） */
+/** 确保有 Xvfb 虚拟显示（无显示器 linux 下跑 headed Chrome 用）；Windows/macOS 直接跑 headed Chrome，不需要 Xvfb */
 function ensureDisplay() {
+  if (process.platform !== "linux") return DISPLAY;
   const sock = `/tmp/.X11-unix/X${DISPLAY.replace(":", "")}`;
   if (!fs.existsSync(sock)) {
     try {
       const p = spawn("Xvfb", [DISPLAY, "-screen", "0", "1280x900x24", "-nolisten", "tcp"], { detached: true, stdio: "ignore" });
+      p.on("error", () => {}); // 没有 Xvfb 时不要因 unhandled error 崩进程
       p.unref();
     } catch {
       /* ignore */
@@ -116,6 +118,7 @@ function ensureDisplay() {
 }
 
 async function waitSock() {
+  if (process.platform !== "linux") return;
   const sock = `/tmp/.X11-unix/X${DISPLAY.replace(":", "")}`;
   for (let i = 0; i < 30 && !fs.existsSync(sock); i++) await sleep(100);
 }

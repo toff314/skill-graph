@@ -891,3 +891,33 @@ test("技能审核：待审核列表 / 本人确认 → self / 主管审核 → 
   const boot = (await req("GET", "/api/bootstrap")).json.data;
   assert.ok(!boot.people.find((p) => p.id === "p1").skills[sid], "驳回应从档案移除");
 });
+
+test("HRBP 战略规划：缺口建议 → 创建 → 进度 → 更新 → 删除；employee 403", async () => {
+  assert.equal((await req("GET", "/api/strategy/plans", undefined, "employee")).status, 403);
+
+  const sug = await req("GET", "/api/strategy/suggest", undefined, "hrbp");
+  assert.equal(sug.status, 200);
+  assert.ok(Array.isArray(sug.json.data));
+
+  const plan = await req(
+    "POST",
+    "/api/strategy/plans",
+    { title: "2027 技能提升", orgId: null, period: "2027", items: [{ skill: "SEC01", targetLevel: 4, targetCount: 1, action: "培训" }] },
+    "hrbp"
+  );
+  assert.equal(plan.status, 200);
+  const id = plan.json.data.id;
+  assert.equal(plan.json.data.totalCount, 1);
+  assert.equal(typeof plan.json.data.items[0].current, "number");
+  assert.equal(typeof plan.json.data.progress, "number");
+
+  const list = await req("GET", "/api/strategy/plans", undefined, "hrbp");
+  assert.ok(list.json.data.some((p) => p.id === id));
+
+  const upd = await req("PUT", `/api/strategy/plans/${id}`, { items: [{ skill: "SEC01", targetLevel: 3, targetCount: 2, action: "招聘" }] }, "hrbp");
+  assert.equal(upd.status, 200);
+  assert.equal(upd.json.data.items[0].action, "招聘");
+
+  const del = await req("DELETE", `/api/strategy/plans/${id}`, undefined, "hrbp");
+  assert.equal(del.status, 200);
+});

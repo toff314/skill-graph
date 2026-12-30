@@ -6,6 +6,7 @@ import Heatmap from "./Heatmap.vue";
 import Graph from "./Graph.vue";
 import Strategy from "./Strategy.vue";
 import Review from "./Review.vue";
+import StrategyPlan from "./StrategyPlan.vue";
 
 const store = useAppStore();
 const route = useRoute();
@@ -21,6 +22,7 @@ const TABS = computed(() => {
     ["heatmap", "技能地图"],
     ["graph", "技能图谱"],
     ...(canStrategy ? [["strategy", "战略视角"]] : []),
+    ...(canStrategy ? [["plan", "战略规划"]] : []),
     ...(canReview ? [["review", "技能审核"]] : []),
   ];
 });
@@ -38,6 +40,7 @@ const tab = computed({
     <Heatmap v-if="tab === 'heatmap'" />
     <Graph v-else-if="tab === 'graph'" />
     <Strategy v-else-if="tab === 'strategy'" />
+    <StrategyPlan v-else-if="tab === 'plan'" />
     <Review v-else />
   </div>
 </template>

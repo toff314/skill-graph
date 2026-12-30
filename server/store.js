@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadSeed } from "./seed.js";
 import { hashPassword } from "./auth.js";
-import { ensureStandards } from "./standards.js";
+import { ensureStandards, ensureRoles } from "./standards.js";
 
 /**
  * 简单的 JSON 文件存储：单进程、原子写（tmp + rename）。
@@ -16,7 +16,9 @@ function normalizeData(d) {
   d.jds = d.jds || [];
   d.xpEvents = d.xpEvents || [];
   d.companies = d.companies || [];
+  d.strategyPlans = d.strategyPlans || [];
   ensureStandards(d);
+  ensureRoles(d);
   // 组织树：首次加载时把 people[].unit 去重升级成顶层节点，并回填 person.orgId
   if (!Array.isArray(d.orgs)) {
     d.orgs = [];

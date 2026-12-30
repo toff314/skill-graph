@@ -6,6 +6,16 @@ import { callLlm, parseJsonLoose } from "./ai.js";
 
 export const DEFAULT_CATEGORIES = ["云安全", "后端", "前端", "测试", "运维交付", "产品/项目管理", "通用能力"];
 
+/** 6 类标准岗位（初始化问卷 / 岗位矩阵的兜底，和 JD 岗位分类一致） */
+export const DEFAULT_ROLES = [
+  { id: "sec", name: "安全研究" },
+  { id: "qa", name: "测试" },
+  { id: "frontend", name: "前端开发" },
+  { id: "backend", name: "后端开发" },
+  { id: "ops", name: "运维/交付" },
+  { id: "pm", name: "产品/项目管理" },
+];
+
 /** 通用 5 级：低分门槛 = L1 1，L2 20，L3 40，L4 60，L5 80 */
 export const DEFAULT_LEVELS = [
   { n: 1, name: "L1 了解", desc: "了解基本概念，能在指导下完成任务", min: 1, max: 19 },
@@ -25,6 +35,13 @@ export function levelOfScore(score) {
   if (s >= 20) return 2;
   if (s > 0) return 1;
   return 0;
+}
+
+/** 补齐 6 类标准岗位（缺哪个补哪个，不覆盖已有） */
+export function ensureRoles(d) {
+  if (!d) return;
+  if (!Array.isArray(d.roles)) d.roles = [];
+  for (const r of DEFAULT_ROLES) if (!d.roles.some((x) => x.id === r.id)) d.roles.push({ ...r });
 }
 
 /** 补齐默认 7 类 + 通用 5 级定义（空租户也能看到等级标准） */

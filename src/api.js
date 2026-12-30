@@ -76,8 +76,13 @@ export const api = {
   // Boss 战（项目 = 打 Boss）
   bossStats: (id) => request("GET", `/api/projects/${encodeURIComponent(id)}/boss`),
   finishBoss: (id) => request("POST", `/api/projects/${encodeURIComponent(id)}/boss/finish`),
-  // HRBP 战略视角
+  // HRBP 战略视角 / 战略规划
   teamStrategy: () => request("GET", "/api/team/strategy"),
+  strategyPlans: () => request("GET", "/api/strategy/plans"),
+  strategySuggest: (org) => request("GET", org ? `/api/strategy/suggest?org=${encodeURIComponent(org)}` : "/api/strategy/suggest"),
+  createStrategyPlan: (body) => request("POST", "/api/strategy/plans", body),
+  updateStrategyPlan: (id, body) => request("PUT", `/api/strategy/plans/${encodeURIComponent(id)}`, body),
+  deleteStrategyPlan: (id) => request("DELETE", `/api/strategy/plans/${encodeURIComponent(id)}`),
   // 成长历程（scoreHistory + xpEvents）
   growth: (pid) => request("GET", `/api/people/${encodeURIComponent(pid)}/growth`),
   // 游戏化面板（玩家等级 / 成就 / 任务）+ 排行榜
@@ -89,6 +94,7 @@ export const api = {
   // staffing
   match: (projectId) => request("POST", "/api/staffing/match", { projectId }),
   updateRoleReqs: (rid, reqs) => request("PUT", `/api/roles/${encodeURIComponent(rid)}/reqs`, { reqs }),
+  createRole: (body) => request("POST", "/api/roles", body),
   autoPick: (projectId, selected) => request("POST", "/api/staffing/auto", { projectId, selected }),
   // performance
   confirmSuggestion: (id) => request("POST", `/api/performance/suggestions/${id}/confirm`),

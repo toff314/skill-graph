@@ -1,10 +1,22 @@
 <script setup>
 import { computed } from "vue";
 import { useAppStore } from "../store.js";
+import { api } from "../api.js";
 import { skillOf } from "../helpers.js";
 
 const store = useAppStore();
 const D = computed(() => store.data);
+
+const perms = computed(() => {
+  const r = (D.value.rbacRoles || []).find((x) => x.id === store.role);
+  return (r && r.perms) || [];
+});
+const canWrite = computed(() => perms.value.includes("*") || perms.value.includes("role:write"));
+async function addRole() {
+  const name = prompt("新岗位名称，如 安全研发");
+  if (!name || !name.trim()) return;
+  await store.run(() => api.createRole({ name: name.trim() }), "岗位已创建");
+}
 
 const cards = computed(() =>
   (D.value.roles || []).map((r) => {
@@ -26,6 +38,7 @@ const cards = computed(() =>
         <h1>职位与技能</h1>
         <p class="sub">岗位 → 技能要求（岗位基线 roleReqs）→ 在岗人员 → 覆盖 / 缺口（在「任职资格」tab 维护岗位技能矩阵）</p>
       </div>
+      <button v-if="canWrite" class="btn primary small" @click="addRole">+ 新增岗位</button>
     </div>
 
     <div class="grid-2 even">

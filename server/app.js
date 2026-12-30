@@ -17,6 +17,7 @@ import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensu
 import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 import { fetchTengyunDepartments, applyDepartmentsToOrgs } from "./orgsync.js";
+import { suggestPlanItems, planWithProgress } from "./strategy.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
 import { playerLevel, achievements, quests, leaderboard } from "./game.js";
@@ -703,6 +704,83 @@ export function createApp(store) {
     ok(res, teamStrategy(store.data));
   });
 
+  // ---------------- HRBP 战略规划（岗位技能缺口 → 目标 → 行动：招聘/培训/项目/导师） ----------------
+  const canPlan = (roleId) => ["hrbp", "coe", "admin"].includes(roleId);
+  const planItemSchema = z.object({
+    skill: z.string().trim().min(1),
+    targetLevel: z.number().int().min(1).max(5),
+    targetCount: z.number().int().min(1).max(999),
+    action: z.string().trim().max(20).optional(),
+    note: z.string().trim().max(200).optional(),
+  });
+  const planSchema = z.object({
+    title: z.string().trim().min(1, "规划标题必填").max(80),
+    orgId: z.string().trim().max(20).nullable().optional(),
+    period: z.string().trim().max(20).optional(),
+    items: z.array(planItemSchema).max(50).optional(),
+    status: z.string().trim().max(20).optional(),
+  });
+
+  app.get("/api/strategy/plans", (req, res) => {
+    if (!canPlan(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要 HRBP / COE / 管理员权限");
+    ok(res, (store.data.strategyPlans || []).map((p) => planWithProgress(store.data, p)));
+  });
+
+  // 自动建议规划项：按岗位技能矩阵 × 组织成员现状，列出有缺口的技能
+  app.get("/api/strategy/suggest", (req, res) => {
+    if (!canPlan(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要 HRBP / COE / 管理员权限");
+    ok(res, suggestPlanItems(store.data, req.query.org || null));
+  });
+
+  app.post("/api/strategy/plans", (req, res) => {
+    if (!canPlan(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要 HRBP / COE / 管理员权限");
+    const parsed = planSchema.safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    d.strategyPlans = d.strategyPlans || [];
+    let n = d.strategyPlans.length + 1;
+    while (d.strategyPlans.some((p) => p.id === `PLAN${n}`)) n++;
+    const plan = {
+      id: `PLAN${n}`,
+      title: parsed.data.title,
+      orgId: parsed.data.orgId || null,
+      period: parsed.data.period || "",
+      status: parsed.data.status || "进行中",
+      items: (parsed.data.items || []).map((it) => ({ ...it, action: it.action || "培训", note: it.note || "" })),
+      createdAt: new Date().toISOString().slice(0, 10),
+      createdBy: req.actor,
+    };
+    d.strategyPlans.push(plan);
+    store.audit(req.actor, "strategy.plan.create", plan.id, `${plan.title} · ${plan.items.length} 项`);
+    store.save();
+    ok(res, planWithProgress(d, plan));
+  });
+
+  app.put("/api/strategy/plans/:id", (req, res) => {
+    if (!canPlan(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要 HRBP / COE / 管理员权限");
+    const parsed = planSchema.partial().safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const plan = (d.strategyPlans || []).find((p) => p.id === req.params.id);
+    if (!plan) return fail(res, 404, "NOT_FOUND", "规划不存在");
+    Object.assign(plan, parsed.data);
+    if (parsed.data.items) plan.items = parsed.data.items.map((it) => ({ ...it, action: it.action || "培训", note: it.note || "" }));
+    store.audit(req.actor, "strategy.plan.update", plan.id, plan.title);
+    store.save();
+    ok(res, planWithProgress(d, plan));
+  });
+
+  app.delete("/api/strategy/plans/:id", (req, res) => {
+    if (!canPlan(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要 HRBP / COE / 管理员权限");
+    const d = store.data;
+    const idx = (d.strategyPlans || []).findIndex((p) => p.id === req.params.id);
+    if (idx < 0) return fail(res, 404, "NOT_FOUND", "规划不存在");
+    const [removed] = d.strategyPlans.splice(idx, 1);
+    store.audit(req.actor, "strategy.plan.delete", removed.id, removed.title);
+    store.save();
+    ok(res, { id: removed.id });
+  });
+
   // 关系图（内置降级）：人—技能—项目—团队
   app.get("/api/graph/relations", (req, res) => {
     ok(res, buildRelations(store.data));
@@ -1251,6 +1329,26 @@ export function createApp(store) {
   });
 
   // 岗位技能矩阵（M2：HRBP / COE 维护）
+  // 新增岗位（role:write：HRBP / COE / admin）
+  app.post("/api/roles", requirePerm("role:write"), (req, res) => {
+    const parsed = z.object({ name: z.string().trim().min(1, "岗位名称必填").max(30), id: z.string().trim().max(20).optional() }).safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    d.roles = d.roles || [];
+    if (d.roles.some((r) => r.name === parsed.data.name)) return fail(res, 409, "CONFLICT", `岗位已存在：${parsed.data.name}`);
+    let id = parsed.data.id || `role${d.roles.length + 1}`;
+    if (d.roles.some((r) => r.id === id)) {
+      let n = 2;
+      while (d.roles.some((r) => r.id === `${id}${n}`)) n++;
+      id = `${id}${n}`;
+    }
+    const role = { id, name: parsed.data.name };
+    d.roles.push(role);
+    store.audit(req.actor, "role.create", role.id, role.name);
+    store.save();
+    ok(res, role);
+  });
+
   app.put("/api/roles/:rid/reqs", requirePerm("role:write"), (req, res) => {
     const parsed = z
       .object({ reqs: z.array(z.tuple([z.string().min(1), z.number().int().min(1).max(5)])).max(60) })

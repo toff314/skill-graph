@@ -127,7 +127,7 @@ async function mergeSelected() {
 <template>
   <div>
     <div class="page-head">
-      <div><h1>技能词典</h1><p class="sub">技能定义 · 等级 · 认证方式 · 来源（O*NET / JD / 绩效 / 简历 / 治理）</p></div>
+      <div><h1>技能词典</h1></div>
       <div class="inline-actions">
         <button class="btn ghost small" @click="runDedupe">去重合并</button>
         <button class="btn ghost small" :disabled="standardizing" @click="runStandardize">{{ standardizing ? "AI 补全中…" : "AI 补全标准" }}</button>
@@ -136,7 +136,7 @@ async function mergeSelected() {
     </div>
 
     <div v-if="candidates.length" class="card" style="margin-bottom: 14px">
-      <h3>技能候选（来自项目 AI 拆解）<span class="hint">需 COE 审核后才能成为正式技能</span></h3>
+      <h3>技能候选</h3>
       <div v-for="c in candidates" :key="c.id" class="sugg-card">
         <span class="badge warn">{{ c.name }}</span>
         <span class="tag">{{ c.cat }}</span>
@@ -189,9 +189,9 @@ async function mergeSelected() {
           <span v-if="(selected.aliases || []).length"> · 别名：{{ selected.aliases.join("、") }}</span>
         </p>
         <div v-for="l in D.levels" :key="l.n" class="lv-desc"><b>{{ l.name }}</b><span>{{ (selected.levels && selected.levels[l.n - 1]) || l.desc }}</span></div>
-        <div class="small muted" style="margin-top: 6px">认证方式：项目证据 + 上级 / 评委确认；来源：{{ (selected.src || []).join(" / ") }}</div>
+        <div class="small muted" style="margin-top: 6px">来源：{{ (selected.src || []).join(" / ") }}</div>
         <div v-if="selected.refs && selected.refs.length" class="mt14">
-          <h3 style="margin-bottom: 6px">定义依据 <span class="hint">O*NET / 内部 Wiki / JD / 绩效 / 简历 交叉确认</span></h3>
+          <h3 style="margin-bottom: 6px">定义依据</h3>
           <div v-for="(r, i) in selected.refs" :key="i" class="kv-row">
             <span class="k"><span class="tag">{{ r.t }}</span></span>
             <span class="v small">

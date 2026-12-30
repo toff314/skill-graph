@@ -64,7 +64,6 @@ async function submit() {
         <div class="logo">SG</div>
         <div>
           <b>初始化问卷</b>
-          <div class="small muted">首次登录 · 填写你的基本信息（之后可在档案里修改）</div>
         </div>
       </div>
 
@@ -96,7 +95,7 @@ async function submit() {
       <div class="form-row">
         <label>简历（可选）</label>
         <input type="file" accept=".pdf,.docx,.txt,.md" @change="pickResume" />
-        <span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB；自动抽取技能关键词（待确认）</span>
+<span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB</span>
       </div>
 
       <button class="btn primary" style="width: 100%" :disabled="busy || store.busy" @click="submit">提交并进入系统</button>

@@ -54,17 +54,13 @@ onMounted(() => {
 <template>
   <div v-if="!canView" class="card">
     <h3>战略视角</h3>
-    <p class="small muted">仅 HRBP / COE / 管理员可见。</p>
   </div>
   <div v-else>
     <div class="card" style="margin-bottom: 14px">
       <h3>
-        战略视角 <span class="hint">全公司团队技能点分布 · 战斗力 · 效率 · 缺口 · 单点风险</span>
+        战略视角
         <button class="btn ghost small" :disabled="loading" @click="load">{{ loading ? "加载中…" : "刷新" }}</button>
       </h3>
-      <p class="small muted" style="margin: 0">
-        团队战力 = 成员技能分之和；效率 = 人均技能分；缺口 = 岗位技能矩阵要求（L×20 分） vs 团队最高分；单点风险 = 该技能 ≥60 分只有 1 人。
-      </p>
     </div>
 
     <div v-if="data" class="grid-2">
@@ -98,14 +94,14 @@ onMounted(() => {
       </div>
 
       <div class="card">
-        <h3>技能缺口 <span class="hint">岗位技能矩阵 vs 团队最高分</span></h3>
+        <h3>技能缺口</h3>
         <div v-if="!data.gaps.length" class="ok-box">没有缺口 ✓</div>
         <div v-for="(g, i) in data.gaps" :key="i" class="kv-row">
           <span class="k"><span class="tag">{{ g.team }}</span> {{ skillOf(D, g.skill).name }}</span>
           <span class="v small">需要 {{ g.need }} 分 / 团队最高 {{ g.best }}</span>
         </div>
 
-        <h3 style="margin-top: 14px">单点风险 <span class="hint">该技能 ≥60 分只有 1 人</span></h3>
+        <h3 style="margin-top: 14px">单点风险</h3>
         <div v-if="!data.risks.length" class="ok-box">没有单点风险 ✓</div>
         <div v-for="r in data.risks" :key="r.skill" class="kv-row">
           <span class="k">{{ r.name }}</span>
@@ -120,12 +116,6 @@ onMounted(() => {
         <span class="hint" v-if="relations">节点 {{ relations.nodes.length }} · 关系 {{ relations.links.length }}</span>
         <button v-if="hasNeo4j" class="btn ghost small" :disabled="syncing" @click="syncNeo4j">{{ syncing ? "同步中…" : "同步到 Neo4j" }}</button>
       </h3>
-      <p class="small muted" style="margin: 0" v-if="!hasNeo4j">
-        未安装 neo4j 插件：使用内置关系数据降级（系统 → 插件 可安装）。
-      </p>
-      <p class="small muted" style="margin: 0" v-else>
-        已安装 neo4j 插件：点「同步到 Neo4j」写入 人—技能—项目—团队 图（连接配置在 系统 → 插件 → Neo4j）。
-      </p>
     </div>
   </div>
 </template>

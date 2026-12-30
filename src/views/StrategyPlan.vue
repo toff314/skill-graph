@@ -137,12 +137,11 @@ const orgName = (id) => (id ? (D.value.orgs || []).find((o) => o.id === id)?.nam
 <template>
   <div v-if="!canView" class="card">
     <h3>战略规划</h3>
-    <p class="small muted">仅 HRBP / COE / 管理员可见。</p>
   </div>
   <div v-else>
     <div class="card" style="margin-bottom: 14px">
       <h3>
-        战略规划 <span class="hint">按「岗位技能矩阵 × 组织现状」算缺口 → 定目标 → 定行动（招聘 / 培训 / 项目 / 导师）→ 跟进度</span>
+        战略规划
         <button class="btn ghost small" :disabled="loading" @click="load">{{ loading ? "加载中…" : "刷新" }}</button>
         <button v-if="!draft" class="btn primary small" @click="startDraft">+ 新建规划</button>
       </h3>
@@ -191,7 +190,6 @@ const orgName = (id) => (id ? (D.value.orgs || []).find((o) => o.id === id)?.nam
           </tbody>
         </table>
       </div>
-      <p v-else class="small muted" style="margin: 10px 0 0">选好组织后点「按岗位技能缺口生成建议」，或直接保存空规划。</p>
 
       <div style="margin-top: 10px; display: flex; gap: 8px">
         <button class="btn primary small" :disabled="store.busy" @click="savePlan">保存规划</button>

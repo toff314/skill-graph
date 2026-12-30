@@ -70,7 +70,7 @@ async function reset() {
 <template>
   <div>
     <div class="page-head">
-      <div><h1>审计日志</h1><p class="sub">记录所有写操作（角色 / 动作 / 目标 / 时间）</p></div>
+      <div><h1>审计日志</h1></div>
       <div class="inline-actions" v-if="isAdmin">
         <button class="btn ghost" @click="doExport">导出全部数据（JSON）</button>
         <button class="btn ghost" @click="fileInput.click()">一键导入数据</button>
@@ -81,7 +81,7 @@ async function reset() {
 
     <div class="grid-2 even" style="margin-bottom: 14px">
       <div class="card">
-        <h3>角色权限矩阵 <span class="hint">角色 → 可见页面 / 可写权限（服务端校验）</span></h3>
+        <h3>角色权限矩阵</h3>
         <table class="dict-table">
           <thead><tr><th>角色</th><th>端</th><th>可见页面</th><th>可写权限</th></tr></thead>
           <tbody>
@@ -101,15 +101,7 @@ async function reset() {
         <div class="kv-row"><span class="k">项目</span><span class="v"><b>{{ metrics.projects }}</b></span></div>
         <div class="kv-row"><span class="k">技能候选</span><span class="v"><b>{{ metrics.candidates }}</b></span></div>
         <div class="kv-row"><span class="k">审计记录</span><span class="v"><b>{{ metrics.audits }}</b></span></div>
-        <p class="small muted" style="margin: 8px 0 0">权限矩阵实时读取服务端 ROLE_DEFS（与后端校验同一份定义）。</p>
       </div>
-    </div>
-
-    <div class="card" style="margin-bottom: 14px">
-      <p class="small muted" style="margin: 0">
-        导出得到的是整个租户的全部数据（meta / 技能词典 / 岗位矩阵 / 成员 / 项目 / 绩效 / 技能候选）。
-        换一台环境时，在「一键导入数据」选择该 JSON 即可恢复完整数据（仅管理员可导入，服务端会校验技能引用）。
-      </p>
     </div>
 
     <div class="card">
@@ -127,7 +119,7 @@ async function reset() {
           </tr>
         </tbody>
       </table>
-      <p v-else class="empty">还没有审计记录（写操作会记录在这里）</p>
+      <p v-else class="empty">还没有审计记录</p>
     </div>
   </div>
 </template>

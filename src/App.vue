@@ -79,10 +79,9 @@ async function doLogout() {
             <b>{{ me ? me.username : "" }}</b>
             <span class="small muted"> · {{ roleDef ? roleDef.name : store.role }}</span>
           </div>
-          <div class="role-note" style="margin-top: 4px">{{ roleDef ? roleDef.desc : "" }}</div>
           <button class="btn small" style="margin-top: 8px; width: 100%" @click="doLogout">退出登录</button>
         </div>
-        <div class="role-note" style="margin-top: 8px">SkillGraph v2.0 · 生产版</div>
+        <div class="role-note" style="margin-top: 8px">SkillGraph v2.0</div>
       </div>
     </aside>
 

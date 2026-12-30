@@ -352,7 +352,7 @@ const spark = computed(() => {
 <template>
   <div v-if="person">
     <div class="page-head">
-      <div><h1>我的技能档案</h1><p class="sub">数据 → 标签 → 画像 → 证据链 · 本人可见全量</p></div>
+      <div><h1>我的技能档案</h1></div>
       <div class="inline-actions">
         <label v-if="canSwitchPerson" class="small muted">
           切换人物：
@@ -426,7 +426,7 @@ const spark = computed(() => {
         </div>
       </div>
       <div class="card">
-        <h3>任务 <span class="hint">跟着任务走，把技能点攒起来</span></h3>
+        <h3>任务</h3>
         <div v-for="q in game.quests" :key="q.id" class="quest" :class="{ done: q.done }">
           <span class="qico">{{ q.done ? "✅" : "🎯" }}</span>
           <div class="qmain">
@@ -442,7 +442,7 @@ const spark = computed(() => {
       v-if="person.tengyun || person.wiki || person.gitlab || person.jira || person.resume"
       class="card mt14"
     >
-      <h3>采集到的数据 <span class="hint">来自各数据源（我的档案 → 采集配置）</span></h3>
+      <h3>采集到的数据</h3>
       <p v-if="person.collect && person.collect.summary" class="small" style="margin: 0 0 8px">{{ person.collect.summary }}</p>
       <div class="grid-2 even">
         <div v-if="person.tengyun" class="kv-row">
@@ -502,7 +502,7 @@ const spark = computed(() => {
       </div>
 
       <div class="card">
-        <h3>技能树 <span class="hint">按类别 · 点击技能查看证据</span></h3>
+        <h3>技能树</h3>
         <div class="skill-tree">
           <div v-for="g in groups" :key="g.c" class="tg">
             <div class="tg-title"><span>{{ g.c }}</span><span>{{ g.items.length }}</span></div>
@@ -565,9 +565,6 @@ const spark = computed(() => {
         </div>
         <p v-if="!evidence.evs.length" class="small muted">🔒 无证据可见（仅本人 / HR / 管理员可查看证据原文）</p>
       </div>
-      <p class="small muted" style="margin: 8px 0 0">
-        规则：技能等级来自「证据 + 上级/评委确认」，不自动认定；AI 抽取结果只进入待确认队列。
-      </p>
     </div>
 
     <div class="card mt14" v-if="evidence && growth">
@@ -590,7 +587,7 @@ const spark = computed(() => {
   </div>
     <div v-if="showInit" class="modal-mask" @click.self="showInit = false">
       <div class="modal">
-        <h3>初始化用户 <span class="hint">新员工问卷（COE / 管理员）</span></h3>
+        <h3>初始化用户</h3>
         <div class="form-row"><label>姓名 *</label><input v-model="initForm.name" placeholder="例如：张三" /></div>
         <div class="form-row">
           <label>岗位 *</label>
@@ -619,7 +616,7 @@ const spark = computed(() => {
         <div class="form-row">
           <label>简历（可选）</label>
           <input type="file" accept=".pdf,.docx,.txt,.md" @change="onResumePick" />
-          <span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB；AI 分析技能与等级，写入「简历」证据（待确认）</span>
+          <span class="small muted">支持 PDF / DOCX / TXT / MD，≤ 5MB</span>
         </div>
         <div class="modal-actions">
           <button class="btn" @click="showInit = false">取消</button>
@@ -630,7 +627,7 @@ const spark = computed(() => {
 
     <div v-if="showCreds" class="modal-mask" @click.self="showCreds = false">
       <div class="modal" style="width: 520px">
-        <h3>我的采集配置 <span class="hint">每个人填自己的 token；只本人可见</span></h3>
+        <h3>我的采集配置</h3>
         <div v-for="c in credsCfg" :key="c.key" class="form-row">
           <label>{{ c.label }}</label>
           <input v-model="credsForm[c.key]" type="password" :placeholder="c.placeholder" />

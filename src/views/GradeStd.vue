@@ -34,12 +34,11 @@ async function saveEdit() {
     <div class="page-head">
       <div>
         <h1>任职资格标准</h1>
-        <p class="sub">来源：示例职级标准（示例数据）</p>
       </div>
     </div>
 
     <div class="card" style="margin-bottom: 14px">
-      <h3>职级评分档位 <span class="hint">A/B/C ↔ P4/P3/P2（与 L1–L5 的映射为草案）</span></h3>
+      <h3>职级评分档位</h3>
       <table class="dict-table">
         <thead><tr><th>评分档</th><th>职级 P</th><th>技术级别 T</th><th>对应能力等级</th><th>说明</th></tr></thead>
         <tbody>
@@ -104,7 +103,7 @@ async function saveEdit() {
     </div>
 
     <div class="card mt14">
-      <h3>岗位技能矩阵 · 职级期望线 <span class="hint">岗位基线（roleReqs） + 职级期望（草案）</span></h3>
+      <h3>岗位技能矩阵 · 职级期望线</h3>
       <table class="dict-table">
         <thead><tr><th>岗位</th><th>核心技能要求（岗位基线）</th><th>职级期望线</th><th v-if="canEdit">操作</th></tr></thead>
         <tbody>
@@ -116,7 +115,6 @@ async function saveEdit() {
           </tr>
         </tbody>
       </table>
-      <p class="small muted" style="margin: 8px 0 0">职级期望线为草案（按《任职资格与评级表》A/B/C ↔ P4/P3/P2 换算），需 COE 确认。</p>
     </div>
 
     <div v-if="editRole" class="modal-mask" @click.self="editRole = null">

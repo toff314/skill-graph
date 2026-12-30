@@ -26,9 +26,6 @@ async function save() {
     <div class="page-head">
       <div>
         <h1>模型配置 <span class="hint">LLM API（Anthropic 兼容）</span></h1>
-        <p class="sub">
-          用于「项目 → 技能需求 AI 拆解」；不配置时自动降级为规则模式。页面配置优先于环境变量（ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_MODEL）。
-        </p>
       </div>
     </div>
 

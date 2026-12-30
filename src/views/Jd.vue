@@ -179,7 +179,6 @@ async function apply() {
     <div class="page-head">
       <div>
         <h1>JD 洞察</h1>
-        <p class="sub">招聘 JD（BOSS 直聘拉取）→ 每条 JD 拆技能 → 技能频次 + 岗位要求 → 一键合入 词典 / 岗位 / 岗位矩阵</p>
       </div>
       <div class="inline-actions" v-if="canWrite">
         <input v-model="jdKeyword" placeholder="搜索职位，如 安全架构师" style="width: 150px" @keyup.enter="searchJd" />
@@ -204,7 +203,7 @@ async function apply() {
 
     <div v-if="!jds.length" class="card">
       <p class="empty">
-        还没有 JD 数据 —— 先「BOSS 扫码登录」，再输关键词点「拉取 JD」自动抓。
+还没有 JD 数据
       </p>
     </div>
 
@@ -243,7 +242,7 @@ async function apply() {
               <span class="k"><b>{{ r.name }}</b> <span class="small muted">{{ r.jobs }} 条 JD</span></span>
               <span class="v small">{{ r.reqs.map((x) => x.skill + " L" + x.min).join(" · ") }}</span>
             </div>
-            <p v-if="!analysis.roles.length" class="small muted">没有识别出岗位（JD 标题里没命中岗位关键词）</p>
+            <p v-if="!analysis.roles.length" class="small muted">没有识别出岗位</p>
           </div>
         </div>
       </div>
@@ -271,7 +270,7 @@ async function apply() {
 
     <div v-if="showBossQr" class="modal-mask" @click.self="closeBossQr">
       <div class="modal" style="width: 440px">
-        <h3>BOSS 直聘登录 <span class="hint">COE / 管理员 · 全局一份登录态</span></h3>
+        <h3>BOSS 直聘登录</h3>
         <div class="tabs" style="margin-bottom: 12px">
           <button class="tab-btn" :class="{ active: bossMode === 'qr' }" @click="switchBossMode('qr')">扫码登录</button>
           <button class="tab-btn" :class="{ active: bossMode === 'sms' }" @click="switchBossMode('sms')">手机号验证码</button>

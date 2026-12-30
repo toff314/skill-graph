@@ -39,7 +39,7 @@ onMounted(load);
     <div class="card">
       <h3>
         账号管理
-        <span class="hint">{{ list.length }} 个账号 · 归档 = 停用但保留档案数据，可恢复</span>
+        <span class="hint">{{ list.length }} 个账号</span>
         <label class="small muted" style="margin-left: 8px"><input v-model="showArchived" type="checkbox" @change="load" /> 显示已归档</label>
         <button class="btn ghost small" :disabled="loading" @click="load">{{ loading ? "加载中…" : "刷新" }}</button>
       </h3>

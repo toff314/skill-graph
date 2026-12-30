@@ -43,17 +43,13 @@ async function saveLeader(it, v) {
 <template>
   <div v-if="!canReview" class="card">
     <h3>技能审核</h3>
-    <p class="small muted">仅主管 / HRBP / COE / 管理员可见。</p>
   </div>
   <div v-else>
     <div class="card" style="margin-bottom: 14px">
       <h3>
-        待审核技能 <span class="hint">自动抽取（简历 / 采集 / JD）的 pending / 自评 技能，主管审核打分后变「已认证」</span>
+        待审核技能
         <button class="btn ghost small" :disabled="loading" @click="load">{{ loading ? "加载中…" : "刷新" }}</button>
       </h3>
-      <p class="small muted" style="margin: 0">
-        操作：给「领导评（0–10）」→ 点「审核通过」（状态变已认证）；认错了就「驳回」（从成员档案移除）。本人确认请到「我的档案 → 证据链」。
-      </p>
     </div>
 
     <div v-if="data" class="card">

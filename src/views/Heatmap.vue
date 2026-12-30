@@ -47,7 +47,7 @@ function openCell(pid, sid) {
 
 <template>
   <div>
-    <div class="page-head"><div><h1>团队技能地图</h1><p class="sub">人 × 技能热力图 · 点击格子查看等级与证据</p></div></div>
+    <div class="page-head"><div><h1>团队技能地图</h1></div></div>
 
     <div class="card">
       <div class="toolbar">

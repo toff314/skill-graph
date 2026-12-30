@@ -181,7 +181,7 @@ async function saveRetro() {
             </div>
           </div>
           <div>
-            <h3>下期目标建议 <span class="hint">来自过程证据 + 技能差距</span></h3>
+            <h3>下期目标建议</h3>
             <div v-for="(g, i) in perf.nextGoals" :key="i" class="sugg-row">
               <span class="badge info">建议 {{ i + 1 }}</span>
               <span class="s-text">{{ g }}</span>

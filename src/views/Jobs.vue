@@ -36,7 +36,6 @@ const cards = computed(() =>
     <div class="page-head">
       <div>
         <h1>职位与技能</h1>
-        <p class="sub">岗位 → 技能要求（岗位基线 roleReqs）→ 在岗人员 → 覆盖 / 缺口（在「任职资格」tab 维护岗位技能矩阵）</p>
       </div>
       <button v-if="canWrite" class="btn primary small" @click="addRole">+ 新增岗位</button>
     </div>

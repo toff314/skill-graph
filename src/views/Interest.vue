@@ -124,7 +124,7 @@ const radar = computed(() => {
       <p class="small muted" style="margin: 0">
         <template v-if="saved"> 最新保存：<span class="badge info">{{ saved.code }}</span> {{ saved.at }}{{ saved.by ? " · " + saved.by : "" }}</template>
         <template v-else> 还没有保存过测评结果。</template>
-        <span v-if="retaking" class="small muted"> · 正在重新测评（未保存前不影响已保存结果）</span>
+        <span v-if="retaking" class="small muted"> · 重新测评中</span>
       </p>
     </div>
 
@@ -174,7 +174,7 @@ const radar = computed(() => {
         </div>
       </div>
 
-      <h3 style="margin-top: 12px">匹配的岗位方向 <span class="hint">按角色对应的 RIASEC 两维均值</span></h3>
+      <h3 style="margin-top: 12px">匹配的岗位方向</h3>
       <div v-for="(h, i) in view.hints.slice(0, 3)" :key="h.rid" class="sugg-row">
         <span class="badge" :class="i === 0 ? 'ok' : 'info'">{{ h.dims.join("+") }}</span>
         <span class="s-text"><b>{{ h.name }}</b></span>
@@ -189,7 +189,6 @@ const radar = computed(() => {
         </template>
         <button v-else class="btn ghost small" @click="retake">重新测评</button>
       </div>
-      <p class="small muted" style="margin: 8px 0 0">RIASEC 是兴趣偏好，不等于能力；实际岗位安排以技能证据 + 上级/评委确认为准。</p>
     </div>
   </div>
 </template>

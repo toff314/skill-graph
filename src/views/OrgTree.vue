@@ -84,11 +84,7 @@ async function syncTengyun() {
 <template>
   <div>
     <div class="card">
-      <h3>组织架构 <span class="hint">部门 / 团队树 · 成员按「我的档案 → 团队/部门」归属组织</span></h3>
-      <p class="small muted" style="margin: 0 0 10px">
-        成员归属挂在 <code>people.orgId</code>；HRBP 战略视角按团队聚合、团队技能地图可按组织筛选。删组织前需先移走下级/成员。
-      </p>
-
+      <h3>组织架构</h3>
       <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px">
         <input v-model="newName" placeholder="新组织名称，如 云安全管理部" style="width: 220px" @keyup.enter="addOrg" />
         <select v-model="newParent" style="max-width: 220px">

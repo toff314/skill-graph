@@ -82,7 +82,6 @@ function switchMode(m) {
         注册后是「普通用户（员工）」，首次登录会进入初始化问卷。
       </p>
       <p v-if="mode === 'login'" class="small muted" style="margin: 8px 0 0">
-        初始管理员：admin / admin123（部署时可在 tenants/&lt;租户&gt;/users.json 改）；普通用户请走「注册（普通用户）」。
       </p>
     </div>
   </div>

@@ -183,7 +183,7 @@ async function finishBoss() {
 <template>
   <div>
     <div class="page-head">
-      <div><h1>排兵布阵</h1><p class="sub">按项目技能需求匹配候选 · 结合{{ worklogName }}负荷（匹配度 − 负荷惩罚）</p></div>
+      <div><h1>排兵布阵</h1></div>
       <div class="inline-actions">
         <select v-model="projectId">
           <option v-for="x in D.projects" :key="x.id" :value="x.id">{{ x.name }} · {{ x.status }}</option>
@@ -294,7 +294,7 @@ async function finishBoss() {
     </div>
 
     <div class="card mt14">
-      <h3>候选人员 <span class="hint">共 {{ ranked.length }} 人 · 按综合推荐排序</span></h3>
+      <h3>候选人员 <span class="hint">共 {{ ranked.length }} 人</span></h3>
       <div v-for="{ p, m } in ranked" :key="p.id" class="cand" :class="{ in: team.includes(p.id) }">
         <div class="cand-info">
           <div class="avatar">{{ p.name[0] }}</div>

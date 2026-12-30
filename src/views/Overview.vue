@@ -84,13 +84,6 @@ const roleDef = computed(
       </div>
     </div>
 
-    <div class="card" style="margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
-      <span class="badge info">{{ roleDef.portal }}</span>
-      <b>{{ roleDef.name }}</b>
-      <span class="small muted">{{ roleDef.desc }}</span>
-      <span class="small muted" style="margin-left: auto">可访问：{{ (roleDef.pages || []).join(" / ") }}</span>
-    </div>
-
     <div class="kpis">
       <div class="card kpi"><div class="kpi-label">团队成员</div><div class="num">{{ st.people }}</div><div class="kpi-note">在册成员</div></div>
       <div class="card kpi"><div class="kpi-label">技能条目</div><div class="num">{{ st.skills }}</div><div class="kpi-note">{{ D.categories.length }} 个类别</div></div>
@@ -101,7 +94,7 @@ const roleDef = computed(
     <div class="card" style="margin-bottom: 14px">
       <h3>
         数据源插件
-        <span class="hint">已安装 {{ installedPlugins.length }} / {{ (D.plugins || []).length }} · 每项技能 2–3 类独立证据交叉验证即可</span>
+        <span class="hint">已安装 {{ installedPlugins.length }} / {{ (D.plugins || []).length }}</span>
       </h3>
       <div v-if="installedPlugins.length" class="src-grid">
         <div v-for="p in installedPlugins" :key="p.id" class="src-item">
@@ -123,35 +116,6 @@ const roleDef = computed(
       </div>
     </div>
 
-    <div class="card" style="margin-bottom: 14px">
-      <h3>数据怎么被用起来 <span class="hint">数据源 → 技能证据 → 应用场景</span></h3>
-      <div class="flow">
-        <div class="flow-step">
-          <b>① 数据源</b>
-          <div class="small muted">{{ installedPlugins.map((p) => p.name).join(" / ") || "—（还没安装数据源插件）" }}</div>
-        </div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step">
-          <b>② 技能证据</b>
-          <div class="small muted">{{ st.verified }} 已认证 · {{ st.pending }} 待确认 · 覆盖 {{ st.covered }}/{{ st.skills }} 技能</div>
-        </div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step">
-          <b>③ 应用</b>
-          <div class="small">
-            <RouterLink to="/profile">我的档案</RouterLink> ·
-            <RouterLink to="/jobs">职位与技能</RouterLink> ·
-            <RouterLink to="/staffing">排兵布阵</RouterLink> ·
-            <RouterLink to="/performance">绩效闭环</RouterLink>
-          </div>
-          <div class="small muted">看清自己 / 岗位标准 / 选人配队 / 绩效证据</div>
-        </div>
-      </div>
-      <p v-if="store.role === 'admin'" class="small" style="margin: 10px 0 0">
-        管理员：先去 <RouterLink to="/system?tab=plugins">系统 → 插件</RouterLink> 安装 / 配置数据源插件（工时系统、绩效、Wiki、Git、简历、BOSS、O*NET）。
-      </p>
-    </div>
-
     <div class="grid-2">
       <div class="card">
         <h3>绩效闭环进度</h3>
@@ -161,10 +125,9 @@ const roleDef = computed(
             <div class="ls-desc">{{ s.desc }}</div>
           </div>
         </div>
-        <p class="small muted" style="margin: 10px 0 0">现有系统只有「目标制定 → 考核」两步；补上「过程管理 + 复盘」才是闭环。</p>
       </div>
       <div class="card">
-        <h3>待确认的技能证据 <span class="hint">AI / 规则抽取</span></h3>
+        <h3>待确认的技能证据</h3>
         <div v-for="s in pending" :key="s.id" class="sugg-item">
           <span class="badge warn">待确认</span>
           <span>{{ s.from }} <span class="arrow">→</span> <b>{{ s.to }}</b></span>
@@ -193,7 +156,7 @@ const roleDef = computed(
 
     <div class="card mt14">
       <h3>
-        冒险者排行榜 <span class="hint">总经验 = 各技能分之和 · 每 100 XP 升 1 级</span>
+        冒险者排行榜
         <select v-if="(D.orgs || []).length" v-model="leaderOrg" style="margin-left: 8px" @change="loadLeader">
           <option value="">全部组织</option>
           <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>

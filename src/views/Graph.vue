@@ -70,7 +70,7 @@ function switchMode(m) {
 <template>
   <div>
     <div class="page-head">
-      <div><h1>技能图谱</h1><p class="sub">知识图谱模型：人 — 技能 — 项目（— 岗位）· 前端力导向可视化</p></div>
+      <div><h1>技能图谱</h1></div>
     </div>
 
     <div class="card">
@@ -135,7 +135,7 @@ function switchMode(m) {
       </div>
 
       <div class="card">
-        <h3>多跳查询 <span class="hint">会 A 且会 B，且当前负荷 ≤ 阈值</span></h3>
+        <h3>多跳查询</h3>
         <div class="query-row">
           <select v-model="qa">
             <option v-for="s in D.skills" :key="s.id" :value="s.id">{{ s.name }}</option>

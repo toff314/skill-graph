@@ -70,10 +70,6 @@ function entryText(p) {
     <div class="page-head">
       <div>
         <h1>插件 <span class="hint">数据源接入 · {{ tenantName }}</span></h1>
-        <p class="sub">
-          插件 = 一类数据源的接入包（<code>plugins/&lt;id&gt;/plugin.json</code>），标准见 <code>plugins/README.md</code>。
-          当前租户已安装 {{ installedIds.length }} / {{ plugins.length }} 个；安装与参数都在本页操作。
-        </p>
       </div>
     </div>
 

@@ -25,7 +25,7 @@ export const ROLE_DEFS = [
     portal: "管理端",
     desc: "绩效过程与复盘、团队看板；可确认技能证据；维护岗位技能矩阵",
     perms: ["perf:write", "suggest:confirm", "role:write"],
-    pages: ["overview", "profile", "team", "performance", "jobs"],
+    pages: ["overview", "profile", "team", "performance", "jobs", "system"],
   },
   {
     id: "coe",

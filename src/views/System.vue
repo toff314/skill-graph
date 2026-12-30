@@ -20,14 +20,14 @@ const canAudit = computed(() => perms.value.includes("*") || perms.value.include
 const isAdmin = computed(() => perms.value.includes("*"));
 const canPeople = computed(() => perms.value.includes("*") || perms.value.includes("people:write") || perms.value.includes("role:write")); // admin / COE / HRBP
 const TABS = computed(() => [
-  ["plugins", "插件"],
+  ...(isAdmin.value ? [["plugins", "插件"]] : []),
   ...(isAdmin.value ? [["llm", "模型配置"]] : []),
   ...(isAdmin.value ? [["users", "账号管理"]] : []),
   ...(canPeople.value ? [["org", "组织架构"]] : []),
   ...(canAudit.value ? [["audit", "审计日志"]] : []),
 ]);
 const tab = computed({
-  get: () => (TABS.value.some(([k]) => k === route.query.tab) ? route.query.tab : "plugins"),
+  get: () => (TABS.value.some(([k]) => k === route.query.tab) ? route.query.tab : (TABS.value[0] || ["plugins"])[0]),
   set: (v) => router.replace({ path: "/system", query: { ...route.query, tab: v } }),
 });
 </script>

@@ -46,7 +46,8 @@ test("plugins: config 只放租户级全局参数（text/secret）；个人数�
   assert.ok(byId.wiki.config.some((c) => c.key === "mcpServer"));
   assert.ok(byId.jixiao.config.some((c) => c.key === "baseUrl"));
   assert.equal(byId.jixiao.config.find((c) => c.key === "auth"), undefined, "个人授权不是全局配置");
-  assert.equal(byId.git.config.length, 0, "git 的 repo/email 属个人数据，不是插件配置");
+  assert.ok(byId.git.config.some((c) => c.key === "baseUrl"), "git 的全局配置只有 GitLab 地址（repo/email 属个人数据）");
+  assert.equal(byId.git.config.length, 1, "git 的 repo/email 属个人数据，不是插件配置");
   assert.equal(byId.resume.config.length, 0, "简历属个人数据");
   assert.equal(byId.onet.config.length, 0, "O*NET 自带默认目录，无需配置");
   assert.ok(byId.onet.install && String(byId.onet.install.command).includes("fetch-onet"), "onet 安装=下载到默认目录");

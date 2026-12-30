@@ -19,5 +19,15 @@
     "commits"
   ],
   "docs": "README.md",
-  "config": []
+  "config": [
+    {
+      "key": "baseUrl",
+      "label": "GitLab 地址",
+      "type": "text",
+      "required": true,
+      "where": "全局参数（租户级，存表）",
+      "how": "GitLab 站点地址，如 https://git.example.com（会自动补 /api/v4）",
+      "default": "https://git.example.com"
+    }
+  ]
 }

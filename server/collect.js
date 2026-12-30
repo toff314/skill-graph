@@ -42,9 +42,17 @@ export async function collectTengyun(mcpUrl) {
   }
 }
 
-/** GitLab（个人 PRIVATE-TOKEN）：我的事件 → push 次数 / 项目 / 最近 commit */
-export async function collectGitlab(token) {
-  const base = process.env.GITLAB_BASE_URL || "https://git.example.com/api/v4";
+/** 把配置的 GitLab 站点地址规范成 API Base（去尾斜杠，自动补 /api/v4）；没配返回空串 */
+export function gitlabApiBase(raw) {
+  const u = String(raw || "").trim().replace(/\/+$/, "");
+  if (!u) return "";
+  return /\/api\/v4$/.test(u) ? u : `${u}/api/v4`;
+}
+
+/** GitLab（个人 PRIVATE-TOKEN）：我的事件 → push 次数 / 项目 / 最近 commit；baseUrl 来自「系统 → 插件 → Git」配置 */
+export async function collectGitlab(token, baseUrl) {
+  const base = gitlabApiBase(baseUrl || process.env.GITLAB_BASE_URL);
+  if (!base) throw new Error("未配置 GitLab 地址：请在「系统 → 插件 → Git」里配置后重试");
   const headers = { "PRIVATE-TOKEN": token };
   const meResp = await fetch(`${base}/user`, { headers, signal: AbortSignal.timeout(20000) });
   if (!meResp.ok) throw new Error(`GitLab /user HTTP ${meResp.status}`);
@@ -393,7 +401,7 @@ export async function collectForPerson(d, person) {
   }
   if (creds.gitToken) {
     try {
-      gitlab = await collectGitlab(creds.gitToken);
+      gitlab = await collectGitlab(creds.gitToken, ((d.pluginConfig || {}).git || {}).baseUrl);
     } catch (e) {
       result.gitlab = { error: String(e.message || e) };
     }

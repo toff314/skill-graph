@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCollectedPrompt, sanitizeCollectedAnalysis, applyCollectedAnalysis } from "../server/collect.js";
+import { buildCollectedPrompt, sanitizeCollectedAnalysis, applyCollectedAnalysis, collectGitlab, gitlabApiBase } from "../server/collect.js";
 import { processScore } from "../server/xp.js";
 
 test("collect AI: prompt 带四类采集数据，要求固定 JSON", () => {
@@ -38,4 +38,41 @@ test("collect AI: sanitize 校验 + applyCollectedAnalysis 写详细证据与 co
   assert.equal(person.skills.SK03.collectLevel, 4);
   assert.equal(person.skills.SK03.ev.length, 2);
   assert.equal(processScore(person, "SK03"), 73.3, "采集等级 L4 → 基准 70 + 证据增量 3.25");
+});
+
+test("collect GitLab: 地址取插件配置 baseUrl（自动补 /api/v4），未配置时明确报错", async () => {
+  assert.equal(gitlabApiBase("https://git.example.com"), "https://git.example.com/api/v4");
+  assert.equal(gitlabApiBase("https://git.example.com/"), "https://git.example.com/api/v4");
+  assert.equal(gitlabApiBase("https://git.example.com/api/v4/"), "https://git.example.com/api/v4");
+  assert.equal(gitlabApiBase(""), "");
+  const saved = process.env.GITLAB_BASE_URL;
+  delete process.env.GITLAB_BASE_URL;
+  try {
+    await assert.rejects(() => collectGitlab("tok", ""), /未配置 GitLab 地址/);
+  } finally {
+    if (saved !== undefined) process.env.GITLAB_BASE_URL = saved;
+  }
+});
+
+test("collect GitLab: 按配置的 baseUrl 调 /user 与 /users/:id/events，统计 push 与项目", async () => {
+  const origFetch = globalThis.fetch;
+  const urls = [];
+  try {
+    globalThis.fetch = async (url) => {
+      urls.push(String(url));
+      if (String(url).endsWith("/user")) return { ok: true, json: async () => ({ id: 7, username: "zhang" }) };
+      return {
+        ok: true,
+        json: async () => [{ action_name: "pushed to", target_title: "cloudsec", push_data: { commit_title: "feat: x" } }],
+      };
+    };
+    const out = await collectGitlab("tok", "https://git.example.com");
+    assert.equal(urls[0], "https://git.example.com/api/v4/user");
+    assert.ok(urls[1].startsWith("https://git.example.com/api/v4/users/7/events"));
+    assert.equal(out.user, "zhang");
+    assert.equal(out.pushes, 1);
+    assert.deepEqual(out.projects, [{ name: "cloudsec", count: 1 }]);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

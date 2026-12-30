@@ -105,7 +105,7 @@ plugins/
 | `wiki` | `mcpServer` | **`creds.wikiMcpUrl`**（`https://mcp.example.com/wiki/v1/<token>`） |
 | （jira） | — | `creds.jiraMcpUrl`（`https://mcp.example.com/jira/v2/<token>`，暂存待用） |
 | `jixiao` | `baseUrl` | `creds.jixiaoToken`（个人 authorization） |
-| `git`（GitLab） | — | `creds.gitToken`（GitLab PRIVATE-TOKEN；`GET /api/v4/user` + `/users/:id/events`） |
+| `git`（GitLab） | `baseUrl`（GitLab 站点地址，自动补 `/api/v4`） | `creds.gitToken`（GitLab PRIVATE-TOKEN；`GET /api/v4/user` + `/users/:id/events`） |
 | `jira`（MCP） | — | `creds.jiraMcpUrl`（`jira_search`：assignee = currentUser()） |
 | `boss` | — | `creds.bossPhone` + 登录态（页面手机号+验证码登录，接口待接入） |
 | `git` | — | `creds.gitToken`、`repo`（代码仓库）、`email` |

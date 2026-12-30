@@ -11,7 +11,10 @@ const role = ref("all");
 const cell = ref(null);
 
 const people = computed(() => D.value.people.filter((p) => role.value === "all" || p.role === role.value));
-const skills = computed(() => D.value.skills.filter((s) => cat.value === "all" || s.cat === cat.value));
+// 只显示「当前筛选下的团队里有人掌握（level > 0）」的技能，否则表会越来越宽
+const skills = computed(() =>
+  D.value.skills.filter((s) => (cat.value === "all" || s.cat === cat.value) && people.value.some((p) => levelOf(p, s.id) > 0))
+);
 const gridStyle = computed(() => ({ gridTemplateColumns: `120px repeat(${skills.value.length}, 30px)` }));
 
 const detail = computed(() => {
@@ -48,7 +51,8 @@ function openCell(pid, sid) {
         </span>
       </div>
 
-      <div class="heat-scroll">
+      <div v-if="!skills.length" class="empty">当前筛选下还没有成员掌握任何技能</div>
+      <div v-else class="heat-scroll">
         <div class="heat-grid" :style="gridStyle">
           <div class="hg-cell hg-head hg-name">成员 / 技能</div>
           <div v-for="s in skills" :key="s.id" class="hg-cell hg-head hg-skill" :title="s.name"><span>{{ s.name }}</span></div>

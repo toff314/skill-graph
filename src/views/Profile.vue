@@ -273,6 +273,27 @@ const interestBrief = computed(() => {
   return { code: r.code, at: r.at, hints };
 });
 
+// 技能证据确认：本人确认（pending → self）；主管 / COE 审核通过（→ verified）；驳回移除
+async function confirmSkill() {
+  if (!evidence.value) return;
+  const out = await store.run(() => api.confirmSkill(person.value.id, evidence.value.sid));
+  if (out) {
+    store.toast(out.status === "verified" ? "已审核通过（已认证）" : "已确认（自评）", "ok");
+    loadGame();
+    loadGrowth();
+  }
+}
+async function rejectSkill() {
+  if (!evidence.value) return;
+  if (!confirm(`驳回并移除技能「${evidence.value.sk.name}」？`)) return;
+  const sid = evidence.value.sid;
+  const out = await store.run(() => api.rejectSkill(person.value.id, sid), "已驳回并移除");
+  if (out) {
+    skillId.value = null;
+    loadGame();
+  }
+}
+
 const canLeader = computed(() => ["manager", "hrbp", "coe", "admin"].includes(store.role));
 async function rateSkill(body) {
   if (!evidence.value) return;
@@ -530,6 +551,13 @@ const spark = computed(() => {
           <input type="number" min="0" max="10" step="1" :value="evidence.s.leader || 0" style="width: 64px" @change="(e) => rateSkill({ leader: Number(e.target.value) })" />
         </label>
       </div>
+      <div v-if="isSelf || canLeader" style="display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap">
+        <span class="small muted">证据状态：{{ STATUS_TXT[evidence.s.status] }}</span>
+        <button v-if="isSelf && evidence.s.status === 'pending'" class="btn primary small" @click="confirmSkill">✅ 确认这项技能（自评）</button>
+        <button v-if="canLeader && evidence.s.status !== 'verified'" class="btn primary small" @click="confirmSkill">✅ 审核通过（已认证）</button>
+        <button v-if="evidence.s.status !== 'verified'" class="btn ghost small" @click="rejectSkill">驳回 / 移除</button>
+      </div>
+
       <div class="evidence-list">
         <div v-for="(e, i) in evidence.evs" :key="i" class="ev-item">
           <span class="ev-type">{{ e.t }}</span>

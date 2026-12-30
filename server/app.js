@@ -1130,6 +1130,73 @@ export function createApp(store) {
     ok(res, { score: r.score, level: r.level, process: r.process, self: r.self, leader: r.leader });
   });
 
+  // 技能证据确认：本人确认（pending → self）；主管 / HRBP / COE / 管理员审核通过（→ verified）
+  app.post("/api/people/:pid/skills/:sid/confirm", (req, res) => {
+    const d = store.data;
+    const person = d.people.find((x) => x.id === req.params.pid);
+    if (!person) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const entry = person.skills && person.skills[req.params.sid];
+    if (!entry) return fail(res, 404, "NOT_FOUND", "该成员没有这项技能");
+    const isSelf = !!req.account.personId && req.account.personId === person.id;
+    const isReviewer = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
+    if (!isSelf && !isReviewer) return fail(res, 403, "FORBIDDEN", "只能确认自己的技能");
+    if (isReviewer) entry.status = "verified";
+    else if (entry.status !== "verified") entry.status = "self";
+    const sk = (d.skills || []).find((s) => s.id === req.params.sid) || { name: req.params.sid };
+    store.audit(req.actor, isReviewer ? "skill.verify" : "skill.self", `${person.id}/${req.params.sid}`, `${person.name} · ${sk.name} → ${entry.status}`);
+    store.save();
+    ok(res, { id: person.id, skill: req.params.sid, status: entry.status });
+  });
+
+  // 驳回：把误抽取的技能从成员档案移除（本人或审核人）
+  app.post("/api/people/:pid/skills/:sid/reject", (req, res) => {
+    const d = store.data;
+    const person = d.people.find((x) => x.id === req.params.pid);
+    if (!person) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const entry = person.skills && person.skills[req.params.sid];
+    if (!entry) return fail(res, 404, "NOT_FOUND", "该成员没有这项技能");
+    const isSelf = !!req.account.personId && req.account.personId === person.id;
+    const isReviewer = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
+    if (!isSelf && !isReviewer) return fail(res, 403, "FORBIDDEN", "只能驳回自己的技能");
+    const sk = (d.skills || []).find((s) => s.id === req.params.sid) || { name: req.params.sid };
+    delete person.skills[req.params.sid];
+    store.audit(req.actor, "skill.reject", `${person.id}/${req.params.sid}`, `${person.name} · ${sk.name}`);
+    store.save();
+    ok(res, { id: person.id, skill: req.params.sid });
+  });
+
+  // 待审核技能列表（主管 / HRBP / COE / 管理员）：成员档案里 pending / self 的技能
+  app.get("/api/reviews/pending", (req, res) => {
+    const d = store.data;
+    if (!["manager", "hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要主管 / HRBP / COE / 管理员权限");
+    let people = activePeople(d);
+    if (req.roleId === "manager") {
+      const scope = orgScopePeople(d, req.account.personId);
+      if (scope) people = people.filter((p) => scope.has(p.id) || p.id === req.account.personId);
+    }
+    const items = [];
+    for (const p of people) {
+      for (const [sid, e] of Object.entries(p.skills || {})) {
+        if (!e || (e.status !== "pending" && e.status !== "self")) continue;
+        const sk = (d.skills || []).find((s) => s.id === sid) || { name: sid };
+        items.push({
+          pid: p.id,
+          name: p.name,
+          role: p.role,
+          sid,
+          skill: sk.name,
+          level: e.level || 0,
+          score: e.score || 0,
+          status: e.status,
+          leader: e.leader || 0,
+          ev: (e.ev || []).slice(0, 3),
+        });
+      }
+    }
+    items.sort((a, b) => String(a.name).localeCompare(String(b.name)) || b.score - a.score);
+    ok(res, { total: items.length, items });
+  });
+
   // 成长历程：技能分变化历史（scoreHistory）+ 经验事件（xpEvents）
   app.get("/api/people/:pid/growth", (req, res) => {
     const d = store.data;

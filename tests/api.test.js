@@ -862,3 +862,32 @@ test("排行榜 ?org= 按组织子树筛选", async () => {
   await req("PUT", "/api/people/p1", { orgId: "" }, "coe");
   await req("DELETE", `/api/orgs/${oid}`, undefined, "coe");
 });
+
+test("技能审核：待审核列表 / 本人确认 → self / 主管审核 → verified / 驳回移除", async () => {
+  const boot0 = (await req("GET", "/api/bootstrap")).json.data;
+  const p1 = boot0.people.find((p) => p.id === "p1");
+  const sid = Object.keys(p1.skills || {})[0] || "SEC01";
+  const set = await req("PUT", `/api/people/p1/skills/${sid}`, { level: 3, status: "pending" }, "coe");
+  assert.equal(set.status, 200);
+
+  assert.equal((await req("GET", "/api/reviews/pending", undefined, "employee")).status, 403);
+  const rv = await req("GET", "/api/reviews/pending", undefined, "manager");
+  assert.equal(rv.status, 200);
+  assert.ok(rv.json.data.items.some((x) => x.pid === "p1" && x.sid === sid && x.status === "pending"));
+
+  const self = await req("POST", `/api/people/p1/skills/${sid}/confirm`, {}, "employee");
+  assert.equal(self.status, 200);
+  assert.equal(self.json.data.status, "self");
+
+  const deny = await req("POST", `/api/people/p2/skills/${sid}/confirm`, {}, "employee");
+  assert.equal(deny.status, 403);
+
+  const ver = await req("POST", `/api/people/p1/skills/${sid}/confirm`, {}, "manager");
+  assert.equal(ver.status, 200);
+  assert.equal(ver.json.data.status, "verified");
+
+  const rej = await req("POST", `/api/people/p1/skills/${sid}/reject`, {}, "manager");
+  assert.equal(rej.status, 200);
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(!boot.people.find((p) => p.id === "p1").skills[sid], "驳回应从档案移除");
+});

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import Heatmap from "./Heatmap.vue";
 import Graph from "./Graph.vue";
 import Strategy from "./Strategy.vue";
+import Review from "./Review.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -11,6 +12,7 @@ const TABS = [
   ["heatmap", "技能地图"],
   ["graph", "技能图谱"],
   ["strategy", "战略视角"],
+  ["review", "技能审核"],
 ];
 const tab = computed({
   get: () => (TABS.some(([k]) => k === route.query.tab) ? route.query.tab : "heatmap"),
@@ -25,6 +27,7 @@ const tab = computed({
     </div>
     <Heatmap v-if="tab === 'heatmap'" />
     <Graph v-else-if="tab === 'graph'" />
-    <Strategy v-else />
+    <Strategy v-else-if="tab === 'strategy'" />
+    <Review v-else />
   </div>
 </template>

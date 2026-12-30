@@ -505,27 +505,6 @@ test("JD 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", async () => 
   assert.equal(boot.jds.length, 4);
 });
 
-test("个人采集数据导入：personal-data.json → 我的档案技能证据（pending）", async () => {
-  const personal = {
-    format: "skillgraph-personal-v1",
-    sources: {
-      resume: { available: true, chars: 5000, keywords: ["Go", "Kubernetes", "云安全平台"] },
-      git: { available: true, total: 100, topDirs: ["app/services"] },
-      wiki: { available: true, pages: 3, top: ["《云安全平台 3.2.0 设计》"] },
-    },
-    raw: {},
-  };
-  const r = await req("POST", "/api/me/collect-import", personal, "employee");
-  assert.equal(r.status, 200);
-  assert.ok(r.json.data.matched.length > 0, "应命中若干技能");
-
-  const boot = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
-  const me = boot.people.find((p) => p.id === boot.me.personId);
-  const evSkills = Object.entries(me.skills).filter(([, s]) => (s.ev || []).some((e) => e.t === "采集"));
-  assert.ok(evSkills.length > 0, "应写入「采集」证据");
-  assert.ok(boot.audits.some((a) => a.action === "me.collect-import"));
-});
-
 test("LLM 配置：仅管理员可读写；不回显给非管理员；不传 apiKey 保留原值", async () => {
   const denied = await req("GET", "/api/settings/llm", undefined, "employee");
   assert.equal(denied.status, 403);

@@ -1156,46 +1156,6 @@ export function createApp(store) {
     ok(res, { ...out, totalSkills: d.skills.length, roles: d.roles.length });
   });
 
-  // ---------------- personal-data.json 导入（采集 skill 的产物 → 我的档案） ----------------
-  app.post("/api/me/collect-import", (req, res) => {
-    const d = store.data;
-    const person = d.people.find((p) => p.id === req.account.personId);
-    if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
-    const body = req.body || {};
-    const src = body.sources || {};
-    if (!body.sources && !body.raw) return fail(res, 400, "VALIDATION", "不是 personal-data.json（缺 sources / raw）");
-
-    // 线索：简历关键词 + wiki 标题 + 工时系统项目 + git 目录
-    const clues = new Set();
-    const resumeKw = (src.resume && src.resume.keywords) || (body.raw && body.raw.resume && body.raw.resume.keywords) || [];
-    for (const k of resumeKw) clues.add(String(k));
-    for (const t of (src.wiki && src.wiki.top) || []) clues.add(String(t));
-    for (const t of (src.tengyun && src.tengyun.topProjects) || []) clues.add(String(t && t.name ? t.name : t));
-    for (const t of (src.git && src.git.topDirs) || []) clues.add(String(t));
-    const lowerClues = [...clues].map((x) => x.toLowerCase()).join(" ");
-
-    const matched = [];
-    const today = new Date().toISOString().slice(0, 10);
-    for (const sk of d.skills || []) {
-      const words = [sk.name, ...(KEYWORD_HINTS[sk.id] || [])].filter(Boolean);
-      const hits = words.filter((w) => lowerClues.includes(String(w).toLowerCase()));
-      if (!hits.length) continue;
-      matched.push(sk.id);
-      if (!person.skills[sk.id]) person.skills[sk.id] = { level: 2, status: "pending", ev: [] };
-      const ev = person.skills[sk.id].ev || (person.skills[sk.id].ev = []);
-      ev.push({ t: "采集", d: today, text: `采集命中：${hits.join("、")}` });
-    }
-
-    person.collect = {
-      at: new Date().toISOString(),
-      sources: Object.keys(src).filter((k) => src[k] && src[k].available !== false),
-      matched,
-    };
-    store.audit(req.actor, "me.collect-import", person.id, `命中 ${matched.length} 项技能`);
-    store.save();
-    ok(res, { matched, sources: person.collect.sources, totalSkills: Object.keys(person.skills).length });
-  });
-
   // 我的采集凭据（per-person：每个人填自己的 git/jixiao/tengyun/wiki token；别人看不到）
   const credsSchema = z.object({
     gitToken: z.string().trim().max(1000).optional(),

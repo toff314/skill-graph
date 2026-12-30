@@ -5,6 +5,9 @@ description: 一句话采集个人全量数据（工时/项目、绩效、Git �
 
 # SkillGraph 个人数据采集（一句话 · 通用引擎）
 
+> ⚠️ 现状（2026-12）：应用内已改为**每个用户在「我的档案 → 采集配置」填自己的 MCP/token** → 保存后服务端自动采集（`server/collect.js#collectForPerson`，含 AI 详细分析），**不再提供 personal-data.json 导入入口**。
+> 本 skill 仅作为**离线/外部环境**的一次性导出工具（产出的 `personal-data.json` 供参考/归档），不是应用内采集的主路径。
+
 ## 公司维度：先看 `references/<tenant>.md`
 
 本 skill 只放**通用流程与统一产物格式**；每家公司的系统、MCP、CLI 都放在 `references/`：

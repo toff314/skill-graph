@@ -129,7 +129,6 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 | POST | `/api/boss/jd/search` | `skill:write` | 用 BOSS 登录态按关键词搜 JD（BOSS 搜索接口）→ 自动入 `jds`（前 10 条带详情 description） |
 | POST | `/api/jd/analyze` | `skill:write` | 分析 JD → 技能 + 岗位要求；**配了 LLM（系统 → 模型配置）走 AI 分析**（返回 `mode: llm`），未配/失败降级规则（`mode: rule`） |
 | POST | `/api/jd/apply` | `skill:write` | 一键合入：词典 skills + 岗位 roles + 岗位矩阵 roleReqs（可带上一步分析结果 `{analysis}`） |
-| POST | `/api/me/collect-import` | 登录（有档案） | 导入 personal-data.json（采集 skill 产物）→ 命中技能的「采集」证据（pending） |
 | GET | `/api/settings/llm` | `*` | 读 LLM 配置（仅 admin） |
 | PUT | `/api/settings/llm` | `*` | 保存 `{baseUrl, apiKey, model}`（仅 admin；不传 apiKey 保留原值） |
 | PUT | `/api/me/creds` | 登录（本人） | 保存个人采集配置（`tengyunMcpUrl`/`wikiMcpUrl`/`jiraMcpUrl`/`gitToken`/`jixiaoToken`/`bossPhone`）；保存后**自动采集**工时系统 + Wiki |

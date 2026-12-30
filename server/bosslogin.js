@@ -108,7 +108,8 @@ function ensureDisplay() {
   if (!fs.existsSync(sock)) {
     try {
       const p = spawn("Xvfb", [DISPLAY, "-screen", "0", "1280x900x24", "-nolisten", "tcp"], { detached: true, stdio: "ignore" });
-      p.on("error", () => {}); // 没有 Xvfb 时不要因 unhandled error 崩进程
+      // 没装 Xvfb 时 spawn 异步 emit 'error'（ENOENT）：不监听会 uncaught 把 Node 进程带崩 → 前端只看到 "Failed to fetch"
+      p.on("error", () => {});
       p.unref();
     } catch {
       /* ignore */
@@ -117,10 +118,16 @@ function ensureDisplay() {
   return DISPLAY;
 }
 
+/** 等 X11 socket 就绪；返回是否可用（缺 Xvfb / 起不来 → false，由调用方抛可读错误） */
 async function waitSock() {
-  if (process.platform !== "linux") return;
+  if (process.platform !== "linux") return true;
   const sock = `/tmp/.X11-unix/X${DISPLAY.replace(":", "")}`;
   for (let i = 0; i < 30 && !fs.existsSync(sock); i++) await sleep(100);
+  return fs.existsSync(sock);
+}
+
+function displayUnavailableError() {
+  return new Error(`X 显示（DISPLAY=${DISPLAY}）不可用：新环境缺少 Xvfb 或没启动（装：apt-get install -y xvfb），也可设 BOSS_DISPLAY 指向已有 X 显示`);
 }
 
 /**
@@ -129,7 +136,7 @@ async function waitSock() {
  */
 export async function solveBossGateway(session, zpData) {
   const display = ensureDisplay();
-  await waitSock();
+  if (!(await waitSock())) throw displayUnavailableError();
   const require = createRequire(import.meta.url);
   const puppeteer = require(path.join(BOSS_CLI_DIR, "node_modules", "puppeteer-core"));
   const keepDebugPath = path.join(BOSS_CLI_DIR, "lib", "keep-debug.js");
@@ -224,7 +231,7 @@ export async function closeBossLogin(userId) {
 export async function startBossQrLogin(userId) {
   await closeBossLogin(userId);
   const display = ensureDisplay();
-  await waitSock();
+  if (!(await waitSock())) throw displayUnavailableError();
 
   const require = createRequire(import.meta.url);
   const puppeteer = require(path.join(BOSS_CLI_DIR, "node_modules", "puppeteer-core"));
@@ -485,7 +492,7 @@ async function buildBossSession(page, cdp) {
 export async function startBossSmsLogin(userId, phone) {
   await closeBossLogin(userId);
   const display = ensureDisplay();
-  await waitSock();
+  if (!(await waitSock())) throw displayUnavailableError();
   const require = createRequire(import.meta.url);
   const puppeteer = require(path.join(BOSS_CLI_DIR, "node_modules", "puppeteer-core"));
   const keepDebugPath = path.join(BOSS_CLI_DIR, "lib", "keep-debug.js");

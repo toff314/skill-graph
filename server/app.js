@@ -1625,14 +1625,18 @@ export function createApp(store) {
   });
 
   app.get("/api/boss/qr/status", requirePerm("skill:write"), async (req, res) => {
-    const out = await pollBossQrLogin(req.account.id);
-    if (out.status === "ok") {
-      store.data.bossSession = { ...out.session, by: req.actor };
-      store.audit(req.actor, "boss.login", "", `cookies ${out.session.cookies.length}`);
-      store.save();
-      return ok(res, { status: "ok" });
+    try {
+      const out = await pollBossQrLogin(req.account.id);
+      if (out.status === "ok") {
+        store.data.bossSession = { ...out.session, by: req.actor };
+        store.audit(req.actor, "boss.login", "", `cookies ${out.session.cookies.length}`);
+        store.save();
+        return ok(res, { status: "ok" });
+      }
+      ok(res, { status: out.status, error: out.error });
+    } catch (e) {
+      fail(res, 500, "BOSS_LOGIN", `扫码状态查询失败：${e.message}`);
     }
-    ok(res, { status: out.status, error: out.error });
   });
 
   app.post("/api/boss/qr/cancel", requirePerm("skill:write"), async (req, res) => {

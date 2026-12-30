@@ -45,7 +45,8 @@ router.beforeEach(async (to) => {
   const me = store.data.me;
   if (!me) return { path: "/login" };
 
-  const needOnboarding = me.role !== "admin" && !me.personId;
+  // 只有普通员工（employee）首次登录必须填问卷；主管 / HRBP / COE / 管理员不强制
+  const needOnboarding = me.role === "employee" && !me.personId;
   if (needOnboarding) return to.path === "/onboarding" ? true : { path: "/onboarding", replace: true };
   if (to.path === "/onboarding") return { path: "/", replace: true };
 

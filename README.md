@@ -33,7 +33,9 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 ## 登录与首次使用
 
 - 系统需要登录：`/login`（用户名 + 密码）；登录后接口用 `Authorization: Bearer <token>` 鉴权（账号/会话存 `store.data.users` / `sessions`）
-- 预置账号（`server/data/tenants/<tenant>/users.json`；首次加载时把明文 password 转成 scrypt hash）。`qianxin`（已清空）只有 `admin`；下面是 `demo` 示例公司的演示账号：
+- 预置账号（`server/data/tenants/<tenant>/users.json`；首次加载时把明文 password 转成 scrypt hash）。
+  - `qianxin` 运行时（可重置）：admin / manager / hrbp / coe（密码 = 账号名 + `123`，如 `manager123`）+ 自助注册的 employee（`zhangsan`）；管理员 admin 的权限是 `*`（全部）
+  - `demo` 示例公司的演示账号：
 
 | 账号 | 密码 | 角色 |
 |---|---|---|

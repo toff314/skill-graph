@@ -157,6 +157,11 @@
 - 流程：程序提取文本（pdf/docx/txt/md）→ **AI** 分析技能与等级（固定 JSON：`{skills:[{name,level,evidence}]}`）→ 失败降级规则
 - 用于：初始技能分（简历公式）、`refs` 证据
 
+#### `boss`（BOSS 直聘）· JD 技能拆解（2026-12-29 加）
+- `POST /api/jd/analyze` 现在分两步：① 先 `extractJdSkillsWithLlm` 给**每条 JD** 拆 6-15 个技能（AI 固定 JSON `{jobs:[{jobId,skills}]}`，失败降级规则关键词），写回 `j.skills`；② 再 `analyzeJdsWithLlm` 汇总技能频次 / 岗位要求
+- 修了两个坑：`suggestProjectSkills` / `analyzeJdsWithLlm` 的 `max_tokens` 太小（k2.6 思考吃光 → 无文本 → 静默降级）；`ruleSuggest` 的 `KEYWORD_HINTS` 还是 demo 旧 id（SEC01…），对 qianxin 的 SK## 词典永远返回空 → 改为按词典技能名 / 别名匹配
+- `normalizeSuggestions` 兼容 LLM 返回技能名称（自动映射到 id）
+
 #### `boss`（BOSS 直聘）—— 两块数据
 | 能力 | 接口 | 必选/可选 | 产物 | 用途 |
 |---|---|---|---|---|

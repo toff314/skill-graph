@@ -206,10 +206,9 @@ function sanitizeLlmAnalysis(parsed, rule) {
  */
 export async function analyzeJdsWithLlm(jds, llm) {
   const rule = analyzeJds(jds);
-  const sample = (jds || []).slice(0, 30).map((j) => ({
+  const sample = (jds || []).slice(0, 16).map((j) => ({
     title: j.title || "",
-    skills: j.skills || [],
-    description: String(j.description || "").slice(0, 300),
+    skills: (j.skills || []).slice(0, 6), // 每条 JD 拆出的技能已很多，抽样控制在 6 个内
   }));
   const prompt = `你是网络安全企业的人力资源技能分析助手。下面是 ${jds.length} 条招聘 JD（title / skills / description 摘要，JSON）：
 ${JSON.stringify(sample)}
@@ -222,8 +221,8 @@ ${JSON.stringify(sample)}
 2. roles 只用这 6 个 id/name；reqs 是该岗位最需要的技能（最多 10 个），min 为 1-5 的岗位要求等级。
 3. 只根据给出的 JD 内容，不要编造。`;
   try {
-    const res = await callLlm(llm, prompt, { maxTokens: 3000 });
-    if (!res || !res.text) return { ...rule, mode: "rule" };
+    const res = await callLlm(llm, prompt, { maxTokens: 16000, timeoutMs: 150000 }); // k2.x 思考也占 max_tokens
+    if (!res || !res.text) return { ...rule, mode: "rule", error: "LLM 无文本返回（max_tokens 可能被 thinking 用尽）" };
     const parsed = parseJsonLoose(res.text);
     const out = parsed && sanitizeLlmAnalysis(parsed, rule);
     if (!out) throw new Error("LLM 返回格式不符合要求");
@@ -231,4 +230,80 @@ ${JSON.stringify(sample)}
   } catch (e) {
     return { ...rule, mode: "rule", error: String(e && e.message ? e.message : e) };
   }
+}
+
+// ---------------- 每条 JD 拆技能（AI 优先，规则降级） ----------------
+
+/** 规则：从 JD 标题 / 标签 / 描述里抽技能关键词 */
+export function extractJdSkillsByRule(job) {
+  const text = `${job.title || ""} ${(job.skills || []).join(" ")} ${job.description || ""}`.toLowerCase();
+  const out = [];
+  for (const kw of JD_SKILL_KEYWORDS) if (text.includes(kw.toLowerCase())) out.push(kw);
+  return [...new Set(out)].slice(0, 20);
+}
+
+export function buildJdSkillsPrompt(jobs) {
+  const lines = jobs
+    .map((j) =>
+      JSON.stringify({
+        jobId: j.jobId,
+        title: j.title || "",
+        skills: j.skills || [],
+        description: String(j.description || "").replace(/\s+/g, " ").slice(0, 500),
+      })
+    )
+    .join("\n");
+  return `你是招聘 JD 技能分析助手。请为下面每条招聘 JD 拆出技能清单（每个 JD 6-15 个具体技能，中英混合）。
+
+JD 列表（每行一个 JSON：jobId / title / skills(已有标签) / description(前 500 字)）：
+${lines}
+
+只输出 JSON，不要解释：
+{"jobs":[{"jobId":"...","skills":["技能1","技能2"]}]}
+
+要求：
+1. 每条 JD 必须返回一条；skills 6-15 个，按重要度排序。
+2. 从 title + skills + description 综合判断；description 为空也要从 title 推断（例如「安全架构师」→ 云安全平台、云安全、安全架构、等保合规、云原生安全）。
+3. 技能名用行业通用说法（Kubernetes / Go / 云安全平台 / 渗透测试 / 等保合规 …），≤20 字；不要「沟通能力」「团队协作」这类泛词。
+4. 不要编造 JD 里完全没有依据的方向。`;
+}
+
+export function sanitizeJdSkills(parsed, validIds) {
+  const rows = parsed && Array.isArray(parsed.jobs) ? parsed.jobs : [];
+  const out = [];
+  for (const r of rows) {
+    if (!r || typeof r !== "object") continue;
+    const jobId = String(r.jobId || "").trim();
+    if (!jobId || (validIds && !validIds.has(jobId))) continue;
+    const skills = [...new Set((Array.isArray(r.skills) ? r.skills : []).map((x) => String(x || "").trim().slice(0, 24)).filter(Boolean))].slice(0, 20);
+    if (skills.length) out.push({ jobId, skills });
+  }
+  return out;
+}
+
+/** 为每条 JD 拆技能：LLM 优先（分批 8 条），失败/未配 → 规则关键词。 */
+export async function extractJdSkillsWithLlm(jds, llm, { batchSize = 8 } = {}) {
+  const list = (jds || []).filter((j) => j && j.jobId);
+  const validIds = new Set(list.map((j) => j.jobId));
+  const got = new Map();
+  let model = "";
+  let usedLlm = false;
+  try {
+    for (let i = 0; i < list.length; i += batchSize) {
+      const batch = list.slice(i, i + batchSize);
+      const res = await callLlm(llm, buildJdSkillsPrompt(batch), { maxTokens: 8000, timeoutMs: 120000 });
+      if (!res || !res.text) continue;
+      model = res.model || model;
+      const rows = sanitizeJdSkills(parseJsonLoose(res.text), validIds);
+      if (rows.length) usedLlm = true;
+      for (const r of rows) got.set(r.jobId, r.skills);
+    }
+  } catch {
+    /* 整体失败 → 全走规则 */
+  }
+  const items = list.map((j) => {
+    const ai = got.get(j.jobId);
+    return { jobId: j.jobId, skills: ai && ai.length ? ai : extractJdSkillsByRule(j) };
+  });
+  return { mode: usedLlm ? "llm" : "rule", ...(model ? { model } : {}), items, updated: items.length };
 }

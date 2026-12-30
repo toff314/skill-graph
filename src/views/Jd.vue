@@ -247,6 +247,9 @@ async function apply() {
           <span class="hint">{{ analysis.jobs }} 条 JD · {{ analysis.skills.length }} 个技能 · {{ analysis.roles.length }} 类岗位</span>
           <span class="badge" :class="analysis.mode === 'llm' ? 'ok' : 'info'">{{ analysis.mode === "llm" ? "AI 分析" + (analysis.model ? "（" + analysis.model + "）" : "") : "规则分析" }}</span>
           <span v-if="analysis.error" class="small muted">（LLM 失败，已降级：{{ analysis.error }}）</span>
+          <span v-if="analysis.jdSkills" class="small muted" style="margin-left: 8px">
+            · 每条 JD 拆技能：{{ analysis.jdSkills.updated }} 条（{{ analysis.jdSkills.mode === "llm" ? "AI" : "规则" }}）
+          </span>
         </h3>
         <div class="grid-2 even">
           <div>
@@ -283,7 +286,10 @@ async function apply() {
               <td>{{ j.city }}</td>
               <td>{{ j.salary }}</td>
               <td class="small muted">{{ j.experience }} · {{ j.degree }}</td>
-              <td class="small muted">{{ (j.skills || []).join("、") }}</td>
+              <td>
+                <span v-for="sk in (j.skills || []).slice(0, 12)" :key="sk" class="tag">{{ sk }}</span>
+                <span v-if="!(j.skills || []).length" class="small muted">—</span>
+              </td>
             </tr>
           </tbody>
         </table>

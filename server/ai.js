@@ -38,33 +38,21 @@ export const KEYWORD_HINTS = {
 
 export function ruleSuggest(project, skills) {
   const text = `${project.name || ""} ${project.description || ""}`.toLowerCase();
-  const byId = new Map(skills.map((s) => [s.id, s]));
   const hits = [];
-  for (const [sid, words] of Object.entries(KEYWORD_HINTS)) {
-    if (!byId.has(sid)) continue;
+  for (const s of skills || []) {
+    const words = [...new Set([s.name, ...(s.aliases || []), ...(KEYWORD_HINTS[s.id] || [])].filter(Boolean).map(String))];
     const matched = words.filter((w) => text.includes(w.toLowerCase()));
-    if (matched.length) {
-      const count = Math.min(matched.length, 3);
-      hits.push({
-        skill: sid,
-        min: count >= 2 ? 3 : 2,
-        count: 1,
-        reason: `项目描述命中关键词：${matched.join("、")}`,
-        confidence: Math.min(0.92, 0.55 + 0.15 * count),
-      });
-    }
+    if (!matched.length) continue;
+    const count = Math.min(matched.length, 3);
+    hits.push({
+      skill: s.id,
+      min: count >= 2 ? 3 : 2,
+      count: 1,
+      reason: `项目描述命中关键词：${matched.join("、")}`,
+      confidence: Math.min(0.92, 0.55 + 0.15 * count),
+    });
   }
   hits.sort((a, b) => b.confidence - a.confidence);
-  if (!hits.length) {
-    const fallback = ["SEC01", "BE01", "QA01", "OP01", "GEN01"].filter((id) => byId.has(id));
-    return fallback.map((sid) => ({
-      skill: sid,
-      min: 2,
-      count: 1,
-      reason: "未命中关键词，按通用研发岗位默认建议",
-      confidence: 0.45,
-    }));
-  }
   return hits.slice(0, 8);
 }
 
@@ -81,7 +69,7 @@ ${dict}
 
 要求：
 1. 只输出 JSON，不要任何解释文字。格式：{"suggestions":[{"skill":"SEC01","min":3,"count":1,"reason":"…","confidence":0.85}],"newSkills":[{"name":"…","cat":"云安全","reason":"…"}]}
-2. suggestions 里的 skill 必须是技能词典里的 id；min 取 1-5；count 取 1-5；给出 3-8 条建议，按相关度从高到低排序。
+2. suggestions 里的 skill 必须是上面词典里的 id（形如 SK02 / BE01，不要填技能名称）；min 取 1-5；count 取 1-5；给出 3-8 条建议，按相关度从高到低排序。
 3. reason 用一句话说明为什么需要这个技能（引用项目描述中的依据）。
 4. 只输出项目真正需要的技能，不要凑数。
 5. 如果项目确实需要词典里没有的能力，放到 newSkills（最多 3 条）：name 为新技能名，cat 为类别，reason 说明依据；不要与词典已有技能重复，拿不准就留空数组。`;
@@ -112,12 +100,15 @@ export function normalizeSuggestions(parsed, skills) {
   const list = Array.isArray(parsed) ? parsed : parsed && parsed.suggestions;
   if (!Array.isArray(list)) return [];
   const ids = new Set(skills.map((s) => s.id));
+  const byName = new Map(skills.map((s) => [String(s.name || "").toLowerCase(), s.id]));
   const out = [];
   const seen = new Set();
   for (const raw of list) {
     if (!raw || typeof raw !== "object") continue;
-    const sid = String(raw.skill || "").toUpperCase();
-    if (!ids.has(sid) || seen.has(sid)) continue;
+    const key = String(raw.skill || "").trim();
+    let sid = key.toUpperCase();
+    if (!ids.has(sid)) sid = byName.get(key.toLowerCase()) || ""; // 兼容 LLM 返回技能名称
+    if (!sid || !ids.has(sid) || seen.has(sid)) continue;
     const min = Math.max(1, Math.min(5, Math.round(Number(raw.min) || 2)));
     const count = Math.max(1, Math.min(5, Math.round(Number(raw.count) || 1)));
     const rawConf = Number(raw.confidence);
@@ -173,7 +164,7 @@ export async function callLlm(llm, prompt, { maxTokens = 2000, timeoutMs = 60000
   return { text: extractText(payload), model };
 }
 
-export async function suggestProjectSkills({ project, skills, llm }, { timeoutMs = 45000 } = {}) {
+export async function suggestProjectSkills({ project, skills, llm }, { timeoutMs = 90000 } = {}) {
   const cfg = llm || {};
   const token = cfg.apiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY;
   const base = cfg.baseUrl || process.env.ANTHROPIC_BASE_URL;
@@ -195,7 +186,7 @@ export async function suggestProjectSkills({ project, skills, llm }, { timeoutMs
       },
       body: JSON.stringify({
         model,
-        max_tokens: 1600,
+        max_tokens: 6000, // k2.x 带思考块：给小了只会吐 thinking、没有文本
         messages: [{ role: "user", content: buildPrompt(project, skills) }],
       }),
       signal: AbortSignal.timeout(timeoutMs),

@@ -13,7 +13,7 @@ import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole } from "./visibility.js";
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
-import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory } from "./jd.js";
+import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
 import { dedupeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
@@ -1135,8 +1135,24 @@ export function createApp(store) {
     const d = store.data;
     const jds = d.jds || [];
     if (!jds.length) return fail(res, 400, "VALIDATION", "还没有 JD（先拉取 / 导入）");
-    const out = await analyzeJdsWithLlm(jds, d.llm);
-    ok(res, out);
+    // ① 先给每条 JD 拆出技能（AI 优先，失败降级规则），写回 j.skills
+    let jdSkills = null;
+    try {
+      jdSkills = await extractJdSkillsWithLlm(d.jds, d.llm);
+      for (const it of jdSkills.items || []) {
+        const j = d.jds.find((x) => x.jobId === it.jobId);
+        if (j && it.skills && it.skills.length) {
+          j.skills = [...new Set([...(j.skills || []), ...it.skills])].slice(0, 30);
+        }
+      }
+    } catch (e) {
+      jdSkills = { mode: "rule", updated: 0, error: String(e.message || e) };
+    }
+    // ② 再整体分析（技能频次 / 岗位 / 岗位技能矩阵）
+    const out = await analyzeJdsWithLlm(d.jds, d.llm);
+    store.audit(req.actor, "jd.analyze", "", `${jdSkills.updated || 0} 条 JD 拆技能（${jdSkills.mode}）`);
+    store.save();
+    ok(res, { ...out, jdSkills: { mode: jdSkills.mode, model: jdSkills.model || "", updated: jdSkills.updated || 0 } });
   });
 
   app.post("/api/jd/apply", requirePerm("skill:write"), (req, res) => {

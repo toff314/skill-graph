@@ -105,7 +105,7 @@ export async function searchBossJd(session, { keyword, city = "101010100", page 
     });
   }
   if (detail) {
-    for (const it of out.slice(0, 10)) {
+    for (const it of out) {
       if (!it.securityId) continue;
       try {
         const d = await bossGet(session, "/wapi/zpgeek/job/detail.json", { securityId: it.securityId, lid: it.lid });

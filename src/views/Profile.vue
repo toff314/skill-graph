@@ -255,6 +255,21 @@ const hl = computed(() => {
   };
 });
 
+// 职业兴趣结果（我的档案 → 职业兴趣 保存的 interestResult）→ 兴趣代码 + 匹配方向
+const interestBrief = computed(() => {
+  const r = D.value.interestResult;
+  if (!r || !r.scores) return null;
+  const hints = Object.entries((D.value.interest && D.value.interest.roleHints) || {})
+    .map(([rid, dd]) => ({
+      rid,
+      name: (D.value.roles.find((x) => x.id === rid) || {}).name || rid,
+      score: Math.round(dd.reduce((s, x) => s + (r.scores[x] || 0), 0) / dd.length),
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+  return { code: r.code, at: r.at, hints };
+});
+
 const canLeader = computed(() => ["manager", "hrbp", "coe", "admin"].includes(store.role));
 async function rateSkill(body) {
   if (!evidence.value) return;
@@ -342,6 +357,9 @@ const spark = computed(() => {
           <span class="chip">上级：{{ D.perf.superior }}</span>
           <span v-if="person.gradeT" class="chip" :title="D.meta.gradeNote || ''">
             职级 {{ person.gradeP }} / {{ person.gradeT }} · 期望 L{{ gradeExpect }}
+          </span>
+          <span v-if="interestBrief" class="chip" title="O*NET RIASEC 职业兴趣（我的档案 → 职业兴趣）">
+            🎯 兴趣 {{ interestBrief.code }} · 匹配方向 {{ interestBrief.hints.map((h) => h.name).join(" / ") }}
           </span>
           <span class="chip">当前负荷 {{ person.load }}%</span>
           <span class="chip">已认证 {{ counts.verified }}</span>

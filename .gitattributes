@@ -1,1 +1,2 @@
 server/data/onet/*.csv filter=lfs diff=lfs merge=lfs -text
+skills/resume-review/SKILL.md text eol=lf

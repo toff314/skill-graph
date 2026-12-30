@@ -29,7 +29,10 @@ if (fs.existsSync(dist)) {
   app.use(express.static(dist));
   app.use((req, res, next) => {
     if (req.method === "GET" && !req.path.startsWith("/api")) {
-      return res.sendFile(path.join(dist, "index.html"));
+      const index = path.join(dist, "index.html");
+      // 重建期间 vite 会先清空 dist/，此时页请求返回 503 而不是 500/错误日志
+      if (!fs.existsSync(index)) return res.status(503).type("text/plain").send("前端正在构建（dist/index.html 不存在），请稍后刷新");
+      return res.sendFile(index);
     }
     next();
   });

@@ -87,6 +87,90 @@ export async function collectJira(mcpUrl) {
   }
 }
 
+/**
+ * 绩效（jixiao）：个人 authorization 头 + 全局 baseUrl（系统 → 插件 → 绩效系统）。
+ * 接口取自 jixiao.qianxin-inc.cn 拓包：考核期 → 我的考核 → 指标明细 → 上级指标 → 团队成员。
+ */
+const JIXIAO_APPID = "889ca1b6-803a-4140-b5ab-ebf927f37a5f";
+
+export function jixiaoApiBase(raw) {
+  return String(raw || "").trim().replace(/\/+$/, "");
+}
+
+export async function collectJixiao(token, baseUrl) {
+  const base = jixiaoApiBase(baseUrl);
+  if (!base) throw new Error("未配置绩效系统地址：请在「系统 → 插件 → 绩效系统」里配置后重试");
+  const headers = { authorization: token, appid: JIXIAO_APPID };
+  const get = async (p) => {
+    const r = await fetch(`${base}/api/performance${p}`, { headers, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`绩效系统 ${p.split("?")[0]} HTTP ${r.status}`);
+    const j = await r.json();
+    if (j && j.code != null && String(j.code) !== "0") throw new Error(`绩效系统返回错误：${j.message || j.code}`);
+    return j && j.data !== undefined ? j.data : j;
+  };
+
+  // 1) 当前考核期（制定指标中/进行中），没有就取「我参与的考核期」第一条
+  let period = null;
+  const list = await get("/person/my-review-periods?status=MakingIndicators,Ongoing");
+  if (Array.isArray(list) && list.length) period = list[0];
+  else {
+    const mine = await get("/my-review-periods?status=Ongoing,MakingIndicators,Finish&limit=20&offset=0");
+    period = (mine && mine.items && mine.items[0]) || null;
+  }
+  if (!period) throw new Error("绩效系统没有找到考核期");
+
+  // 2) 我的考核参与者（单位 / 上级 / encodeId）
+  const part = await get(`/person/my-review-participant?period=${period.id}`);
+  const sold = (part && part.sold) || {};
+
+  // 3) 我的指标明细（工作结果 + 过程管理）
+  const detail = sold.encodeId ? await get(`/person/my-solid-participant-detail?reviewId=${encodeURIComponent(sold.encodeId)}`) : {};
+  const myIndicators = [...((detail && detail.workResult) || []), ...((detail && detail.processManagement) || [])].map((x) => ({
+    title: String(x.title || "").trim(),
+    content: String(x.content || "").trim().slice(0, 500),
+    proportion: x.proportion,
+  }));
+
+  // 4) 上级指标（有 superId 才拉；失败不影响我自己的绩效）
+  let superior = { name: sold.superiorName || "", mail: sold.superiorMail || "" };
+  let superiorIndicators = [];
+  if (sold.encodeSuperiorId) {
+    try {
+      const sup = await get(`/person/my-super-indicator?period=${period.id}&superId=${encodeURIComponent(sold.encodeSuperiorId)}`);
+      superiorIndicators = ((sup && sup.superIndicators) || []).map((x) => ({
+        title: String(x.title || "").trim(),
+        content: String(x.content || "").trim().slice(0, 300),
+        proportion: x.proportion,
+      }));
+      if (sup && sup.staff && sup.staff.name) superior = { name: sup.staff.name, mail: sup.staff.mail || superior.mail };
+    } catch {
+      /* 上级指标可选 */
+    }
+  }
+
+  // 5) 团队成员数（可选）
+  let teamTotal = 0;
+  try {
+    const team = await get(`/person/my-team-member?period=${period.id}&page=1&limit=20`);
+    teamTotal = Number((team && team.total) || 0);
+  } catch {
+    /* 团队成员可选 */
+  }
+
+  return {
+    period: period.id,
+    periodName: period.name || "",
+    status: sold.status || period.status || "",
+    statusLabel: sold.statusLabel || "",
+    name: (part && part.name) || sold.staffName || "",
+    unit: sold.unitFullName || sold.unitName || "",
+    superior,
+    myIndicators,
+    superiorIndicators,
+    teamTotal,
+  };
+}
+
 /** Wiki：我创建的文章（CQL creator = currentUser()） */
 export async function collectWiki(mcpUrl) {
   const mcp = await openMcp(mcpUrl);
@@ -166,7 +250,7 @@ function matchSkills(d, text) {
 }
 
 /** 把采集结果写入个人档案：摘要 + 技能证据 */
-export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
+export function applyCollected(d, person, { tengyun, wiki, gitlab, jira, jixiao }) {
   const day = today();
   const out = {};
 
@@ -256,6 +340,31 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
     out.jira = { total: jira.total, matched: matches.length };
   }
 
+  if (jixiao) {
+    const inds = jixiao.myIndicators || [];
+    const txt = [...inds.map((x) => `${x.title} ${x.content || ""}`), ...(jixiao.superiorIndicators || []).map((x) => x.title), jixiao.periodName || ""].join("\n");
+    const matches = matchSkills(d, txt);
+    const covered = new Set();
+    for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
+      const ind = inds.find((x) => `${x.title} ${x.content || ""}`.toLowerCase().includes(String(m.hits[0]).toLowerCase()));
+      addEv(person, m.sid, { t: "绩效", d: day, text: `绩效指标命中：${m.hits.join("、")}${ind ? `（${String(ind.title || "").slice(0, 40)}）` : ""}` });
+    }
+    const addKw = autoKeywordSkills(d, person, txt, "绩效", day, covered);
+    person.jixiao = {
+      at: new Date().toISOString(),
+      period: jixiao.period,
+      periodName: jixiao.periodName,
+      status: jixiao.status,
+      unit: jixiao.unit,
+      superior: (jixiao.superior && jixiao.superior.name) || "",
+      indicators: inds.slice(0, 10).map((x) => ({ title: String(x.title || "").slice(0, 80), proportion: x.proportion })),
+      superiorCount: (jixiao.superiorIndicators || []).length,
+      teamTotal: jixiao.teamTotal || 0,
+    };
+    out.jixiao = { period: jixiao.period, periodName: jixiao.periodName, indicators: inds.length, matched: matches.length, newSkills: addKw.length };
+  }
+
   recalcPerson(person, { source: "collect" }); // 技能分随采集结果重算
   return out;
 }
@@ -267,7 +376,7 @@ function compact(s, n) {
   return String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
 }
 
-export function buildCollectedPrompt({ tengyun, wiki, gitlab, jira } = {}, { skills = [] } = {}) {
+export function buildCollectedPrompt({ tengyun, wiki, gitlab, jira, jixiao } = {}, { skills = [] } = {}) {
   const dict = (skills || []).map((s) => `${s.id} | ${s.name}`).slice(0, 120).join("；");
   const parts = [];
   if (tengyun) {
@@ -290,7 +399,13 @@ export function buildCollectedPrompt({ tengyun, wiki, gitlab, jira } = {}, { ski
     const items = jira.issues || jira.top || [];
     parts.push(`【Jira】共 ${jira.total || items.length} 个 issue；样例：\n${items.slice(0, 25).map((i) => `${i.key || ""} ${compact(i.summary, 60)}`).join("\n")}`);
   }
-  return `你是企业人力资源技能分析助手。下面是某位员工通过数据采集得到的真实工作数据（工时 / Wiki 文章 / GitLab 提交 / Jira issue）。请据此为该员工的技能档案补充**详细证据**并评估等级。
+  if (jixiao) {
+    const inds = jixiao.myIndicators || [];
+    parts.push(
+      `【绩效】${compact(jixiao.periodName || jixiao.period, 40)}（${compact(jixiao.status, 20)}）${jixiao.unit ? "｜" + compact(jixiao.unit, 60) : ""}；我的指标 ${inds.length} 条：\n${inds.slice(0, 12).map((x) => `${compact(x.title, 40)}｜${compact(x.content, 80)}`).join("\n")}`
+    );
+  }
+  return `你是企业人力资源技能分析助手。下面是某位员工通过数据采集得到的真实工作数据（工时 / Wiki 文章 / GitLab 提交 / Jira issue / 绩效指标）。请据此为该员工的技能档案补充**详细证据**并评估等级。
 
 技能词典（id | 名称）：
 ${dict}
@@ -301,9 +416,9 @@ ${dict}
 
 要求：
 1. 只选数据里真正有依据的技能（8-20 个），按重要度排序；id 用词典里的 id（词典没有的填技能名）。
-2. evidence 每条要具体：引用具体的工时内容/项目名、文章标题、提交信息、issue KEY，不要写「命中：XX」这种泛泛文字；每条 ≤60 字。
+2. evidence 每条要具体：引用具体的工时内容/项目名、文章标题、提交信息、issue KEY、绩效指标标题，不要写「命中：XX」这种泛泛文字；每条 ≤60 字。
 3. level 1-5：按数据量级与深度（主导/长期/大量 → L4-L5；持续参与 → L3；少量 → L1-L2）。
-4. 每个技能按来源（t = 工时系统 / Wiki / GitLab / Jira）分别给证据，最多 6 条。
+4. 每个技能按来源（t = 工时系统 / Wiki / GitLab / Jira / 绩效）分别给证据，最多 6 条。
 5. 不要编造数据里没有的内容。
 
 === 数据 ===
@@ -379,12 +494,13 @@ export function applyCollectedAnalysis(d, person, analysis) {
 export async function collectForPerson(d, person) {
   const creds = person.creds || {};
   const result = {};
-  if (!creds.tengyunMcpUrl && !creds.wikiMcpUrl && !creds.gitToken && !creds.jiraMcpUrl) return null;
+  if (!creds.tengyunMcpUrl && !creds.wikiMcpUrl && !creds.gitToken && !creds.jiraMcpUrl && !creds.jixiaoToken) return null;
 
   let tengyun = null;
   let wiki = null;
   let gitlab = null;
   let jira = null;
+  let jixiao = null;
   if (creds.tengyunMcpUrl) {
     try {
       tengyun = await collectTengyun(creds.tengyunMcpUrl);
@@ -413,8 +529,15 @@ export async function collectForPerson(d, person) {
       result.jira = { error: String(e.message || e) };
     }
   }
-  if (tengyun || wiki || gitlab || jira) {
-    const collected = { tengyun, wiki, gitlab, jira };
+  if (creds.jixiaoToken) {
+    try {
+      jixiao = await collectJixiao(creds.jixiaoToken, ((d.pluginConfig || {}).jixiao || {}).baseUrl);
+    } catch (e) {
+      result.jixiao = { error: String(e.message || e) };
+    }
+  }
+  if (tengyun || wiki || gitlab || jira || jixiao) {
+    const collected = { tengyun, wiki, gitlab, jira, jixiao };
     const out = applyCollected(d, person, collected);
     Object.assign(result, out);
     // AI 详细分析（同简历思路：具体证据 + 等级）；失败保留规则结果
@@ -432,7 +555,7 @@ export async function collectForPerson(d, person) {
     } catch (e) {
       result.collectAi = { mode: "rule", error: String(e.message || e) };
     }
-    for (const k of ["tengyun", "wiki", "gitlab", "jira"]) {
+    for (const k of ["tengyun", "wiki", "gitlab", "jira", "jixiao"]) {
       if (!result[k]) result[k] = null;
     }
   }

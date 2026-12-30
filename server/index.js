@@ -10,6 +10,12 @@ import { defaultTenantId } from "./tenant.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
+// 采集（GitLab / 绩效 / MCP）用 Node 20+ 的全局 fetch；旧版 Node 下会变成难查的 fetch 报错
+if (typeof fetch !== "function") {
+  console.error(`[skill-graph] 需要 Node.js ≥ 20（当前 ${process.version}，缺全局 fetch）。请升级 Node 后再启动：nvm use 22`);
+  process.exit(1);
+}
+
 const tenantId = defaultTenantId();
 const dbFile = dbFileFor(tenantId);
 const port = Number(process.env.PORT || 19090);

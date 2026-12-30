@@ -211,13 +211,14 @@ async function saveCreds() {
     const out = await api.saveCreds(credsForm.value);
     const c = out.collect || {};
     const parts = [];
-    for (const [k, label] of [["tengyun", "工时系统"], ["wiki", "Wiki"], ["gitlab", "GitLab"], ["jira", "Jira"]]) {
+    for (const [k, label] of [["tengyun", "工时系统"], ["wiki", "Wiki"], ["gitlab", "GitLab"], ["jira", "Jira"], ["jixiao", "绩效系统"]]) {
       if (!c[k]) continue;
       if (c[k].error) parts.push(`${label} 采集失败：${c[k].error}`);
       else if (k === "tengyun") parts.push(`工时系统 ${c[k].worklogs} 条工时 / ${c[k].projects} 个项目（命中 ${c[k].matched} 技能）`);
       else if (k === "wiki") parts.push(`Wiki ${c[k].pages} 篇（命中 ${c[k].matched} 技能）`);
       else if (k === "gitlab") parts.push(`GitLab ${c[k].pushes} 次推送 / ${c[k].projects} 个项目（命中 ${c[k].matched} 技能）`);
       else if (k === "jira") parts.push(`Jira ${c[k].total} 个 issue（命中 ${c[k].matched} 技能）`);
+      else if (k === "jixiao") parts.push(`绩效 ${c[k].periodName || c[k].period || ""}：${c[k].indicators} 条指标（命中 ${c[k].matched} 技能）`);
     }
     const failed = parts.some((x) => x.includes("失败"));
     store.toast("采集配置已保存" + (parts.length ? "；" + parts.join(" · ") : ""), failed ? "error" : "ok");
@@ -440,7 +441,7 @@ const spark = computed(() => {
     </div>
 
     <div
-      v-if="person.tengyun || person.wiki || person.gitlab || person.jira || person.resume"
+      v-if="person.tengyun || person.wiki || person.gitlab || person.jira || person.jixiao || person.resume"
       class="card mt14"
     >
       <h3>采集到的数据</h3>
@@ -461,6 +462,10 @@ const spark = computed(() => {
         <div v-if="person.jira" class="kv-row">
           <span class="k"><b>Jira</b> <span class="small muted">指派给我的 issue</span></span>
           <span class="v small">{{ person.jira.total }} 个<span v-if="(person.jira.top || []).length"> · {{ person.jira.top.slice(0, 2).map((x) => x.key).join("、") }}</span></span>
+        </div>
+        <div v-if="person.jixiao" class="kv-row">
+          <span class="k"><b>绩效</b> <span class="small muted">{{ person.jixiao.periodName || person.jixiao.period }}</span></span>
+          <span class="v small">{{ (person.jixiao.indicators || []).length }} 条指标<span v-if="person.jixiao.unit"> · {{ person.jixiao.unit }}</span><span v-if="person.jixiao.superior"> · 上级：{{ person.jixiao.superior }}</span></span>
         </div>
         <div v-if="person.resume" class="kv-row">
           <span class="k"><b>简历</b> <span class="small muted">{{ person.resume.file }}</span></span>

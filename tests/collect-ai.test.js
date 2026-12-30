@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCollectedPrompt, sanitizeCollectedAnalysis, applyCollectedAnalysis, collectGitlab, gitlabApiBase } from "../server/collect.js";
+import { buildCollectedPrompt, sanitizeCollectedAnalysis, applyCollectedAnalysis, applyCollected, collectGitlab, gitlabApiBase, collectJixiao, jixiaoApiBase } from "../server/collect.js";
 import { processScore } from "../server/xp.js";
 
 test("collect AI: prompt 带四类采集数据，要求固定 JSON", () => {
@@ -75,4 +75,95 @@ test("collect GitLab: 按配置的 baseUrl 调 /user 与 /users/:id/events，统
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test("collect 绩效：baseUrl 取插件配置，按考核期 → 我的考核 → 指标 → 上级 → 团队顺序拉取", async () => {
+  assert.equal(jixiaoApiBase(" https://jixiao.example.com/ "), "https://jixiao.example.com");
+  const origFetch = globalThis.fetch;
+  const urls = [];
+  const headersSeen = [];
+  try {
+    globalThis.fetch = async (url, opts = {}) => {
+      urls.push(String(url));
+      headersSeen.push(opts.headers || {});
+      const u = String(url);
+      let data = null;
+      if (u.includes("/person/my-review-periods")) data = [{ id: 83, name: "2026年度Q4绩效考核", status: "Ongoing" }];
+      else if (u.includes("/person/my-review-participant"))
+        data = {
+          name: "张三",
+          email: "z@x.com",
+          sold: {
+            encodeId: "rid1",
+            encodeSuperiorId: "sid1",
+            superiorName: "李四",
+            superiorMail: "l@x.com",
+            unitFullName: "平台研发组",
+            status: "SelfReview",
+            statusLabel: "自评中",
+          },
+        };
+      else if (u.includes("/person/my-solid-participant-detail"))
+        data = {
+          workResult: [{ title: "CSPM 3.2 开发", content: "负责资产台账", proportion: 30 }],
+          processManagement: [{ title: "日常管理", content: "晨会", proportion: 10 }],
+        };
+      else if (u.includes("/person/my-super-indicator")) data = { staff: { name: "李四", mail: "l@x.com" }, superIndicators: [{ title: "按时交付", content: "" }] };
+      else if (u.includes("/person/my-team-member")) data = { total: 5, items: [] };
+      return { ok: true, json: async () => ({ code: "0", message: "success", data }) };
+    };
+    const out = await collectJixiao("tok", "https://jixiao.example.com/");
+    assert.equal(urls[0], "https://jixiao.example.com/api/performance/person/my-review-periods?status=MakingIndicators,Ongoing");
+    assert.equal(urls[1], "https://jixiao.example.com/api/performance/person/my-review-participant?period=83");
+    assert.ok(urls[2].includes("/api/performance/person/my-solid-participant-detail?reviewId=rid1"));
+    assert.ok(urls[3].includes("/api/performance/person/my-super-indicator?period=83&superId=sid1"));
+    assert.ok(urls[4].includes("/api/performance/person/my-team-member?period=83&page=1&limit=20"));
+    assert.equal(headersSeen[0].authorization, "tok");
+    assert.equal(out.period, 83);
+    assert.equal(out.periodName, "2026年度Q4绩效考核");
+    assert.equal(out.unit, "平台研发组");
+    assert.equal(out.myIndicators.length, 2);
+    assert.equal(out.superior.name, "李四");
+    assert.equal(out.superiorIndicators.length, 1);
+    assert.equal(out.teamTotal, 5);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("collect 绩效：未配置 baseUrl 时报明确错误；业务码非 0 也报错", async () => {
+  await assert.rejects(() => collectJixiao("tok", ""), /未配置绩效系统地址/);
+  const origFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ code: "500", message: "token 失效" }) });
+    await assert.rejects(() => collectJixiao("tok", "https://jixiao.example.com"), /绩效系统返回错误：token 失效/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("collect 绩效：applyCollected 写 person.jixiao 摘要 + 绩效证据；prompt 带【绩效】", () => {
+  const d = { skills: [{ id: "SK03", name: "CSPM" }] };
+  const person = { skills: {} };
+  const out = applyCollected(d, person, {
+    jixiao: {
+      period: 83,
+      periodName: "2026年度Q4绩效考核",
+      status: "SelfReview",
+      unit: "平台研发组",
+      superior: { name: "李四" },
+      myIndicators: [{ title: "CSPM 3.2 开发", content: "负责资产台账", proportion: 30 }],
+      superiorIndicators: [{ title: "按时交付" }],
+      teamTotal: 5,
+    },
+  });
+  assert.equal(out.jixiao.period, 83);
+  assert.equal(out.jixiao.indicators, 1);
+  assert.equal(out.jixiao.matched, 1);
+  assert.equal(person.jixiao.superior, "李四");
+  assert.equal(person.jixiao.teamTotal, 5);
+  assert.ok((person.skills.SK03.ev || []).some((e) => e.t === "绩效"));
+  const p = buildCollectedPrompt({ jixiao: { periodName: "2026年度Q4绩效考核", myIndicators: [{ title: "CSPM 3.2 开发", content: "负责资产台账" }] } });
+  assert.ok(p.includes("【绩效】"));
+  assert.ok(p.includes("CSPM 3.2 开发"));
 });

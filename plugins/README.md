@@ -118,6 +118,7 @@ plugins/
 - Wiki：`confluence_search`（`creator = currentUser() AND type = page`，50 篇）→ `person.wiki` 摘要 + 技能证据（`t:"Wiki"`）
 - GitLab：`GET /api/v4/user` + `GET /api/v4/users/:id/events`（当年）→ `person.gitlab` 摘要（push 次数 / 项目 / commit）+ 技能证据（`t:"GitLab"`）
 - Jira：MCP `jira_search`（`assignee = currentUser() ORDER BY updated DESC`，50 条）→ `person.jira` 摘要 + 技能证据（`t:"Jira"`）
+- 绩效系统（jixiao）：用插件全局 `baseUrl` + 个人 `creds.jixiaoToken`（`authorization` 头）调 `/api/performance/person/*`（考核期 → 我的考核 → 指标明细 → 上级指标 → 团队成员）→ `person.jixiao` 摘要 + 技能证据（`t:"绩效"`）
 - 也可手动 `POST /api/me/collect` 重新采集；单个来源失败不影响另一个
 
 ### install（安装动作）

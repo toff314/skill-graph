@@ -8,6 +8,27 @@
 
 ## 快速开始
 
+### 一键初始化（新环境）
+
+```bash
+bash scripts/init-env.sh          # = npm run init；可加 --skip-system / --no-sgrep / --no-chrome / --with-neo4j
+```
+
+脚本会把新环境的东西全装上（可重复执行，已有的跳过）：
+
+| 类别 | 内容 |
+|---|---|
+| 系统依赖 | `python3`（DOCX）、`pdftotext`（PDF）、`Xvfb`（BOSS 登录跑 Chrome）、`ripgrep`、`curl`、`git` |
+| 语言 | Node.js 22（没装时用 NodeSource 装）+ npm；Rust（rustup minimal） |
+| Node 依赖 | 根目录 `npm install` + `plugins/boss/boss-cli` 的 `npm install` |
+| 浏览器 | playwright chromium（`~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`；也可 `CHROME_PATH` 指定） |
+| 技能检索 | `sgrep`（`cargo install --git https://github.com/context-dot-dev/sgrep --locked`）+ potion-code-16M-v2 / potion-base-8M 模型（hf-mirror 失败自动走 ModelScope） |
+| 基准数据 | O*NET 31.1 离线 CSV（`node scripts/fetch-onet.mjs` → `server/data/onet/`） |
+| 构建 & 数据 | `npm run build`；没有 `server/data/db.json` 时 `npm run reset` 用租户种子初始化 |
+| 数据库 | 默认是 JSON 文件 `server/data/db.json`（无需安装）；Neo4j 可选：`--with-neo4j` 起 docker `sg-neo4j`（neo4j / skillgraph），再到「系统 → 插件 → neo4j」配 uri/user/password/database |
+
+> 需要 Node ≥ 20（建议 22/24）。LLM 在「系统 → 模型配置」里配（也可用环境变量），BOSS 极验打码用 `TTSHITU_USER/TTSHITU_PASS`。
+
 ```bash
 npm install            # 安装依赖
 npm run dev            # 开发：后端 :19090 + Vite :5173（/api 代理到后端）

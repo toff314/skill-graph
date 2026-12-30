@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useAppStore } from "../store.js";
 import { skillOf, levelOf, roleName } from "../helpers.js";
 import { buildGraph, layoutGraph, nodeStyle } from "../graph.js";
@@ -9,8 +9,18 @@ const D = computed(() => store.data);
 
 const mode = ref("mine");
 const selected = ref(null);
-const qa = ref("SEC04");
-const qb = ref("SEC01");
+const qa = ref("");
+const qb = ref("");
+// 默认取当前词典的前两个技能（不再写死 SEC04/SEC01 这类旧 id）
+watch(
+  () => D.value.skills,
+  (list) => {
+    if (!list || !list.length) return;
+    if (!list.some((s) => s.id === qa.value)) qa.value = list[0].id;
+    if (!list.some((s) => s.id === qb.value)) qb.value = (list[1] || list[0]).id;
+  },
+  { immediate: true }
+);
 const maxLoad = ref(80);
 
 const meId = computed(() => (D.value.me && D.value.me.personId) || "");

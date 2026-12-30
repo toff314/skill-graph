@@ -87,16 +87,17 @@ async function doLogout() {
     </aside>
 
     <main id="view">
-      <div v-if="store.loading" class="card">加载中…</div>
+      <!-- 只在「没有数据」时用整页加载占位；已有数据时刷新数据不卸载 RouterView，否则页面局部状态（AI 拆解结果、选中项目等）会被清掉 -->
+      <div v-if="!store.data && store.loading" class="card">加载中…</div>
+      <div v-else-if="!store.data && store.error" class="card">
+        <h3>加载失败</h3>
+        <p class="small muted">{{ store.error }}</p>
+        <button class="btn" @click="store.load()">重试</button>
+      </div>
       <div v-else-if="!store.data" class="card">
         <h3>未登录</h3>
         <p class="small muted">请先登录。</p>
         <RouterLink class="btn primary small" to="/login">去登录</RouterLink>
-      </div>
-      <div v-else-if="store.error" class="card">
-        <h3>加载失败</h3>
-        <p class="small muted">{{ store.error }}</p>
-        <button class="btn" @click="store.load()">重试</button>
       </div>
       <RouterView v-else />
     </main>

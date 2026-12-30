@@ -80,9 +80,11 @@ async function saveNeeds() {
   await store.run(() => api.updateNeeds(project.value.id, project.value.need || []), "需求已保存");
 }
 function addNeed() {
-  (project.value.need || (project.value.need = [])).push({ skill: "SEC01", min: 2, count: 1 });
+  const first = (D.value.skills && D.value.skills[0] && D.value.skills[0].id) || "";
+  (project.value.need || (project.value.need = [])).push({ skill: first, min: 2, count: 1 });
   saveNeeds();
 }
+const inNeed = (sid) => (project.value.need || []).some((n) => n.skill === sid);
 function delNeed(i) {
   project.value.need.splice(i, 1);
   saveNeeds();
@@ -113,6 +115,18 @@ function addSuggestion(s) {
     return;
   }
   need.push({ skill: s.skill, min: s.min, count: s.count });
+  saveNeeds();
+}
+function addAllSuggestions() {
+  if (!aiResult.value) return;
+  const need = project.value.need || (project.value.need = []);
+  let n = 0;
+  for (const s of aiResult.value.suggestions || []) {
+    if (need.some((x) => x.skill === s.skill)) continue;
+    need.push({ skill: s.skill, min: s.min, count: s.count });
+    n++;
+  }
+  if (!n) return store.toast("AI 建议的技能都已经在需求里了", "default");
   saveNeeds();
 }
 async function submitCandidate(n) {
@@ -228,15 +242,25 @@ async function finishBoss() {
         </div>
 
         <div v-if="aiResult" style="margin-top: 12px; border-top: 1px dashed #e2e8f0; padding-top: 10px">
-          <div class="small muted" style="margin-bottom: 6px">
-            AI 拆解结果（{{ aiResult.mode === "llm" ? "模型 " + (aiResult.model || "") : "规则" }}）
-            <span v-if="aiResult.error"> · 已降级：{{ aiResult.error }}</span>
+          <div class="small muted" style="margin-bottom: 6px; display: flex; align-items: center; gap: 8px">
+            <span>
+              AI 拆解结果（{{ aiResult.mode === "llm" ? "模型 " + (aiResult.model || "") : "规则" }}）
+              <span v-if="aiResult.error"> · 已降级：{{ aiResult.error }}</span>
+            </span>
+            <button
+              v-if="(aiResult.suggestions || []).some((s) => !inNeed(s.skill))"
+              class="btn primary small"
+              @click="addAllSuggestions"
+            >
+              全部加入（{{ (aiResult.suggestions || []).filter((s) => !inNeed(s.skill)).length }}）
+            </button>
           </div>
           <div v-for="(s, i) in aiResult.suggestions" :key="i" class="sugg-card">
             <span class="badge info">{{ skillOf(D, s.skill).name }} L{{ s.min }} × {{ s.count }}</span>
             <span class="grow small">{{ s.reason }}</span>
             <small v-if="s.confidence != null">置信度 {{ Math.round(s.confidence * 100) }}%</small>
-            <button class="btn primary small" @click="addSuggestion(s)">加入需求</button>
+            <button v-if="inNeed(s.skill)" class="btn ghost small" disabled>已加入</button>
+            <button v-else class="btn primary small" @click="addSuggestion(s)">加入需求</button>
           </div>
           <div v-if="aiResult.newSkillCandidates && aiResult.newSkillCandidates.length" style="margin-top: 8px">
             <div class="small muted" style="margin-bottom: 4px">词典外候选（不属于现有词典，需 COE 审核后才可入需求）</div>

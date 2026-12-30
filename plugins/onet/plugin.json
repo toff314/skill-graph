@@ -13,6 +13,7 @@
   "install": {
     "command": "node scripts/fetch-onet.mjs",
     "target": "server/data/onet",
-    "note": "下载 O*NET 31.1 离线数据库 CSV 到默认目录 server/data/onet（约 35MB，CC BY 4.0）"
+    "timeout": 1800000,
+    "note": "下载 O*NET 31.1 离线数据库 CSV 到默认目录 server/data/onet（约 35MB，CC BY 4.0）；已存在的文件跳过"
   }
 }

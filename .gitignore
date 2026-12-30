@@ -10,8 +10,5 @@ dist/
 server/data/db*.json
 server/data/db.json.tmp
 
-# O*NET 离线数据库（npm run onet:fetch 重新下载）
-server/data/onet/*.csv
-
 # 数据库备份（手动备份时生成，不入库）
 server/data/db.json.bak-*

@@ -29,10 +29,10 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const execFileAsync = promisify(execFile);
 
 /** 执行插件的安装命令（例如 onet：npm run onet:fetch → 下载到默认目录 server/data/onet） */
-async function runInstallCommand(command) {
+async function runInstallCommand(command, timeout = 180000) {
   const [cmd, ...args] = String(command || "").trim().split(/\s+/).filter(Boolean);
   if (!cmd) return "";
-  const { stdout, stderr } = await execFileAsync(cmd, args, { cwd: REPO_ROOT, timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
+  const { stdout, stderr } = await execFileAsync(cmd, args, { cwd: REPO_ROOT, timeout, maxBuffer: 16 * 1024 * 1024 });
   return `${stdout || ""}${stderr || ""}`;
 }
 
@@ -433,7 +433,7 @@ export function createApp(store) {
     let log = "";
     if (plugin.install && plugin.install.command) {
       try {
-        log = await runInstallCommand(plugin.install.command);
+        log = await runInstallCommand(plugin.install.command, plugin.install.timeout || 180000);
       } catch (e) {
         return fail(res, 500, "INSTALL_FAILED", `安装失败：${e.message}`);
       }

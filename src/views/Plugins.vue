@@ -8,7 +8,11 @@ const D = computed(() => store.data);
 const plugins = computed(() => D.value.plugins || []);
 const tenantName = computed(() => (D.value.meta && D.value.meta.tenant ? D.value.meta.tenant.name : ""));
 const isAdmin = computed(() => store.role === "admin");
-const busy = ref(false);
+// 每个插件独立 busy：安装/卸载互不阻塞，也不锁全局 store.busy
+const busy = ref({});
+function isBusy(id) {
+  return !!busy.value[id];
+}
 
 const KIND_TXT = { collector: "个人采集", jd: "招聘 JD", reference: "基准数据" };
 const installedIds = computed(() => plugins.value.filter((p) => p.installed).map((p) => p.id));
@@ -36,19 +40,27 @@ function openConfig(p) {
   for (const c of p.config || []) cfgForm.value[c.key] = (p.values && p.values[c.key]) || "";
 }
 
+async function runPlugin(id, fn, okMsg) {
+  if (!isAdmin.value || isBusy(id)) return;
+  busy.value = { ...busy.value, [id]: true };
+  try {
+    await fn();
+    if (okMsg) store.toast(okMsg, "ok");
+    await store.load();
+  } catch (e) {
+    store.toast(e.message || "操作失败", "error");
+  } finally {
+    const next = { ...busy.value };
+    delete next[id];
+    busy.value = next;
+  }
+}
 async function install(p) {
-  if (!isAdmin.value || busy.value) return;
-  busy.value = true;
   const extra = p.install && p.install.command ? "（正在执行安装脚本…）" : "";
-  await store.run(() => api.installPlugin(p.id), `已安装插件：${p.name}${extra}`);
-  busy.value = false;
+  await runPlugin(p.id, () => api.installPlugin(p.id), `已安装插件：${p.name}${extra}`);
 }
 async function uninstall(p) {
-  if (!isAdmin.value || busy.value) return;
-  busy.value = true;
-  const next = installedIds.value.filter((x) => x !== p.id);
-  await store.run(() => api.setPlugins(next), `已卸载插件：${p.name}`);
-  busy.value = false;
+  await runPlugin(p.id, () => api.setPlugins(installedIds.value.filter((x) => x !== p.id)), `已卸载插件：${p.name}`);
 }
 
 async function saveConfig() {
@@ -103,8 +115,8 @@ function entryText(p) {
           适用租户：{{ (p.tenants || ["*"]).join(", ") }}<span v-if="!p.compatible">（不兼容当前租户）</span>
         </div>
         <div style="margin-top: 8px; display: flex; gap: 8px" v-if="isAdmin">
-          <button v-if="!p.installed" class="btn small primary" :disabled="busy || !p.compatible" @click="install(p)">安装</button>
-          <button v-else class="btn small" :disabled="busy" @click="uninstall(p)">卸载</button>
+          <button v-if="!p.installed" class="btn small primary" :disabled="isBusy(p.id) || !p.compatible" @click="install(p)">{{ isBusy(p.id) ? "安装中…" : "安装" }}</button>
+          <button v-else class="btn small" :disabled="isBusy(p.id)" @click="uninstall(p)">{{ isBusy(p.id) ? "卸载中…" : "卸载" }}</button>
           <button v-if="p.config && p.config.length" class="btn small" @click="openConfig(p)">配置</button>
         </div>
       </div>

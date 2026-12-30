@@ -28,6 +28,10 @@ console.log(`O*NET ${version} → ${dir}`);
 for (const f of files) {
   const url = base + f;
   const out = path.join(dir, f);
+  if (fs.existsSync(out) && fs.statSync(out).size > 0) {
+    console.log(`  ↷ ${f}  已存在，跳过`);
+    continue;
+  }
   const resp = await fetch(url);
   if (!resp.ok) {
     console.error(`下载失败 ${f}: HTTP ${resp.status}`);

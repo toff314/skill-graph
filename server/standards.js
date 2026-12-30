@@ -42,8 +42,20 @@ export const SYNONYM_GROUPS = [
   ["Go", "Golang"],
 ];
 
-function norm(x) {
-  return String(x || "").trim().toLowerCase().replace(/\s+/g, "");
+/** 归一化技能名：小写、去空格 / 连字符 / 标点（alias 匹配、判重用） */
+export function normSkillName(x) {
+  return String(x || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s\-_/（）()·.,，、]+/g, "");
+}
+const norm = normSkillName;
+
+/** 在词典里按 name / aliases 找已有技能（归一化精确匹配）——创建技能前先走这里，命中就复用不新建 */
+export function findSkillByName(skills, name) {
+  const k = normSkillName(name);
+  if (!k) return null;
+  return (skills || []).find((s) => [s.name, ...(s.aliases || [])].some((n) => normSkillName(n) === k)) || null;
 }
 
 function dedupeEv(list) {
@@ -66,46 +78,84 @@ function mergeSkillEntry(a, b) {
     score: Math.max(Number(a.score) || 0, Number(b.score) || 0),
     self: Math.max(Number(a.self) || 0, Number(b.self) || 0),
     leader: Math.max(Number(a.leader) || 0, Number(b.leader) || 0),
+    resumeLevel: Math.max(Number(a.resumeLevel) || 0, Number(b.resumeLevel) || 0),
+    collectLevel: Math.max(Number(a.collectLevel) || 0, Number(b.collectLevel) || 0),
     ev: dedupeEv([...(a.ev || []), ...(b.ev || [])]),
   };
 }
 
-/** 同义词合并去重：人员技能 / 岗位矩阵 / 项目需求 里的引用一并改到规范 id。返回 [[被合并名, 规范名], ...] */
+/** 合并技能：把 dropIds 并入 keepId（aliases / 人员技能 / 岗位矩阵 / 项目需求 / 成长记录引用全部迁过去）。返回被合并掉的 id 列表 */
+export function mergeSkills(d, keepId, dropIds = []) {
+  const keep = (d.skills || []).find((s) => s.id === keepId);
+  if (!keep) return [];
+  const dropped = [];
+  for (const id of dropIds) {
+    if (!id || id === keepId) continue;
+    const other = (d.skills || []).find((s) => s.id === id);
+    if (!other) continue;
+    const aliases = new Set([...(keep.aliases || []), other.name, ...(other.aliases || [])].filter(Boolean));
+    keep.aliases = [...aliases].filter((a) => normSkillName(a) !== normSkillName(keep.name));
+    if ((!keep.levels || keep.levels.length < 5) && other.levels && other.levels.length >= 5) keep.levels = other.levels;
+    if ((!keep.def || /待 COE 补充/.test(keep.def)) && other.def && !/待 COE 补充/.test(other.def)) keep.def = other.def;
+    keep.src = [...new Set([...(keep.src || []), ...(other.src || [])])];
+
+    for (const p of d.people || []) {
+      const a = p.skills && p.skills[other.id];
+      if (!a) continue;
+      p.skills[keep.id] = mergeSkillEntry(p.skills[keep.id], a);
+      delete p.skills[other.id];
+      if (Array.isArray(p.scoreHistory)) for (const h of p.scoreHistory) if (h.skillId === other.id) h.skillId = keep.id;
+    }
+    for (const rid of Object.keys(d.roleReqs || {})) {
+      const map = new Map();
+      for (const [sid, min] of d.roleReqs[rid] || []) {
+        const id2 = sid === other.id ? keep.id : sid;
+        map.set(id2, Math.max(Number(map.get(id2)) || 0, Number(min) || 0));
+      }
+      d.roleReqs[rid] = [...map.entries()];
+    }
+    for (const pr of d.projects || []) {
+      for (const n of pr.need || []) if (n.skill === other.id) n.skill = keep.id;
+    }
+    if (Array.isArray(d.xpEvents)) for (const e of d.xpEvents) if (e.skillId === other.id) e.skillId = keep.id;
+    d.skills = (d.skills || []).filter((s) => s.id !== other.id);
+    dropped.push(other.id);
+  }
+  return dropped;
+}
+
+/** 去重：① name/aliases 归一化后相同的技能合并到先出现的；② SYNONYM_GROUPS 同义词组。返回 [[被合并名, 规范名], ...] */
 export function dedupeSkills(d) {
   const merged = [];
-  const findSkill = (name) => (d.skills || []).find((s) => norm(s.name) === norm(name));
+  const owner = new Map(); // 归一化名 → 技能 id
+  for (const s of [...(d.skills || [])]) {
+    if (!(d.skills || []).some((x) => x.id === s.id)) continue; // 已被合并掉
+    const keys = [...new Set([s.name, ...(s.aliases || [])].map(normSkillName).filter(Boolean))];
+    let keeperId = null;
+    for (const k of keys) {
+      if (owner.has(k)) {
+        keeperId = owner.get(k);
+        break;
+      }
+    }
+    if (keeperId && keeperId !== s.id) {
+      const keeper = (d.skills || []).find((x) => x.id === keeperId);
+      mergeSkills(d, keeperId, [s.id]);
+      merged.push([s.name, keeper ? keeper.name : keeperId]);
+      for (const k of keys) if (!owner.has(k)) owner.set(k, keeperId);
+      continue;
+    }
+    for (const k of keys) if (!owner.has(k)) owner.set(k, s.id);
+  }
 
+  const findSkill = (name) => (d.skills || []).find((s) => norm(s.name) === norm(name));
   for (const group of SYNONYM_GROUPS) {
     const members = group.map(findSkill).filter(Boolean);
     if (members.length < 2) continue;
     const canon = members[0];
     for (const other of members.slice(1)) {
       if (other.id === canon.id) continue;
-      const aliases = new Set([...(canon.aliases || []), other.name, ...(other.aliases || [])].filter(Boolean));
-      aliases.delete(canon.name);
-      canon.aliases = [...aliases];
-      if ((!canon.levels || canon.levels.length < 5) && other.levels && other.levels.length >= 5) canon.levels = other.levels;
-      if (canon.def && /待 COE 补充/.test(canon.def) && other.def && !/待 COE 补充/.test(other.def)) canon.def = other.def;
-      canon.src = [...new Set([...(canon.src || []), ...(other.src || [])])];
-
-      for (const p of d.people || []) {
-        const a = p.skills && p.skills[other.id];
-        if (!a) continue;
-        p.skills[canon.id] = mergeSkillEntry(p.skills[canon.id], a);
-        delete p.skills[other.id];
-      }
-      for (const rid of Object.keys(d.roleReqs || {})) {
-        const map = new Map();
-        for (const [sid, min] of d.roleReqs[rid] || []) {
-          const id = sid === other.id ? canon.id : sid;
-          map.set(id, Math.max(Number(map.get(id)) || 0, Number(min) || 0));
-        }
-        d.roleReqs[rid] = [...map.entries()];
-      }
-      for (const pr of d.projects || []) {
-        for (const n of pr.need || []) if (n.skill === other.id) n.skill = canon.id;
-      }
-      d.skills = d.skills.filter((s) => s.id !== other.id);
+      mergeSkills(d, canon.id, [other.id]);
       merged.push([other.name, canon.name]);
     }
   }

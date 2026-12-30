@@ -4,6 +4,7 @@
  */
 
 import { callLlm, parseJsonLoose } from "./ai.js";
+import { findSkillByName } from "./standards.js";
 
 /** 常见技能关键词（中英混写）——从 JD 标题 + 描述 + skills 标签里提取 */
 export const JD_SKILL_KEYWORDS = [
@@ -126,8 +127,7 @@ export function applyJdAnalysis(d, analysis) {
   const addedSkills = [];
   const addedRoles = [];
   const ensureSkill = (name) => {
-    const low = String(name).toLowerCase();
-    const found = d.skills.find((s) => String(s.name).toLowerCase() === low);
+    const found = findSkillByName(d.skills, name); // 名称 + 别名都算命中，命中就复用不新建
     if (found) return found.id;
     let n = d.skills.length + 1;
     while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;

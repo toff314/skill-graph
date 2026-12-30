@@ -14,7 +14,7 @@ import { peopleForRole, activePeople } from "./visibility.js";
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
-import { dedupeSkills, standardizeSkillsWithLlm } from "./standards.js";
+import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm } from "./standards.js";
 import { recalcAll, recalcPerson, recalcSkill, bossStats, killBoss, teamStrategy } from "./xp.js";
 import { buildRelations, syncNeo4j } from "./neo4j.js";
 import { playerLevel, achievements, quests, leaderboard } from "./game.js";
@@ -499,6 +499,19 @@ export function createApp(store) {
     ok(res, out);
   });
 
+  // 手动合并重复技能：把 dropIds 并入 keepId（人员技能 / 岗位矩阵 / 项目需求 / 成长记录引用都迁过去）
+  app.post("/api/skills/merge", requirePerm("skill:write"), (req, res) => {
+    const parsed = z.object({ keepId: z.string().min(1), dropIds: z.array(z.string().min(1)).min(1) }).safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const keep = d.skills.find((s) => s.id === parsed.data.keepId);
+    if (!keep) return fail(res, 404, "NOT_FOUND", "保留的技能不存在");
+    const dropped = mergeSkills(d, parsed.data.keepId, parsed.data.dropIds);
+    store.audit(req.actor, "skill.merge", keep.id, `并入 ${dropped.join(", ") || "无"}`);
+    store.save();
+    ok(res, { keep: keep.id, dropped, total: d.skills.length });
+  });
+
   app.post("/api/skills/:id/verify", requirePerm("skill:write"), (req, res) => {
     const d = store.data;
     const s = d.skills.find((x) => x.id === req.params.id);
@@ -735,15 +748,16 @@ export function createApp(store) {
     const norm = (x) => String(x || "").trim().toLowerCase().replace(/\s+/g, "");
     const low = norm(name);
     if (!low) return null;
-    const exact = d.skills.find((s) => norm(s.name) === low);
+    const namesOf = (s) => [s.name, ...(s.aliases || [])].map(norm).filter(Boolean);
+    const exact = d.skills.find((s) => namesOf(s).includes(low));
     if (exact) return exact;
     return (
-      d.skills.find((s) => {
-        const n = norm(s.name);
-        if (!n) return false;
-        if (low.length >= 3) return n.includes(low) || low.includes(n);
-        return n.startsWith(low) || low.startsWith(n);
-      }) || null
+      d.skills.find((s) =>
+        namesOf(s).some((n) => {
+          if (low.length >= 3) return n.includes(low) || low.includes(n);
+          return n.startsWith(low) || low.startsWith(n);
+        })
+      ) || null
     );
   }
 

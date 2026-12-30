@@ -108,6 +108,20 @@ async function verifySkill() {
   if (!selected.value) return;
   await store.run(() => api.verifySkill(selected.value.id), "已确认标准");
 }
+
+// 手动合并重复技能：把当前选中技能并入 mergeTarget（人员技能 / 岗位矩阵 / 项目需求引用一起迁过去）
+const mergeTarget = ref("");
+async function mergeSelected() {
+  if (!selected.value || !mergeTarget.value) return;
+  const keep = D.value.skills.find((s) => s.id === mergeTarget.value);
+  if (!confirm(`把「${selected.value.name}」合并到「${keep ? keep.name : mergeTarget.value}」？\n人员技能 / 岗位矩阵 / 项目需求 / 成长记录里的引用都会迁过去。`)) return;
+  const fromId = selected.value.id;
+  const out = await store.run(() => api.mergeSkills(mergeTarget.value, [fromId]));
+  if (out) {
+    mergeTarget.value = "";
+    sel.value = out.keep;
+  }
+}
 </script>
 
 <template>
@@ -195,6 +209,14 @@ async function verifySkill() {
             <button class="btn primary small" @click="verifySkill">确认标准</button>
           </template>
           <span v-if="selected.standardizedBy"> · AI 补全 {{ selected.standardizedAt || "" }}</span>
+        </div>
+        <div class="small" style="margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+          <span class="muted">重复技能？合并到：</span>
+          <select v-model="mergeTarget" style="max-width: 220px">
+            <option value="">选择要并入的技能…</option>
+            <option v-for="s in D.skills.filter((x) => selected && x.id !== selected.id)" :key="s.id" :value="s.id">{{ s.name }}（{{ s.id }}）</option>
+          </select>
+          <button class="btn ghost small" :disabled="!mergeTarget || store.busy" @click="mergeSelected">合并入该技能</button>
         </div>
       </div>
     </div>

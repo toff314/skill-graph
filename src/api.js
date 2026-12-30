@@ -44,6 +44,7 @@ export const api = {
   updateSkill: (id, body) => request("PUT", `/api/skills/${encodeURIComponent(id)}`, body),
   deleteSkill: (id) => request("DELETE", `/api/skills/${encodeURIComponent(id)}`),
   dedupeSkills: () => request("POST", "/api/skills/dedupe"),
+  mergeSkills: (keepId, dropIds) => request("POST", "/api/skills/merge", { keepId, dropIds }),
   standardizeSkills: () => request("POST", "/api/skills/standardize"),
   verifySkill: (id) => request("POST", `/api/skills/${encodeURIComponent(id)}/verify`),
   // projects

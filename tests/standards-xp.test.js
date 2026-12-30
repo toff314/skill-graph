@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { levelOfScore, ensureStandards, dedupeSkills, sanitizeStandardized, needsStandardize } from "../server/standards.js";
+import { levelOfScore, ensureStandards, dedupeSkills, mergeSkills, findSkillByName, sanitizeStandardized, needsStandardize } from "../server/standards.js";
 import { processScore, skillScore, recalcPerson, bossStats, killBoss, teamStrategy } from "../server/xp.js";
 
 test("standards: 分数化 5 级门槛 20/40/60/80", () => {
@@ -146,4 +146,50 @@ test("xp: HRBP teamStrategy 团队战力排行 / 单点风险 / 缺口", () => {
   assert.equal(out.teams[0].team, "一队");
   assert.ok(out.risks.some((r) => r.skill === "SK01" && r.holder === "A"), "只有 1 人 ≥60 → 单点风险");
   assert.ok(out.gaps.some((g) => g.skill === "SK01" && g.team === "二队"), "二队缺 SK01 L4");
+});
+
+
+test("standards: findSkillByName 按 name/aliases 命中；dedupeSkills 按别名冲突合并并迁移引用", () => {
+  const d = {
+    skills: [
+      { id: "SK16", name: "Kubernetes", aliases: ["K8s"], cat: "云安全", src: ["Wiki"] },
+      { id: "SK46", name: "K8s", cat: "云安全", src: ["JD"] },
+    ],
+    people: [
+      {
+        id: "p1",
+        skills: {
+          SK16: { level: 2, score: 20, ev: [{ t: "Wiki", text: "b" }] },
+          SK46: { level: 3, score: 50, ev: [{ t: "JD", text: "a" }] },
+        },
+      },
+    ],
+    roleReqs: { sec: [["SK46", 3]] },
+    projects: [{ id: "P1", need: [{ skill: "SK46", min: 2, count: 1 }] }],
+    xpEvents: [{ skillId: "SK46" }],
+  };
+  assert.equal(findSkillByName(d.skills, "k8s").id, "SK16", "别名命中");
+
+  const merged = dedupeSkills(d);
+  assert.equal(merged.length, 1);
+  assert.equal(d.skills.length, 1);
+  assert.equal(d.skills[0].id, "SK16");
+  assert.ok(d.skills[0].aliases.includes("K8s"));
+  assert.equal(d.people[0].skills.SK16.level, 3, "人员技能等级取 max");
+  assert.equal(d.people[0].skills.SK16.ev.length, 2, "证据合并");
+  assert.equal(d.people[0].skills.SK46, undefined);
+  assert.equal(d.roleReqs.sec[0][0], "SK16");
+  assert.equal(d.projects[0].need[0].skill, "SK16");
+  assert.equal(d.xpEvents[0].skillId, "SK16");
+
+  // 手动 mergeSkills：把 drop 并入 keep
+  const d2 = {
+    skills: [{ id: "A", name: "微服务" }, { id: "B", name: "微服务架构" }],
+    people: [{ id: "p1", skills: { B: { level: 2, ev: [] } } }],
+  };
+  const dropped = mergeSkills(d2, "A", ["B"]);
+  assert.deepEqual(dropped, ["B"]);
+  assert.equal(d2.skills.length, 1);
+  assert.ok(d2.skills[0].aliases.includes("微服务架构"));
+  assert.ok(d2.people[0].skills.A);
 });

@@ -7,6 +7,7 @@ import { KEYWORD_HINTS, callLlm, parseJsonLoose } from "./ai.js";
 import { extractResumeKeywords } from "./resume.js";
 import { recalcPerson } from "./xp.js";
 import { categoryOfKeyword, ensureCategory } from "./jd.js";
+import { findSkillByName } from "./standards.js";
 
 function arr(x) {
   if (Array.isArray(x)) return x;
@@ -111,7 +112,7 @@ function autoKeywordSkills(d, person, text, tag, day, covered) {
   for (const kw of kws) {
     const low = String(kw).toLowerCase();
     if (covered.has(low)) continue;
-    let sk = d.skills.find((s) => String(s.name).toLowerCase() === low);
+    let sk = findSkillByName(d.skills, kw);
     if (!sk) {
       let n = d.skills.length + 1;
       while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;

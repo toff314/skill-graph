@@ -32,6 +32,26 @@ export function orgOptions(orgs, sep = " / ") {
     .sort((a, b) => a.label.localeCompare(b.label, "zh"));
 }
 
+/** 组织树形下拉：按 parentId 先序展开，子级用缩进（同「系统 → 组织架构」的上级选择） */
+export function orgTreeOptions(orgs) {
+  const out = [];
+  const seen = new Set();
+  const walk = (pid, depth) => {
+    (orgs || [])
+      .filter((o) => (o.parentId || null) === pid)
+      .sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.id).localeCompare(String(b.id)))
+      .forEach((o) => {
+        if (seen.has(o.id)) return;
+        seen.add(o.id);
+        out.push({ id: o.id, name: o.name, depth, label: `${"　".repeat(depth)}${o.name}` });
+        walk(o.id, depth + 1);
+      });
+  };
+  walk(null, 0);
+  for (const o of orgs || []) if (!seen.has(o.id)) out.push({ id: o.id, name: o.name, depth: 0, label: o.name });
+  return out;
+}
+
 export function roleName(data, id) {
   return (data.roles.find((r) => r.id === id) || {}).name || id;
 }

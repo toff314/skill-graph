@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAppStore } from "../store.js";
 import { api } from "../api.js";
-import { orgOptions } from "../helpers.js";
+import { orgTreeOptions } from "../helpers.js";
 
 const store = useAppStore();
 const router = useRouter();
@@ -12,7 +12,7 @@ const hasRoles = computed(() => (D.value.roles || []).length > 0);
 
 const form = ref({ name: "", role: "", gradeP: "", gradeT: "", unit: "", orgId: "", email: "", load: 60 });
 const hasOrgs = computed(() => (D.value.orgs || []).length > 0);
-const orgs = computed(() => orgOptions(D.value.orgs));
+const orgs = computed(() => orgTreeOptions(D.value.orgs));
 const resume = ref(null);
 const busy = ref(false);
 

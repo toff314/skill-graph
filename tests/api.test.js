@@ -845,3 +845,20 @@ test("组织架构树：创建 / 挂父级 / 负责人 / 成员归组织 / 删�
   assert.equal((await req("DELETE", `/api/orgs/${childId}`, undefined, "coe")).status, 200);
   assert.equal((await req("DELETE", `/api/orgs/${orgId}`, undefined, "coe")).status, 200);
 });
+
+test("排行榜 ?org= 按组织子树筛选", async () => {
+  const o = await req("POST", "/api/orgs", { name: "榜单测试组" }, "coe");
+  assert.equal(o.status, 200);
+  const oid = o.json.data.id;
+  const up = await req("PUT", "/api/people/p1", { orgId: oid }, "coe");
+  assert.equal(up.status, 200);
+
+  const all = (await req("GET", "/api/leaderboard")).json.data;
+  const filtered = (await req("GET", `/api/leaderboard?org=${oid}`)).json.data;
+  assert.ok(all.length > 1);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, "p1");
+
+  await req("PUT", "/api/people/p1", { orgId: "" }, "coe");
+  await req("DELETE", `/api/orgs/${oid}`, undefined, "coe");
+});

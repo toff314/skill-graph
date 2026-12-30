@@ -12,6 +12,30 @@
  */
 export const FULL_PEOPLE_ROLES = new Set(["admin", "coe", "hrbp"]);
 
+/** 某组织节点 + 所有下级组织的 id 集合 */
+export function orgSubtreeIds(d, orgId) {
+  const out = new Set([orgId]);
+  const walk = (id) => {
+    for (const o of d.orgs || []) {
+      if (o.parentId === id && !out.has(o.id)) {
+        out.add(o.id);
+        walk(o.id);
+      }
+    }
+  };
+  walk(orgId);
+  return out;
+}
+
+/** 主管（manager）按组织子树确定可见范围：返回成员 id 集合；没关联成员/没组织 → null（不限制） */
+export function orgScopePeople(d, personId) {
+  if (!personId) return null;
+  const p = (d.people || []).find((x) => x.id === personId);
+  if (!p || !p.orgId) return null;
+  const ids = orgSubtreeIds(d, p.orgId);
+  return new Set((d.people || []).filter((x) => x.orgId && ids.has(x.orgId)).map((x) => x.id));
+}
+
 /** 已归档账号关联的成员档案不在任何列表 / 榜单 / 匹配里显示（数据保留，恢复账号后回来） */
 export function activePeople(d) {
   const archived = new Set((d.users || []).filter((u) => u.archived && u.personId).map((u) => u.personId));

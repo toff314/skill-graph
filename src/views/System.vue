@@ -18,7 +18,7 @@ const perms = computed(() => {
 });
 const canAudit = computed(() => perms.value.includes("*") || perms.value.includes("audit:read"));
 const isAdmin = computed(() => perms.value.includes("*"));
-const canPeople = computed(() => perms.value.includes("*") || perms.value.includes("people:write"));
+const canPeople = computed(() => perms.value.includes("*") || perms.value.includes("people:write") || perms.value.includes("role:write")); // admin / COE / HRBP
 const TABS = computed(() => [
   ["plugins", "插件"],
   ...(isAdmin.value ? [["llm", "模型配置"]] : []),

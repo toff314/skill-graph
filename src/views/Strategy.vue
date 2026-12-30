@@ -82,9 +82,12 @@ onMounted(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(t, i) in data.teams" :key="t.team">
+            <tr v-for="(t, i) in data.teams" :key="t.id || t.team">
               <td>{{ i + 1 }}</td>
-              <td><b>{{ t.team }}</b></td>
+              <td>
+                <span :style="{ paddingLeft: (t.depth || 0) * 16 + 'px' }"><b>{{ t.team }}</b></span>
+                <span v-if="t.leader" class="small muted"> · 负责人 {{ t.leader }}</span>
+              </td>
               <td>{{ t.members }}</td>
               <td>{{ t.strength }}</td>
               <td>{{ t.efficiency }}</td>

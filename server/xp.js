@@ -163,14 +163,61 @@ export function killBoss(d, project, actor) {
 /** 团队战力排行 / 技能缺口 / 单点风险（某技能分 ≥60 的人只有 1 个） */
 export function teamStrategy(d) {
   const people = activePeople(d);
-  const byTeam = new Map();
-  for (const p of people) {
-    const key = p.unit || "未分组";
-    if (!byTeam.has(key)) byTeam.set(key, []);
-    byTeam.get(key).push(p);
+  const rows = []; // [{ id?, team, parentId?, depth?, leader?, members: [person] }]
+
+  if ((d.orgs || []).length) {
+    // 按组织树聚合：每个节点 = 它 + 所有下级组织的成员
+    const orgs = d.orgs;
+    const children = new Map();
+    for (const o of orgs) {
+      const k = o.parentId || null;
+      if (!children.has(k)) children.set(k, []);
+      children.get(k).push(o);
+    }
+    const subtreeIds = (id) => {
+      const out = new Set([id]);
+      const walk = (x) => {
+        for (const c of children.get(x) || []) if (!out.has(c.id)) { out.add(c.id); walk(c.id); }
+      };
+      walk(id);
+      return out;
+    };
+    const seen = new Set();
+    const walk = (pid, depth) => {
+      const list = (children.get(pid) || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.id).localeCompare(String(b.id)));
+      for (const o of list) {
+        if (seen.has(o.id)) continue;
+        seen.add(o.id);
+        const ids = subtreeIds(o.id);
+        const members = people.filter((p) => p.orgId && ids.has(p.orgId));
+        const leader = (people.find((p) => p.id === o.leaderId) || {}).name || "";
+        rows.push({ id: o.id, team: o.name, parentId: o.parentId || null, depth, leader, members });
+        walk(o.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    // 孤儿节点（父节点不存在的）兜底展示
+    for (const o of orgs) {
+      if (seen.has(o.id)) continue;
+      seen.add(o.id);
+      rows.push({ id: o.id, team: o.name, parentId: o.parentId || null, depth: 0, leader: "", members: people.filter((p) => p.orgId === o.id) });
+    }
+    const noOrg = people.filter((p) => !p.orgId || !orgs.some((o) => o.id === p.orgId));
+    if (noOrg.length) rows.push({ team: "未分组", members: noOrg });
+  } else {
+    // 没有组织树（旧数据）：退回按 unit 字符串分组，按战力排序
+    const byTeam = new Map();
+    for (const p of people) {
+      const key = p.unit || "未分组";
+      if (!byTeam.has(key)) byTeam.set(key, []);
+      byTeam.get(key).push(p);
+    }
+    for (const [name, members] of byTeam) rows.push({ team: name, members });
   }
+
   const teams = [];
-  for (const [name, members] of byTeam) {
+  for (const r of rows) {
+    const members = r.members;
     let sum = 0;
     const maxBySkill = new Map();
     for (const p of members) {
@@ -185,14 +232,18 @@ export function teamStrategy(d) {
       .slice(0, 5)
       .map(([sid, sc]) => ({ skill: sid, score: Math.round(sc) }));
     teams.push({
-      team: name,
+      id: r.id || null,
+      team: r.team,
+      parentId: r.parentId || null,
+      depth: r.depth || 0,
+      leader: r.leader || "",
       members: members.length,
       strength: Math.round(sum),
       efficiency: members.length ? Math.round((sum / members.length) * 10) / 10 : 0,
       topSkills,
     });
   }
-  teams.sort((a, b) => b.strength - a.strength);
+  if (!(d.orgs || []).length) teams.sort((a, b) => b.strength - a.strength);
 
   const risks = [];
   for (const s of d.skills || []) {
@@ -201,13 +252,14 @@ export function teamStrategy(d) {
   }
 
   const gaps = [];
-  for (const [name, members] of byTeam) {
+  for (const r of rows) {
+    const members = r.members;
     const roles = [...new Set(members.map((p) => p.role).filter(Boolean))];
     for (const rid of roles) {
       for (const [sid, min] of d.roleReqs[rid] || []) {
         const need = (Number(min) || 1) * 20;
         const best = members.reduce((m, p) => Math.max(m, Number((((p.skills || {})[sid] || {}).score) || 0)), 0);
-        if (best < need) gaps.push({ team: name, role: rid, skill: sid, need, best: Math.round(best) });
+        if (best < need) gaps.push({ team: r.team, role: rid, skill: sid, need, best: Math.round(best) });
       }
     }
   }

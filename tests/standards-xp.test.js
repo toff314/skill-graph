@@ -193,3 +193,27 @@ test("standards: findSkillByName 按 name/aliases 命中；dedupeSkills 按别�
   assert.ok(d2.skills[0].aliases.includes("微服务架构"));
   assert.ok(d2.people[0].skills.A);
 });
+
+test("xp: teamStrategy 按组织树聚合（父节点含下级成员、depth、leader）", () => {
+  const d = {
+    orgs: [
+      { id: "ORG1", name: "云安全", parentId: null, leaderId: "p1", order: 1 },
+      { id: "ORG2", name: "平台研发组", parentId: "ORG1", leaderId: null, order: 1 },
+    ],
+    skills: [{ id: "SK1", name: "Go" }],
+    roleReqs: {},
+    people: [
+      { id: "p1", name: "A", orgId: "ORG1", role: "sec", skills: { SK1: { score: 80 } } },
+      { id: "p2", name: "B", orgId: "ORG2", role: "sec", skills: { SK1: { score: 40 } } },
+    ],
+  };
+  const out = teamStrategy(d);
+  assert.equal(out.teams.length, 2);
+  assert.equal(out.teams[0].team, "云安全");
+  assert.equal(out.teams[0].depth, 0);
+  assert.equal(out.teams[0].members, 2, "父组织含下级成员");
+  assert.equal(out.teams[0].leader, "A");
+  assert.equal(out.teams[1].team, "平台研发组");
+  assert.equal(out.teams[1].depth, 1);
+  assert.equal(out.teams[1].members, 1);
+});

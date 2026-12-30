@@ -54,15 +54,17 @@ function configuredCount(p) {
   return (p.config || []).filter((c) => p.configured && p.configured[c.key]).length;
 }
 
-// 排行榜（XP 榜）
+// 排行榜（XP 榜 · 可按组织筛选）
 const leader = ref([]);
-onMounted(async () => {
+const leaderOrg = ref("");
+async function loadLeader() {
   try {
-    leader.value = await api.leaderboard();
+    leader.value = await api.leaderboard(leaderOrg.value || undefined);
   } catch {
     leader.value = [];
   }
-});
+}
+onMounted(loadLeader);
 const medal = (rank) => (rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank);
 
 const roleDef = computed(
@@ -190,7 +192,13 @@ const roleDef = computed(
     </div>
 
     <div class="card mt14">
-      <h3>冒险者排行榜 <span class="hint">总经验 = 各技能分之和 · 每 100 XP 升 1 级</span></h3>
+      <h3>
+        冒险者排行榜 <span class="hint">总经验 = 各技能分之和 · 每 100 XP 升 1 级</span>
+        <select v-if="(D.orgs || []).length" v-model="leaderOrg" style="margin-left: 8px" @change="loadLeader">
+          <option value="">全部组织</option>
+          <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
+        </select>
+      </h3>
       <div v-if="!leader.length" class="empty">还没有可排名的成员</div>
       <div v-for="x in leader.slice(0, 10)" :key="x.id" class="lb-row">
         <span class="lb-rank">{{ medal(x.rank) }}</span>

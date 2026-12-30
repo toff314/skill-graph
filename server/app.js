@@ -10,7 +10,7 @@ import { suggestProjectSkills, KEYWORD_HINTS } from "./ai.js";
 import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
 import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
-import { peopleForRole, activePeople } from "./visibility.js";
+import { peopleForRole, activePeople, orgScopePeople, orgSubtreeIds } from "./visibility.js";
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
@@ -329,7 +329,13 @@ export function createApp(store) {
     data.llm = can(req.roleId, "*")
       ? { ...(store.data.llm || {}), configured: llmConfigured(store.data.llm) }
       : { configured: llmConfigured(store.data.llm) };
-    data.people = peopleForRole(activePeople(store.data), req.roleId, req.account.personId);
+    let peopleForView = activePeople(store.data);
+    // 主管（manager）：如果账号关联了成员且该成员有组织 → 只能看本组织（含下级）的人
+    if (req.roleId === "manager") {
+      const scope = orgScopePeople(store.data, req.account.personId);
+      if (scope) peopleForView = peopleForView.filter((p) => scope.has(p.id) || p.id === req.account.personId);
+    }
+    data.people = peopleForRole(peopleForView, req.roleId, req.account.personId);
     // 已归档账号：相关审计记录也不再显示（数据保留在库里，恢复账号后回来）
     const archivedUsers = (store.data.users || []).filter((u) => u.archived);
     if (archivedUsers.length) {
@@ -949,6 +955,11 @@ export function createApp(store) {
     return out;
   }
 
+  const requireOrgWrite = (req, res, next) => {
+    if (["admin", "coe", "hrbp"].includes(req.roleId)) return next();
+    return fail(res, 403, "FORBIDDEN", "需要 COE / HRBP / 管理员权限");
+  };
+
   const orgSchema = z.object({
     name: z.string().trim().min(1, "组织名称必填").max(40),
     parentId: z.string().trim().max(20).nullable().optional(),
@@ -961,7 +972,7 @@ export function createApp(store) {
     ok(res, list);
   });
 
-  app.post("/api/orgs", requirePerm("people:write"), (req, res) => {
+  app.post("/api/orgs", requireOrgWrite, (req, res) => {
     const parsed = orgSchema.safeParse(req.body || {});
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
@@ -987,7 +998,7 @@ export function createApp(store) {
     ok(res, node);
   });
 
-  app.put("/api/orgs/:id", requirePerm("people:write"), (req, res) => {
+  app.put("/api/orgs/:id", requireOrgWrite, (req, res) => {
     const parsed = orgSchema.partial().safeParse(req.body || {});
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
@@ -1018,7 +1029,7 @@ export function createApp(store) {
     ok(res, node);
   });
 
-  app.delete("/api/orgs/:id", requirePerm("people:write"), (req, res) => {
+  app.delete("/api/orgs/:id", requireOrgWrite, (req, res) => {
     const d = store.data;
     const id = req.params.id;
     const node = (d.orgs || []).find((o) => o.id === id);
@@ -1117,7 +1128,17 @@ export function createApp(store) {
   });
 
   app.get("/api/leaderboard", (req, res) => {
-    ok(res, leaderboard(store.data));
+    let list = leaderboard(store.data);
+    const orgId = String(req.query.org || "").trim();
+    if (orgId) {
+      const ids = orgSubtreeIds(store.data, orgId);
+      const byId = new Map((store.data.people || []).map((p) => [p.id, p]));
+      list = list.filter((x) => {
+        const p = byId.get(x.id);
+        return p && p.orgId && ids.has(p.orgId);
+      });
+    }
+    ok(res, list);
   });
 
   // 职业兴趣测评结果（O*NET / RIASEC）：只存一份（当前登录用户）

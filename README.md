@@ -260,7 +260,7 @@ skill-graph/
 │   ├── git/ resume/   # 通用（collector · script）
 │   ├── boss/          # BOSS 直聘 JD（jd · script；内含 boss-cli / chrome-extensions / har-capture）
 │   └── onet/          # O*NET 31.1 离线基准（reference）
-├── skills/            # skillgraph-collect：AI Agent 一句话采集编排（按插件逐个采集 → personal-data.json）
+├── skills/            # resume-review：简历评审（技能/等级/画像，server/resume.js 的提示词来源）；skillgraph-collect：AI Agent 一句话采集编排
 ├── scripts/           # fetch-onet.mjs 等
 ├── tests/             # node:test（matching + API + tenants + onet + plugins）
 ├── docs/              # 架构图 / 甘特图 HTML

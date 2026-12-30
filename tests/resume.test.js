@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { buildResumePrompt, sanitizeResumeLlm, analyzeResumeWithLlm } from "../server/resume.js";
+
+test("resume AI: prompt 由独立 skill 文件（skills/resume-review/SKILL.md）渲染，占位符全部替换", () => {
+  const raw = fs.readFileSync(new URL("../skills/resume-review/SKILL.md", import.meta.url), "utf8");
+  assert.ok(raw.startsWith("---\nname: resume-review\n"), "skill 文件带 frontmatter 且 name=resume-review");
+  const p = buildResumePrompt("简历正文XYZ", { skills: [], gradeT: "" });
+  assert.ok(!p.includes("{{"), "模板占位符应全部替换");
+  assert.ok(p.includes("简历正文XYZ"), "简历原文应注入");
+  assert.ok(!p.includes("name: resume-review"), "frontmatter 不应进入提示词");
+});
 
 test("resume AI: prompt 声明固定 JSON 结构（summary + skills + highlights）并带上职级/定级硬要求", () => {
   const p = buildResumePrompt("简历正文", { skills: [{ id: "SEC01", name: "云安全架构" }], gradeT: "T7" });

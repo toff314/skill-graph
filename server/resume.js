@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { callLlm, parseJsonLoose, KEYWORD_HINTS } from "./ai.js";
 import { JD_SKILL_KEYWORDS } from "./jd.js";
 
@@ -70,8 +71,13 @@ export function extractResumeKeywords(text) {
 // ---------------- AI 简历分析（输出固定结构：技能 + 等级） ----------------
 
 const RESUME_MAX_LLM_CHARS = 12000;
-const RESUME_LEVEL_DEFS =
-  "L1 了解（了解基本概念，能在指导下完成任务）；L2 熟练（能独立完成任务）；L3 精通（能负责模块设计、解决复杂问题）；L4 专家（能主导架构、技术攻关、带教他人）；L5 引领（公司/行业级影响力）";
+const RESUME_SKILL_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills", "resume-review", "SKILL.md");
+
+/** 加载 resume-review skill（去 frontmatter，缓存）：提示词唯一来源在 skills/resume-review/SKILL.md */
+function resumeSkillTemplate() {
+  const raw = fs.readFileSync(RESUME_SKILL_FILE, "utf8");
+  return raw.replace(/^---[\s\S]*?\n---\s*\n/, "").trim();
+}
 
 /** 规则降级：词典命中技能 + 词典外关键词，统一成 [{name, level, evidence}] */
 function ruleResumeSkills(text, skills) {
@@ -102,34 +108,12 @@ export function buildResumePrompt(text, { skills = [], gradeT = "" } = {}) {
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, RESUME_MAX_LLM_CHARS);
-  return `你是资深技术招聘与技能评估专家。请逐段通读候选人简历（自我评价、职业技能、工作经历、项目经历、获奖经历、资格证书、专利等），提取技能与等级，并整理简历画像。
-
-技能等级标准（1-5，按证据定级，不要一律给低分）：
-- L5 引领：公司 / 行业级影响力 —— 集团级个人荣誉（年度之星 / 年度之星等）、专利第一作者、技术委员会负责人、制定公司级规范
-- L4 专家：主导架构 / 技术攻关 / 带教 —— 项目 Owner / 架构师，主导系统或核心模块设计，量化成果（性能/效率成倍提升），带团队或导师
-- L3 精通：能负责模块设计、解决复杂问题 —— 简历明确写「精通某技术」，或独立负责核心模块设计开发
-- L2 熟练：能独立完成任务 —— 简历写「熟练」「熟悉」，或在多个项目中反复使用
-- L1 了解：了解基本概念、在指导下完成（「了解」或一笔带过）
-
-⚠ 定级硬要求：简历里明确写「精通」、或承担 Owner / 架构师 / 团队负责人、或成果有量化数据的技能，**至少 L3-L4**；有集团级获奖 / 专利 / 技术委员会 / 导师职责的，给 L4-L5。不要因为保守把所有技能压到 L1-L2。
-
-${gradeT ? `候选人职级：${gradeT}（仅作参考；高职级不要一律给低分，以简历证据为准）` : ""}
-${dict ? `公司现有技能词典（name 优先选用这些名称；词典没有的用通用技能名，≤20 字）：${dict}` : ""}
-
-简历原文：
-${body}
-
-只输出 JSON，不要任何解释文字。固定结构：
-{"summary":"2-3 句候选人画像（职级/职位、核心领域、代表项目与荣誉）",
- "skills":[{"name":"技能名","level":1,"evidence":"简历原文依据（≤80 字）","source":"职业技能|工作经历|项目经历|获奖|证书|专利"}],
- "highlights":{"positions":["公司 / 职位 / 时间"],"projects":["项目名（角色 / 亮点）"],"awards":["奖项（年份）"],"certs":["证书"],"patents":["专利"]}}
-
-要求：
-1. skills 8-30 项，必须覆盖「职业技能」里逐项列出的技术（精通/熟练/熟悉/掌握 都要提，别漏 MySQL/PostgreSQL/Redis/Elasticsearch/ClickHouse/Nginx/OpenStack/Docker/K8s/CI-CD 等）；按重要度排序。
-2. level 取 1-5 整数，按上面标准并结合「精通/熟练/熟悉」措辞、项目角色（Owner/架构师/负责人）、量化成果、获奖与带教；「精通」+ Owner 的技能不能给 L1/L2。
-3. evidence 用简历原文事实（可缩写），不要编造。
-4. highlights 只列简历中真实出现的内容，每类最多 8 条，没有就给 []；「获奖经历」必须提取。
-5. 「工作经历」里的职位、「项目经历」「资格证书」「专利」都要在 highlights 里体现。`;
+  const vars = {
+    GRADE_LINE: gradeT ? `候选人职级：${gradeT}（仅作参考；高职级不要一律给低分，以简历证据为准）` : "",
+    SKILL_DICT: dict ? `公司现有技能词典（name 优先选用这些名称；词典没有的用通用技能名，≤20 字）：${dict}` : "",
+    RESUME_TEXT: body,
+  };
+  return resumeSkillTemplate().replace(/\{\{(GRADE_LINE|SKILL_DICT|RESUME_TEXT)\}\}/g, (_, k) => vars[k]);
 }
 
 const HL_KEYS = ["positions", "projects", "awards", "certs", "patents"];

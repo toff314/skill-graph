@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAppStore } from "../store.js";
 import { api } from "../api.js";
+import { orgOptions } from "../helpers.js";
 
 const store = useAppStore();
 const router = useRouter();
@@ -11,6 +12,7 @@ const hasRoles = computed(() => (D.value.roles || []).length > 0);
 
 const form = ref({ name: "", role: "", gradeP: "", gradeT: "", unit: "", orgId: "", email: "", load: 60 });
 const hasOrgs = computed(() => (D.value.orgs || []).length > 0);
+const orgs = computed(() => orgOptions(D.value.orgs));
 const resume = ref(null);
 const busy = ref(false);
 
@@ -85,7 +87,7 @@ async function submit() {
           <label>团队 / 部门</label>
           <select v-if="hasOrgs" v-model="form.orgId">
             <option value="" disabled>请选择</option>
-            <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
+            <option v-for="o in orgs" :key="o.id" :value="o.id">{{ o.label }}</option>
           </select>
           <input v-else v-model="form.unit" placeholder="例如：云安全" />
         </div>

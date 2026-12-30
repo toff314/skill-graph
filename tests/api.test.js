@@ -924,3 +924,67 @@ test("HRBP 战略规划：缺口建议 → 创建 → 进度 → 更新 → 删�
   const del = await req("DELETE", `/api/strategy/plans/${id}`, undefined, "hrbp");
   assert.equal(del.status, 200);
 });
+
+test("账号：管理员可改角色 / 绑定成员档案；manager 绑定有组织的成员后只看本组织（含下级）", async () => {
+  const dept = (await req("POST", "/api/orgs", { name: "主管测试部" }, "coe")).json.data;
+  const sub = (await req("POST", "/api/orgs", { name: "主管测试子组", parentId: dept.id }, "coe")).json.data;
+  const other = (await req("POST", "/api/orgs", { name: "其他测试部" }, "coe")).json.data;
+  assert.equal((await req("PUT", "/api/people/p1", { orgId: sub.id }, "coe")).status, 200);
+  assert.equal((await req("PUT", "/api/people/p2", { orgId: dept.id }, "coe")).status, 200);
+  assert.equal((await req("PUT", "/api/people/p3", { orgId: other.id }, "coe")).status, 200);
+
+  const uname = `mgr${Date.now() % 100000}`;
+  const reg = await req("POST", "/api/auth/register", { username: uname, password: "secret123" }, null);
+  assert.equal(reg.status, 200);
+  const uid = reg.json.data.user.id;
+  const token = () => req("POST", "/api/auth/login", { username: uname, password: "secret123" }, null).then((r) => r.json.data.token);
+  const as = async (method, url, body) => {
+    const r = await fetch(base + url, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: r.status, json: await r.json() };
+  };
+
+  // 权限与校验
+  assert.equal((await req("PUT", `/api/users/${uid}`, { role: "manager" }, "employee")).status, 403);
+  assert.equal((await req("PUT", `/api/users/${uid}`, { role: "nope" }, "admin")).status, 400);
+  assert.equal((await req("PUT", `/api/users/${uid}`, { personId: "p999" }, "admin")).status, 400);
+  const adminSelf = (await req("GET", "/api/users", undefined, "admin")).json.data.find((u) => u.self);
+  assert.equal((await req("PUT", `/api/users/${adminSelf.id}`, { role: "employee" }, "admin")).status, 400, "不能改自己的角色");
+
+  // 改角色 manager + 绑定 p2（p2 在父部门）
+  const up = await req("PUT", `/api/users/${uid}`, { role: "manager", personId: "p2" }, "admin");
+  assert.equal(up.status, 200);
+  assert.equal(up.json.data.role, "manager");
+  assert.equal(up.json.data.personId, "p2");
+
+  // 同一个成员档案不能绑两个账号（demo 的 employee 账号已经绑了 p1）
+  const hrbpUser = (await req("GET", "/api/users", undefined, "admin")).json.data.find((u) => u.username === "hrbp");
+  assert.equal((await req("PUT", `/api/users/${hrbpUser.id}`, { personId: "p2" }, "admin")).status, 409);
+
+  // manager 绑定后：本部门 + 子部门可见，其他部门不可见
+  const boot = await as("GET", "/api/bootstrap");
+  assert.equal(boot.status, 200);
+  const ids = boot.json.data.people.map((p) => p.id);
+  assert.ok(ids.includes("p1") && ids.includes("p2"), "本部门及子部门成员可见");
+  assert.ok(!ids.includes("p3"), "其他组织成员不可见");
+
+  // 上下级详情接口按组织范围校验
+  assert.equal((await as("GET", "/api/people/p3/game")).status, 403);
+  assert.equal((await as("GET", "/api/people/p3/growth")).status, 403);
+  assert.equal((await as("GET", "/api/people/p2/game")).status, 200);
+  assert.equal((await as("GET", "/api/people/p1/game")).status, 200, "下级组织成员可见");
+  assert.equal((await as("POST", "/api/people/p3/skills/SEC01/rate", { leader: 9 })).status, 403, "不能给组织外成员评分");
+  assert.equal((await as("GET", "/api/leaderboard")).json.data.every((x) => x.id === "p1" || x.id === "p2"), true);
+
+  // 清理：解除绑定 + 恢复员工角色 + 还原组织 + 删测试组织
+  assert.equal((await req("PUT", `/api/users/${uid}`, { role: "employee", personId: null }, "admin")).status, 200);
+  await req("PUT", "/api/people/p1", { orgId: "" }, "coe");
+  await req("PUT", "/api/people/p2", { orgId: "" }, "coe");
+  await req("PUT", "/api/people/p3", { orgId: "" }, "coe");
+  assert.equal((await req("DELETE", `/api/orgs/${sub.id}`, undefined, "coe")).status, 200);
+  assert.equal((await req("DELETE", `/api/orgs/${dept.id}`, undefined, "coe")).status, 200);
+  assert.equal((await req("DELETE", `/api/orgs/${other.id}`, undefined, "coe")).status, 200);
+});

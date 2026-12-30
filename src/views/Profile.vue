@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useAppStore } from "../store.js";
 import { api } from "../api.js";
-import { roleName, skillOf, STATUS_TXT, STATUS_CLS } from "../helpers.js";
+import { roleName, skillOf, orgOptions, STATUS_TXT, STATUS_CLS } from "../helpers.js";
 
 const store = useAppStore();
 const D = computed(() => store.data);
@@ -21,6 +21,7 @@ const skillId = ref(null);
 const showInit = ref(false);
 const initForm = ref({ name: "", role: "", email: "", gradeP: "", gradeT: "", unit: "", orgId: "", load: 60 });
 const hasOrgs = computed(() => (D.value.orgs || []).length > 0);
+const orgs = computed(() => orgOptions(D.value.orgs));
 const initResume = ref(null);
 const resumeInput = ref(null);
 
@@ -606,7 +607,7 @@ const spark = computed(() => {
             <label>团队 / 部门</label>
             <select v-if="hasOrgs" v-model="initForm.orgId">
               <option value="" disabled>请选择</option>
-              <option v-for="o in D.orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
+              <option v-for="o in orgs" :key="o.id" :value="o.id">{{ o.label }}</option>
             </select>
             <input v-else v-model="initForm.unit" />
           </div>

@@ -265,6 +265,40 @@ export function createApp(store) {
     ok(res, list);
   });
 
+  // 改角色 / 绑定成员档案（管理员）：manager 绑定到有组织的成员后，只能看自己组织（含下级）的成员
+  app.put("/api/users/:id", requirePerm("*"), (req, res) => {
+    const parsed = z
+      .object({
+        role: z.string().trim().min(1).optional(),
+        personId: z.string().trim().max(20).nullable().optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const user = (d.users || []).find((u) => u.id === req.params.id);
+    if (!user) return fail(res, 404, "NOT_FOUND", "账号不存在");
+    const nextRole = parsed.data.role;
+    if (nextRole !== undefined) {
+      if (!ROLE_DEFS.some((r) => r.id === nextRole)) return fail(res, 400, "VALIDATION", "未知角色");
+      if (nextRole !== user.role) {
+        if (user.id === req.account.id) return fail(res, 400, "VALIDATION", "不能修改当前登录账号的角色");
+        const otherAdmins = (d.users || []).filter((u) => u.role === "admin" && !u.archived && u.id !== user.id).length;
+        if (user.role === "admin" && otherAdmins < 1) return fail(res, 400, "VALIDATION", "至少保留一个管理员账号");
+      }
+    }
+    const nextPersonId = parsed.data.personId;
+    if (nextPersonId) {
+      if (!(d.people || []).some((p) => p.id === nextPersonId)) return fail(res, 400, "VALIDATION", "成员档案不存在");
+      const dup = (d.users || []).find((u) => u.id !== user.id && u.personId === nextPersonId);
+      if (dup) return fail(res, 409, "CONFLICT", `该成员档案已绑定账号 ${dup.username}`);
+    }
+    if (nextRole !== undefined) user.role = nextRole;
+    if (nextPersonId !== undefined) user.personId = nextPersonId || null;
+    store.audit(req.actor, "user.update", user.username, `role=${user.role}${user.personId ? " · 档案 " + user.personId : ""}`);
+    store.save();
+    ok(res, { id: user.id, username: user.username, role: user.role, personId: user.personId || null });
+  });
+
   app.post("/api/users/:id/archive", requirePerm("*"), (req, res) => {
     const d = store.data;
     const user = (d.users || []).find((u) => u.id === req.params.id);
@@ -302,6 +336,12 @@ export function createApp(store) {
     return (store.data.meta && store.data.meta.tenant && store.data.meta.tenant.id) || "qianxin";
   }
 
+  /** 主管（manager）的组织可见范围（成员 id 集合）：账号没绑成员或成员没组织 → null（不限制）；非 manager → null */
+  function managerOrgScope(req) {
+    if (req.roleId !== "manager") return null;
+    return orgScopePeople(store.data, req.account.personId);
+  }
+
   /** 插件 + 配置状态（配置值存 store.data.pluginConfig[id]，只给管理员看值；其他人只看是否已配） */
   function pluginsWithConfig(tenant, roleId) {
     const cfg = store.data.pluginConfig || {};
@@ -333,10 +373,8 @@ export function createApp(store) {
       : { configured: llmConfigured(store.data.llm) };
     let peopleForView = activePeople(store.data);
     // 主管（manager）：如果账号关联了成员且该成员有组织 → 只能看本组织（含下级）的人
-    if (req.roleId === "manager") {
-      const scope = orgScopePeople(store.data, req.account.personId);
-      if (scope) peopleForView = peopleForView.filter((p) => scope.has(p.id) || p.id === req.account.personId);
-    }
+    const scope = managerOrgScope(req);
+    if (scope) peopleForView = peopleForView.filter((p) => scope.has(p.id) || p.id === req.account.personId);
     data.people = peopleForRole(peopleForView, req.roleId, req.account.personId);
     // 已归档账号：相关审计记录也不再显示（数据保留在库里，恢复账号后回来）
     const archivedUsers = (store.data.users || []).filter((u) => u.archived);
@@ -1183,6 +1221,10 @@ export function createApp(store) {
     const isLeader = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
     if (parsed.data.self !== undefined && !isSelf) return fail(res, 403, "FORBIDDEN", "只能给自己自评");
     if (parsed.data.leader !== undefined && !isLeader) return fail(res, 403, "FORBIDDEN", "只有主管 / HR / COE / 管理员可以给成员评分");
+    const scope = managerOrgScope(req);
+    if (parsed.data.leader !== undefined && scope && !scope.has(person.id)) {
+      return fail(res, 403, "FORBIDDEN", "只能给自己组织下的成员评分");
+    }
     person.skills = person.skills || {};
     const entry = person.skills[req.params.sid] || (person.skills[req.params.sid] = { ev: [] });
     if (parsed.data.self !== undefined) entry.self = parsed.data.self;
@@ -1219,6 +1261,8 @@ export function createApp(store) {
     const isSelf = !!req.account.personId && req.account.personId === person.id;
     const isReviewer = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
     if (!isSelf && !isReviewer) return fail(res, 403, "FORBIDDEN", "只能确认自己的技能");
+    const scope = managerOrgScope(req);
+    if (!isSelf && scope && !scope.has(person.id)) return fail(res, 403, "FORBIDDEN", "只能确认自己组织下的成员");
     if (isReviewer) entry.status = "verified";
     else if (entry.status !== "verified") entry.status = "self";
     const sk = (d.skills || []).find((s) => s.id === req.params.sid) || { name: req.params.sid };
@@ -1237,6 +1281,8 @@ export function createApp(store) {
     const isSelf = !!req.account.personId && req.account.personId === person.id;
     const isReviewer = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
     if (!isSelf && !isReviewer) return fail(res, 403, "FORBIDDEN", "只能驳回自己的技能");
+    const scope = managerOrgScope(req);
+    if (!isSelf && scope && !scope.has(person.id)) return fail(res, 403, "FORBIDDEN", "只能处理自己组织下的成员");
     const sk = (d.skills || []).find((s) => s.id === req.params.sid) || { name: req.params.sid };
     delete person.skills[req.params.sid];
     store.audit(req.actor, "skill.reject", `${person.id}/${req.params.sid}`, `${person.name} · ${sk.name}`);
@@ -1249,10 +1295,8 @@ export function createApp(store) {
     const d = store.data;
     if (!["manager", "hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "需要主管 / HRBP / COE / 管理员权限");
     let people = activePeople(d);
-    if (req.roleId === "manager") {
-      const scope = orgScopePeople(d, req.account.personId);
-      if (scope) people = people.filter((p) => scope.has(p.id) || p.id === req.account.personId);
-    }
+    const scope = managerOrgScope(req);
+    if (scope) people = people.filter((p) => scope.has(p.id) || p.id === req.account.personId);
     const items = [];
     for (const p of people) {
       for (const [sid, e] of Object.entries(p.skills || {})) {
@@ -1283,6 +1327,8 @@ export function createApp(store) {
     if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
     const isSelf = !!req.account.personId && req.account.personId === p.id;
     if (!isSelf && !["manager", "hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "无权查看");
+    const scope = managerOrgScope(req);
+    if (!isSelf && scope && !scope.has(p.id)) return fail(res, 403, "FORBIDDEN", "只能查看自己组织下的成员");
     ok(res, {
       history: p.scoreHistory || [],
       events: (d.xpEvents || []).filter((e) => e.personId === p.id).slice(0, 100),
@@ -1296,11 +1342,16 @@ export function createApp(store) {
     if (!p) return fail(res, 404, "NOT_FOUND", "成员不存在");
     const isSelf = !!req.account.personId && req.account.personId === p.id;
     if (!isSelf && !["manager", "hrbp", "coe", "admin"].includes(req.roleId)) return fail(res, 403, "FORBIDDEN", "无权查看");
+    const scope = managerOrgScope(req);
+    if (!isSelf && scope && !scope.has(p.id)) return fail(res, 403, "FORBIDDEN", "只能查看自己组织下的成员");
     ok(res, { player: playerLevel(p), achievements: achievements(d, p), quests: quests(d, p) });
   });
 
   app.get("/api/leaderboard", (req, res) => {
     let list = leaderboard(store.data);
+    // 主管（manager）绑定到有组织的成员 → 排行榜只返回自己组织（含下级）的人
+    const scope = managerOrgScope(req);
+    if (scope) list = list.filter((x) => scope.has(x.id) || x.id === req.account.personId);
     const orgId = String(req.query.org || "").trim();
     if (orgId) {
       const ids = orgSubtreeIds(store.data, orgId);

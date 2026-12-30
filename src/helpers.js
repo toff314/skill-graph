@@ -11,6 +11,27 @@ export const CAT_COLOR = {
   "通用能力": "#64748b",
 };
 
+/** 组织层级路径：父 → 子（"产研中心 / 云安全 BU / 云安全"） */
+export function orgPath(orgs, id, sep = " / ") {
+  const byId = new Map((orgs || []).map((o) => [o.id, o]));
+  const parts = [];
+  const seen = new Set();
+  let cur = id ? byId.get(id) : null;
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    parts.unshift(cur.name || cur.id);
+    cur = cur.parentId ? byId.get(cur.parentId) : null;
+  }
+  return parts.join(sep);
+}
+
+/** 组织下拉选项（按层级路径排序，同名组织可通过路径区分） */
+export function orgOptions(orgs, sep = " / ") {
+  return (orgs || [])
+    .map((o) => ({ id: o.id, label: orgPath(orgs, o.id, sep) || o.name || o.id }))
+    .sort((a, b) => a.label.localeCompare(b.label, "zh"));
+}
+
 export function roleName(data, id) {
   return (data.roles.find((r) => r.id === id) || {}).name || id;
 }

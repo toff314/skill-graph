@@ -914,9 +914,12 @@ test("HRBP 战略规划：缺口建议 → 创建 → 进度 → 更新 → 删�
   const list = await req("GET", "/api/strategy/plans", undefined, "hrbp");
   assert.ok(list.json.data.some((p) => p.id === id));
 
-  const upd = await req("PUT", `/api/strategy/plans/${id}`, { items: [{ skill: "SEC01", targetLevel: 3, targetCount: 2, action: "招聘" }] }, "hrbp");
+  const upd = await req("PUT", `/api/strategy/plans/${id}`, { items: [{ skill: "SEC01", targetLevel: 3, targetCount: 2, action: "招聘", state: "已完成" }] }, "hrbp");
   assert.equal(upd.status, 200);
   assert.equal(upd.json.data.items[0].action, "招聘");
+  assert.equal(upd.json.data.items[0].state, "已完成");
+  assert.equal(upd.json.data.items[0].done, true, "手动标已完成 → done");
+  assert.equal(upd.json.data.doneCount, 1);
 
   const del = await req("DELETE", `/api/strategy/plans/${id}`, undefined, "hrbp");
   assert.equal(del.status, 200);

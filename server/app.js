@@ -712,6 +712,7 @@ export function createApp(store) {
     targetCount: z.number().int().min(1).max(999),
     action: z.string().trim().max(20).optional(),
     note: z.string().trim().max(200).optional(),
+    state: z.string().trim().max(10).optional(),
   });
   const planSchema = z.object({
     title: z.string().trim().min(1, "规划标题必填").max(80),

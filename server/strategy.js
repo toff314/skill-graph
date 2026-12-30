@@ -52,7 +52,9 @@ export function planWithProgress(d, plan) {
   const items = (plan.items || []).map((it) => {
     const current = people.filter((p) => levelOf(p, it.skill) >= (it.targetLevel || 1)).length;
     const targetCount = Math.max(1, Number(it.targetCount) || 1);
-    return { ...it, targetCount, current, done: current >= targetCount };
+    // state 是手改进度（未开始 / 进行中 / 已完成）；没填就按「当前达标人数」自动推
+    const state = it.state || (current >= targetCount ? "已完成" : "进行中");
+    return { ...it, targetCount, current, state, done: state === "已完成" || current >= targetCount };
   });
   const total = items.length;
   const doneCount = items.filter((x) => x.done).length;

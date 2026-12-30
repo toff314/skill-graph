@@ -66,6 +66,8 @@ async function loadLeader() {
 }
 onMounted(loadLeader);
 const medal = (rank) => (rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank);
+// 经验条按等级显示：以榜上最高等级为满格，等级越高条越长
+const maxLeaderLevel = computed(() => Math.max(1, ...leader.value.map((x) => Number(x.level) || 1)));
 
 const roleDef = computed(
   () => (D.value.rbacRoles || []).find((r) => r.id === store.role) || { name: store.role, portal: "", desc: "", pages: [] }
@@ -167,7 +169,7 @@ const roleDef = computed(
         <span class="lb-rank">{{ medal(x.rank) }}</span>
         <span class="lb-name">{{ x.name }} <span class="small muted">{{ x.unit }}</span></span>
         <span class="lb-lv">Lv.{{ x.level }} <span class="small muted">{{ x.title }}</span></span>
-        <div class="lb-bar"><i :style="{ width: Math.min(100, x.xp % 100 || (x.xp ? 100 : 0)) + '%' }"></i></div>
+        <div class="lb-bar" :title="`Lv.${x.level} / 榜上最高 Lv.${maxLeaderLevel}`"><i :style="{ width: Math.round((x.level / maxLeaderLevel) * 100) + '%' }"></i></div>
         <span class="lb-xp">{{ x.xp }} XP</span>
       </div>
     </div>

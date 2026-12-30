@@ -10,22 +10,28 @@
 
 ### 一键初始化（新环境）
 
+脚本按系统分两份，干的事一样（可重复执行，已有的跳过）：
+
 ```bash
-bash scripts/init-env.sh          # = npm run init；可加 --skip-system / --no-sgrep / --no-chrome / --with-neo4j
+bash scripts/init-env.sh          # Linux / macOS（= npm run init）；可加 --skip-system / --no-sgrep / --no-chrome / --with-neo4j
 ```
 
-脚本会把新环境的东西全装上（可重复执行，已有的跳过）：
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/init-env.ps1   # Windows（= npm run init:win）；可加 -SkipSystem / -NoSgrep / -NoChrome / -WithNeo4j
+```
 
 | 类别 | 内容 |
 |---|---|
-| 系统依赖 | `python3`（DOCX）、`pdftotext`（PDF）、`Xvfb`（BOSS 登录跑 Chrome）、`ripgrep`、`curl`、`git` |
-| 语言 | Node.js 22（没装时用 NodeSource 装）+ npm；Rust（rustup minimal） |
+| 系统依赖 | Linux：`python3`（DOCX）、`pdftotext`（PDF）、`Xvfb`（BOSS 登录跑 Chrome）、`ripgrep`、`curl`、`git`；Windows：`Python`、`pdftotext`（Poppler，winget `oschwartz10612.Poppler`）、`git`（无 Xvfb，浏览器直接跑在桌面） |
+| 语言 | Node.js 22+（Linux 用 NodeSource / Windows 用 winget `OpenJS.NodeJS.LTS`）+ npm；Rust（rustup minimal） |
 | Node 依赖 | 根目录 `npm install` + `plugins/boss/boss-cli` 的 `npm install` |
-| 浏览器 | playwright chromium（`~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`；也可 `CHROME_PATH` 指定） |
+| 浏览器 | playwright chromium（Linux `~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`；Windows `%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe`；也可 `CHROME_PATH` 指定） |
 | 技能检索 | `sgrep`（`cargo install --git https://github.com/context-dot-dev/sgrep --locked`）+ potion-code-16M-v2 / potion-base-8M 模型（hf-mirror 失败自动走 ModelScope） |
 | 基准数据 | O*NET 31.1 离线 CSV（`node scripts/fetch-onet.mjs` → `server/data/onet/`） |
 | 构建 & 数据 | `npm run build`；没有 `server/data/db.json` 时 `npm run reset` 用租户种子初始化 |
-| 数据库 | 默认是 JSON 文件 `server/data/db.json`（无需安装）；Neo4j 可选：`--with-neo4j` 起 docker `sg-neo4j`（neo4j / skillgraph），再到「系统 → 插件 → neo4j」配 uri/user/password/database |
+| 数据库 | 默认是 JSON 文件 `server/data/db.json`（无需安装）；Neo4j 可选：`--with-neo4j` / `-WithNeo4j` 起 docker `sg-neo4j`（neo4j / skillgraph），再到「系统 → 插件 → neo4j」配 uri/user/password/database |
+
+> 初始脚本新装的 `pdftotext` / Python 要重启服务进程才会生效（PATH 是进程启动时继承的）。
 
 > 需要 Node ≥ 20（建议 22/24）。LLM 在「系统 → 模型配置」里配（也可用环境变量），BOSS 极验打码用 `TTSHITU_USER/TTSHITU_PASS`。
 

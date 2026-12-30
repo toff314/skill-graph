@@ -15,7 +15,8 @@ const CORPUS_DIR = path.join(os.tmpdir(), "skillgraph-skill-corpus");
 
 function sgrepBin() {
   if (process.env.SGREP_BIN && fs.existsSync(process.env.SGREP_BIN)) return process.env.SGREP_BIN;
-  const cands = [path.join(os.homedir(), ".cargo/bin/sgrep"), "/usr/local/bin/sgrep", "/usr/bin/sgrep"];
+  const exe = process.platform === "win32" ? ".exe" : "";
+  const cands = [path.join(os.homedir(), ".cargo/bin/sgrep" + exe), "/usr/local/bin/sgrep", "/usr/bin/sgrep"];
   for (const p of cands) if (fs.existsSync(p)) return p;
   return null;
 }

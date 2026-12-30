@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SkillGraph 一键环境初始化（新机器 / 新环境）
+# SkillGraph 一键环境初始化（Linux / macOS；Windows 用 scripts/init-env.ps1）
 #   包含：系统依赖（python3 / pdftotext / Xvfb / ripgrep / curl / git）
 #         Node 依赖（根 + plugins/boss/boss-cli）
 #         Chrome（BOSS 登录用 · playwright chromium）

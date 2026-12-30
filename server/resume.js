@@ -11,6 +11,38 @@ import { JD_SKILL_KEYWORDS } from "./jd.js";
 
 const MAX_TEXT = 200_000;
 
+/** 找可用的 Python 解释器：Windows 常见 python / py（python3 多为商店占位符），Linux/macOS 多为 python3 */
+function pythonCandidates() {
+  return process.platform === "win32"
+    ? [
+        ["python", []],
+        ["py", ["-3"]],
+        ["python3", []],
+      ]
+    : [
+        ["python3", []],
+        ["python", []],
+      ];
+}
+
+function runPython(code, file) {
+  let lastErr;
+  for (const [bin, args] of pythonCandidates()) {
+    try {
+      return execFileSync(bin, [...args, "-c", code, file], { encoding: "utf8", timeout: 20000 });
+    } catch (e) {
+      lastErr = e;
+      // 只有「解释器不存在」才换下一个候选（Windows 商店占位 python3 退出码为 9009）
+      if (e.code !== "ENOENT" && e.status !== 9009) throw e;
+    }
+  }
+  throw new Error(
+    process.platform === "win32"
+      ? "未安装 Python（DOCX 解析需要；winget install Python.Python.3.12）"
+      : `未安装 Python（DOCX 解析需要；apt install python3）${lastErr ? `：${lastErr.message}` : ""}`
+  );
+}
+
 export function extractResumeText(filename, base64) {
   const ext = path.extname(String(filename || "")).toLowerCase();
   const buf = Buffer.from(String(base64 || ""), "base64");
@@ -21,7 +53,19 @@ export function extractResumeText(filename, base64) {
   fs.writeFileSync(tmp, buf);
   try {
     if (ext === ".pdf") {
-      const text = execFileSync("pdftotext", ["-layout", tmp, "-"], { encoding: "utf8", timeout: 20000 });
+      let text;
+      try {
+        text = execFileSync("pdftotext", ["-layout", tmp, "-"], { encoding: "utf8", timeout: 20000 });
+      } catch (e) {
+        if (e.code === "ENOENT") {
+          throw new Error(
+            process.platform === "win32"
+              ? "未安装 pdftotext（Windows：winget install oschwartz10612.Poppler，装完重启服务）"
+              : "未安装 pdftotext（Linux：apt install poppler-utils）"
+          );
+        }
+        throw e;
+      }
       if (!text.trim()) throw new Error("PDF 未提取到文本（可能是扫描件）");
       return text.slice(0, MAX_TEXT);
     }
@@ -30,7 +74,7 @@ export function extractResumeText(filename, base64) {
         "import zipfile,re,sys\n" +
         "xml=zipfile.ZipFile(sys.argv[1]).read('word/document.xml').decode('utf8','ignore')\n" +
         "print(re.sub(r'<[^>]+>',' ',xml))\n";
-      const text = execFileSync("python3", ["-c", py, tmp], { encoding: "utf8", timeout: 20000 });
+      const text = runPython(py, tmp);
       if (!text.trim()) throw new Error("DOCX 未提取到文本");
       return text.slice(0, MAX_TEXT);
     }

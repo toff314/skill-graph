@@ -88,13 +88,30 @@ async function openLoginPage(page) {
 
 function findChrome() {
   const cands = [process.env.CHROME_PATH];
-  const pw = path.join(os.homedir(), ".cache", "ms-playwright");
-  if (fs.existsSync(pw)) {
+  // playwright 浏览器缓存：Linux/macOS 在 ~/.cache/ms-playwright，Windows 在 %LOCALAPPDATA%\ms-playwright
+  const pwRoots = [path.join(os.homedir(), ".cache", "ms-playwright")];
+  if (process.env.LOCALAPPDATA) pwRoots.push(path.join(process.env.LOCALAPPDATA, "ms-playwright"));
+  for (const pw of pwRoots) {
+    if (!fs.existsSync(pw)) continue;
     for (const d of fs.readdirSync(pw).filter((x) => x.startsWith("chromium-")).sort().reverse()) {
-      cands.push(path.join(pw, d, "chrome-linux64", "chrome"));
+      cands.push(
+        path.join(pw, d, "chrome-linux64", "chrome"),
+        path.join(pw, d, "chrome-win64", "chrome.exe"),
+        path.join(pw, d, "chrome-win", "chrome.exe")
+      );
     }
   }
   cands.push("/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser");
+  if (process.platform === "win32") {
+    const pf = process.env.ProgramFiles || "C:\\Program Files";
+    const pf86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const local = process.env.LOCALAPPDATA || "";
+    cands.push(
+      path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+      path.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+      ...(local ? [path.join(local, "Google", "Chrome", "Application", "chrome.exe")] : [])
+    );
+  }
   for (const c of cands) {
     if (c && fs.existsSync(c)) return c;
   }

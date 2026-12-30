@@ -777,3 +777,28 @@ test("游戏化面板：/api/people/p1/game + /api/leaderboard", async () => {
   assert.equal(lb.status, 200);
   assert.ok(Array.isArray(lb.json.data));
 });
+
+test("已归档账号：关联成员档案 / 排行榜 / 审计不再出现", async () => {
+  const uname = `archp${Date.now() % 100000}`;
+  const reg = await req("POST", "/api/auth/register", { username: uname, password: "secret123" }, null);
+  assert.equal(reg.status, 200);
+  const token = reg.json.data.token;
+  const uid = reg.json.data.user.id;
+
+  const ob = await fetch(base + "/api/onboarding", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ name: `归档成员_${uname}`, role: "backend" }),
+  }).then((r) => r.json());
+  assert.equal(ob.ok, true);
+  const pid = ob.data.id;
+
+  const a = await req("POST", `/api/users/${uid}/archive`, {}, "admin");
+  assert.equal(a.status, 200);
+
+  const boot = (await req("GET", "/api/bootstrap")).json.data;
+  assert.ok(!boot.people.some((p) => p.id === pid), "归档账号的成员档案不显示");
+  assert.ok(!boot.audits.some((x) => x.target === pid), "相关审计不显示");
+  const lb = (await req("GET", "/api/leaderboard")).json.data;
+  assert.ok(!lb.some((x) => x.id === pid), "排行榜不显示");
+});

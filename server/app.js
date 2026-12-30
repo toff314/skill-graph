@@ -329,6 +329,13 @@ export function createApp(store) {
       ? { ...(store.data.llm || {}), configured: llmConfigured(store.data.llm) }
       : { configured: llmConfigured(store.data.llm) };
     data.people = peopleForRole(activePeople(store.data), req.roleId, req.account.personId);
+    // 已归档账号：相关审计记录也不再显示（数据保留在库里，恢复账号后回来）
+    const archivedUsers = (store.data.users || []).filter((u) => u.archived);
+    if (archivedUsers.length) {
+      const skipTargets = new Set(archivedUsers.flatMap((u) => [u.personId, u.username].filter(Boolean)));
+      const skipActors = new Set(archivedUsers.map((u) => u.username));
+      data.audits = (store.data.audits || []).filter((a) => !skipTargets.has(a.target) && !skipActors.has(a.actor));
+    }
     ok(res, data);
   });
 

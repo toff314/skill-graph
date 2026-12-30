@@ -16,7 +16,9 @@ export function processScore(person, sid) {
   const ev = entry.ev || [];
   const n = (t) => ev.filter((e) => e && e.t === t).length;
   const rl = Math.max(0, Math.min(5, Number(entry.resumeLevel) || 0));
-  const resume = RESUME_BASE[rl] || 0; // 简历初评直接对应分数段：L4 专家 → 70，L5 引领 → 90
+  const cl = Math.max(0, Math.min(5, Number(entry.collectLevel) || 0));
+  // 简历 / 采集 AI 初评各自的等级→分数段中点；取两者较高者做基准（L4 专家 → 70，L5 引领 → 90）
+  const base = Math.max(RESUME_BASE[rl] || 0, RESUME_BASE[cl] || 0);
   const bonus = Math.min(
     20,
     Math.min(10, 2 * n("工时系统")) + // 工时：每条证据 2 分
@@ -25,7 +27,7 @@ export function processScore(person, sid) {
       Math.min(5, 1.25 * n("Jira")) + // Jira：每 issue 1.25 分
       Math.min(10, ev.filter((e) => e && e.t === "项目").reduce((s, e) => s + (Number(e.pts) || 3), 0))
   );
-  return Math.min(80, round1(resume + bonus));
+  return Math.min(80, round1(base + bonus));
 }
 
 /** 技能分 = 过程分 + 自评（≤10）+ 领导评（≤10），上限 100；level 由分数门槛推导（20/40/60/80） */

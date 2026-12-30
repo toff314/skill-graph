@@ -252,6 +252,11 @@
 
 > 备注：v1 用证据条数（采集时每技能每源落 1 条）；后续接入工时明细后可换成 `hours` 级公式（参数化，可调）。
 
+### 5.2.1 采集数据 AI 分析（同简历思路，`server/collect.js`）
+- 采集（工时 / Wiki 文章 / GitLab 提交 / Jira issue）→ **LLM 详细分析** `analyzeCollectedWithLlm`（固定 JSON：`{summary, skills:[{id,level,evidence:[{t,text}]}]}`），失败保留规则结果
+- 写入：每个技能追加**具体证据**（引用工时内容 / 文章标题 / 提交信息 / issue KEY，不再是「命中：XX」）+ `collectLevel`（1–5）+ 数据画像 `person.collect.summary`
+- 过程分基准改为 `max(简历等级, 采集等级)` 对应的分数段中点（L4 70 / L5 90）；证据增量仍 ≤20
+
 ### 5.3 领导养成
 - 主管在「团队」可给成员每个技能 `leader` 分（0–10）并写一句评语
 - 每次调整写审计 + 变化历史（用于成长曲线）

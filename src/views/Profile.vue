@@ -401,6 +401,7 @@ const spark = computed(() => {
       class="card mt14"
     >
       <h3>采集到的数据 <span class="hint">来自各数据源（我的档案 → 采集配置）</span></h3>
+      <p v-if="person.collect && person.collect.summary" class="small" style="margin: 0 0 8px">{{ person.collect.summary }}</p>
       <div class="grid-2 even">
         <div v-if="person.tengyun" class="kv-row">
           <span class="k"><b>工时系统</b> <span class="small muted">工时 / 任务 / 项目</span></span>

@@ -3,7 +3,7 @@
  * 自动抓工时系统（工时/任务/项目）和 wiki（文章） → 写入本人的档案摘要 + 技能证据（pending）。
  */
 import { openMcp } from "./mcp.js";
-import { KEYWORD_HINTS } from "./ai.js";
+import { KEYWORD_HINTS, callLlm, parseJsonLoose } from "./ai.js";
 import { extractResumeKeywords } from "./resume.js";
 import { recalcPerson } from "./xp.js";
 import { categoryOfKeyword, ensureCategory } from "./jd.js";
@@ -243,6 +243,121 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
   return out;
 }
 
+
+// ---------------- 采集数据 AI 分析（同简历思路：详细证据 + 等级） ----------------
+
+function compact(s, n) {
+  return String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+}
+
+export function buildCollectedPrompt({ tengyun, wiki, gitlab, jira } = {}, { skills = [] } = {}) {
+  const dict = (skills || []).map((s) => `${s.id} | ${s.name}`).slice(0, 120).join("；");
+  const parts = [];
+  if (tengyun) {
+    const wl = tengyun.worklogs || [];
+    const ws = wl
+      .slice(0, 20)
+      .map((w) => `${w.date || w.startTime || ""} ${w.hours || ""}h ${compact(w.projectName || w.project, 24)}: ${compact(w.content, 50)}`)
+      .join("\n");
+    const projects = (tengyun.projects || []).map((p) => compact(p && (p.name || p.projectName), 40)).filter(Boolean).slice(0, 15);
+    parts.push(`【工时】共 ${wl.length} 条，合计约 ${Math.round(wl.reduce((s, w) => s + (Number(w.hours) || 0), 0))}h；项目：${projects.join("、") || "—"}；样例：\n${ws}`);
+  }
+  if (wiki) {
+    const pages = wiki.pages || [];
+    parts.push(`【Wiki 文章】共 ${pages.length} 篇；样例：\n${pages.slice(0, 14).map((p) => `《${compact(p.title, 36)}》${compact(p.content, 60)}`).join("\n")}`);
+  }
+  if (gitlab) {
+    parts.push(`【GitLab】共 ${gitlab.pushes || 0} 次 push；项目：${(gitlab.projects || []).map((p) => `${p.name}×${p.count}`).join("、") || "—"}；提交：\n${(gitlab.commits || []).slice(0, 30).map((c) => compact(c, 60)).join("\n")}`);
+  }
+  if (jira) {
+    const items = jira.issues || jira.top || [];
+    parts.push(`【Jira】共 ${jira.total || items.length} 个 issue；样例：\n${items.slice(0, 25).map((i) => `${i.key || ""} ${compact(i.summary, 60)}`).join("\n")}`);
+  }
+  return `你是企业人力资源技能分析助手。下面是某位员工通过数据采集得到的真实工作数据（工时 / Wiki 文章 / GitLab 提交 / Jira issue）。请据此为该员工的技能档案补充**详细证据**并评估等级。
+
+技能词典（id | 名称）：
+${dict}
+
+只输出 JSON，不要解释。固定结构：
+{"summary":"2-3 句数据画像（工时多少 h、文章多少篇、提交多少、issue 多少，集中在哪些技能）",
+ "skills":[{"id":"SK03","level":4,"evidence":[{"t":"工时系统","text":"…"},{"t":"Wiki","text":"…"},{"t":"GitLab","text":"…"},{"t":"Jira","text":"…"}]}]}
+
+要求：
+1. 只选数据里真正有依据的技能（8-20 个），按重要度排序；id 用词典里的 id（词典没有的填技能名）。
+2. evidence 每条要具体：引用具体的工时内容/项目名、文章标题、提交信息、issue KEY，不要写「命中：XX」这种泛泛文字；每条 ≤60 字。
+3. level 1-5：按数据量级与深度（主导/长期/大量 → L4-L5；持续参与 → L3；少量 → L1-L2）。
+4. 每个技能按来源（t = 工时系统 / Wiki / GitLab / Jira）分别给证据，最多 6 条。
+5. 不要编造数据里没有的内容。
+
+=== 数据 ===
+${parts.join("\n\n")}`;
+}
+
+/** 校验采集 AI 分析结果：{summary, skills:[{id, level, evidence:[{t, text}]}]} */
+export function sanitizeCollectedAnalysis(parsed) {
+  const list = parsed && Array.isArray(parsed.skills) ? parsed.skills : [];
+  const out = [];
+  const seen = new Set();
+  for (const raw of list) {
+    if (!raw || typeof raw !== "object") continue;
+    const id = String(raw.id || raw.skill || "").trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const lv = Number(raw.level);
+    const level = Number.isFinite(lv) && lv > 0 ? Math.max(1, Math.min(5, Math.round(lv))) : 0;
+    const evidence = (Array.isArray(raw.evidence) ? raw.evidence : [])
+      .map((e) => ({ t: String((e && e.t) || "").trim().slice(0, 12), text: String((e && e.text) || "").trim().slice(0, 160) }))
+      .filter((e) => e.t && e.text)
+      .slice(0, 6);
+    if (!evidence.length) continue;
+    out.push({ id, level, evidence });
+    if (out.length >= 25) break;
+  }
+  return out;
+}
+
+/** LLM 分析采集数据（失败/未配 → 返回空 skills，调用方保留规则结果） */
+export async function analyzeCollectedWithLlm(collected, { skills = [], llm } = {}) {
+  try {
+    const res = await callLlm(llm, buildCollectedPrompt(collected, { skills }), { maxTokens: 16000, timeoutMs: 180000 }); // k2.x 思考也占 max_tokens
+    if (!res || !res.text) return { mode: "rule", skills: [], summary: "", error: "LLM 无文本返回（max_tokens 可能被 thinking 用尽）" };
+    const parsed = parseJsonLoose(res.text);
+    const list = sanitizeCollectedAnalysis(parsed);
+    if (!list.length) throw new Error("LLM 返回格式不符合要求");
+    return { mode: "llm", model: res.model, skills: list, summary: String((parsed && parsed.summary) || "").trim().slice(0, 300) };
+  } catch (e) {
+    return { mode: "rule", skills: [], summary: "", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+/** 把采集 AI 分析写入个人档案：追加详细证据 + collectLevel（参与过程分基准） */
+export function applyCollectedAnalysis(d, person, analysis) {
+  const day = today();
+  let added = 0;
+  const matched = [];
+  for (const sk of analysis.skills || []) {
+    const key = String(sk.id || "").trim();
+    if (!key) continue;
+    const skill =
+      (d.skills || []).find((s) => s.id === key) ||
+      (d.skills || []).find((s) => String(s.name).toLowerCase() === key.toLowerCase());
+    if (!skill) continue;
+    person.skills = person.skills || {};
+    const entry = person.skills[skill.id] || (person.skills[skill.id] = { level: 1, status: "pending", ev: [] });
+    if (sk.level > 0) entry.collectLevel = Math.max(Number(entry.collectLevel) || 0, sk.level);
+    entry.ev = entry.ev || [];
+    for (const e of sk.evidence || []) {
+      if (!entry.ev.some((x) => x.t === e.t && x.text === e.text)) {
+        entry.ev.push({ t: e.t, d: day, text: e.text });
+        added++;
+      }
+    }
+    matched.push(skill.id);
+  }
+  recalcPerson(person, { source: "collect" });
+  return { skills: matched, added };
+}
+
 /** 按个人 creds 里的 MCP 地址自动采集（没配就跳过）；单个失败不影响另一个 */
 export async function collectForPerson(d, person) {
   const creds = person.creds || {};
@@ -282,8 +397,24 @@ export async function collectForPerson(d, person) {
     }
   }
   if (tengyun || wiki || gitlab || jira) {
-    const out = applyCollected(d, person, { tengyun, wiki, gitlab, jira });
+    const collected = { tengyun, wiki, gitlab, jira };
+    const out = applyCollected(d, person, collected);
     Object.assign(result, out);
+    // AI 详细分析（同简历思路：具体证据 + 等级）；失败保留规则结果
+    try {
+      const an = await analyzeCollectedWithLlm(collected, { skills: d.skills, llm: d.llm });
+      if (an && an.skills && an.skills.length) {
+        const r = applyCollectedAnalysis(d, person, an);
+        if (an.summary) {
+          person.collect = { ...(person.collect || {}), summary: an.summary, summaryAt: new Date().toISOString(), model: an.model || "" };
+        }
+        result.collectAi = { mode: an.mode, model: an.model, skills: r.skills.length, added: r.added };
+      } else if (an && an.error) {
+        result.collectAi = { mode: "rule", error: an.error };
+      }
+    } catch (e) {
+      result.collectAi = { mode: "rule", error: String(e.message || e) };
+    }
     for (const k of ["tengyun", "wiki", "gitlab", "jira"]) {
       if (!result[k]) result[k] = null;
     }

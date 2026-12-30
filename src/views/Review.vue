@@ -32,9 +32,13 @@ async function reject(it) {
   await store.run(() => api.rejectSkill(it.pid, it.sid), "已驳回");
   await load();
 }
-async function saveLeader(it, v) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || n < 0 || n > 10) return;
+async function saveLeader(it, raw, el) {
+  const n = Number(raw);
+  if (raw === "" || !Number.isFinite(n) || n < 0 || n > 10) {
+    store.toast(`领导评只能是 0–10 的数字（当前输入：${raw === "" ? "空" : raw}）`, "error");
+    if (el) el.value = it.leader || 0;
+    return;
+  }
   await store.run(() => api.rateSkill(it.pid, it.sid, { leader: n }), `已给「${it.name} · ${it.skill}」领导评 ${n}`);
   await load();
 }
@@ -83,7 +87,7 @@ async function saveLeader(it, v) {
                 step="1"
                 :value="it.leader || 0"
                 style="width: 56px"
-                @change="(e) => saveLeader(it, e.target.value)"
+                @change="(e) => saveLeader(it, e.target.value, e.target)"
               />
             </td>
             <td>

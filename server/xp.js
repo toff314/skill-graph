@@ -4,6 +4,7 @@
  * 设计：docs/prd-gamification.md §5
  */
 import { levelOfScore } from "./standards.js";
+import { activePeople } from "./visibility.js";
 
 const round1 = (x) => Math.round((Number(x) || 0) * 10) / 10;
 
@@ -161,7 +162,7 @@ export function killBoss(d, project, actor) {
 
 /** 团队战力排行 / 技能缺口 / 单点风险（某技能分 ≥60 的人只有 1 个） */
 export function teamStrategy(d) {
-  const people = d.people || [];
+  const people = activePeople(d);
   const byTeam = new Map();
   for (const p of people) {
     const key = p.unit || "未分组";

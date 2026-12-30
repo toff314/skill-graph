@@ -6,11 +6,12 @@ import { api } from "../api.js";
 const store = useAppStore();
 const list = ref([]);
 const loading = ref(false);
+const showArchived = ref(false);
 
 async function load() {
   loading.value = true;
   try {
-    list.value = await api.users();
+    list.value = await api.users(showArchived.value);
   } catch (e) {
     store.toast(e.message || "加载失败", "error");
   } finally {
@@ -39,6 +40,7 @@ onMounted(load);
       <h3>
         账号管理
         <span class="hint">{{ list.length }} 个账号 · 归档 = 停用但保留档案数据，可恢复</span>
+        <label class="small muted" style="margin-left: 8px"><input v-model="showArchived" type="checkbox" @change="load" /> 显示已归档</label>
         <button class="btn ghost small" :disabled="loading" @click="load">{{ loading ? "加载中…" : "刷新" }}</button>
       </h3>
       <table class="dict-table">

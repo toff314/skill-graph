@@ -12,6 +12,13 @@
  */
 export const FULL_PEOPLE_ROLES = new Set(["admin", "coe", "hrbp"]);
 
+/** 已归档账号关联的成员档案不在任何列表 / 榜单 / 匹配里显示（数据保留，恢复账号后回来） */
+export function activePeople(d) {
+  const archived = new Set((d.users || []).filter((u) => u.archived && u.personId).map((u) => u.personId));
+  if (!archived.size) return d.people || [];
+  return (d.people || []).filter((p) => !archived.has(p.id));
+}
+
 function stripCreds(p) {
   if (!p || !p.creds) return p;
   const { creds, ...rest } = p;

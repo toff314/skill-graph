@@ -72,8 +72,10 @@ export function quests(d, person) {
 }
 
 /** 排行榜：按总 XP 排名（团队/个人） */
+import { activePeople } from "./visibility.js";
+
 export function leaderboard(d) {
-  const list = (d.people || []).map((p) => {
+  const list = activePeople(d).map((p) => {
     const lv = playerLevel(p);
     let top = null;
     for (const [sid, e] of Object.entries(p.skills || {})) {

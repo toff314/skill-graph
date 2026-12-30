@@ -747,7 +747,9 @@ test("账号归档（管理员）：列表 / 归档后不能登录 / 恢复后�
   assert.equal(login.status, 403);
 
   const list2 = await req("GET", "/api/users", undefined, "admin");
-  assert.ok(list2.json.data.find((u) => u.id === uid).archived, "归档标记保留（不删数据）");
+  assert.ok(!list2.json.data.some((u) => u.id === uid), "默认列表不再显示已归档账号");
+  const listAll = await req("GET", "/api/users?all=1", undefined, "admin");
+  assert.ok(listAll.json.data.find((u) => u.id === uid).archived, "?all=1 仍能看到归档标记（数据保留）");
 
   // 恢复 → 可再登录
   const un = await req("POST", `/api/users/${uid}/unarchive`, {}, "admin");

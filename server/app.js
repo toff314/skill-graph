@@ -10,7 +10,7 @@ import { suggestProjectSkills, KEYWORD_HINTS } from "./ai.js";
 import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
 import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
-import { peopleForRole } from "./visibility.js";
+import { peopleForRole, activePeople } from "./visibility.js";
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
@@ -246,7 +246,8 @@ export function createApp(store) {
   // 归档 = 停用但保留数据（成员档案/技能/证据/经验都留着），可随时恢复；不是硬删除
   app.get("/api/users", requirePerm("*"), (req, res) => {
     const d = store.data;
-    const list = (d.users || []).map((u) => ({
+    const includeArchived = req.query.all === "1";
+    const list = (d.users || []).filter((u) => includeArchived || !u.archived).map((u) => ({
       id: u.id,
       username: u.username,
       role: u.role,
@@ -327,7 +328,7 @@ export function createApp(store) {
     data.llm = can(req.roleId, "*")
       ? { ...(store.data.llm || {}), configured: llmConfigured(store.data.llm) }
       : { configured: llmConfigured(store.data.llm) };
-    data.people = peopleForRole(store.data.people, req.roleId, req.account.personId);
+    data.people = peopleForRole(activePeople(store.data), req.roleId, req.account.personId);
     ok(res, data);
   });
 
@@ -1267,8 +1268,9 @@ export function createApp(store) {
     const d = store.data;
     const p = d.projects.find((x) => x.id === parsed.data.projectId);
     if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
-    const ranked = rankCandidates(d.people, p.need);
-    const teamPeople = d.people.filter((x) => (p.team || []).includes(x.id));
+    const active = activePeople(d);
+    const ranked = rankCandidates(active, p.need);
+    const teamPeople = active.filter((x) => (p.team || []).includes(x.id));
     const gaps = computeGaps(p.need, teamPeople);
     ok(res, { projectId: p.id, ranked, gaps });
   });
@@ -1279,7 +1281,7 @@ export function createApp(store) {
     const d = store.data;
     const p = d.projects.find((x) => x.id === parsed.data.projectId);
     if (!p) return fail(res, 404, "NOT_FOUND", "项目不存在");
-    ok(res, { team: autoPick(d.people, p.need, parsed.data.selected || p.team || []) });
+    ok(res, { team: autoPick(activePeople(d), p.need, parsed.data.selected || p.team || []) });
   });
 
   // ---------------- performance ----------------

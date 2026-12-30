@@ -259,10 +259,12 @@ const hl = computed(() => {
 const interestBrief = computed(() => {
   const r = D.value.interestResult;
   if (!r || !r.scores) return null;
+  const roles = D.value.roles || [];
   const hints = Object.entries((D.value.interest && D.value.interest.roleHints) || {})
+    .filter(([rid]) => !roles.length || roles.some((x) => x.id === rid))
     .map(([rid, dd]) => ({
       rid,
-      name: (D.value.roles.find((x) => x.id === rid) || {}).name || rid,
+      name: (roles.find((x) => x.id === rid) || {}).name || rid,
       score: Math.round(dd.reduce((s, x) => s + (r.scores[x] || 0), 0) / dd.length),
     }))
     .sort((a, b) => b.score - a.score)

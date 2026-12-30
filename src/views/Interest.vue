@@ -20,9 +20,11 @@ const total = computed(() => questions.value.length);
 
 /** 根据六维得分算岗位方向匹配（岗位 ↔ 两个 RIASEC 维度的均值） */
 function hintsFor(scores) {
-  const hints = Object.entries(interest.value.roleHints || {}).map(([rid, dd]) => ({
+  const roles = D.value.roles || [];
+  const pairs = Object.entries(interest.value.roleHints || {}).filter(([rid]) => !roles.length || roles.some((r) => r.id === rid));
+  const hints = pairs.map(([rid, dd]) => ({
     rid,
-    name: (D.value.roles.find((r) => r.id === rid) || {}).name || rid,
+    name: (roles.find((r) => r.id === rid) || {}).name || rid,
     score: Math.round(dd.reduce((s, x) => s + (scores[x] || 0), 0) / dd.length),
     dims: dd,
   }));

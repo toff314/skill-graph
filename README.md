@@ -61,7 +61,7 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 | `/team` | 团队 | Tab：技能地图 / 技能图谱 |
 | `/staffing` | 排兵布阵 | **项目 CRUD**、技能需求编辑（增删改）、**AI 拆解项目 → 技能需求**、候选匹配、组队、缺口、一键推荐 |
 | `/performance` | 绩效闭环 | 目标制定 / 过程管理 / 考核 / 复盘；AI 技能证据确认/驳回；新增过程记录；保存复盘 |
-| `/jobs` | 职位与技能 | Tab：**岗位**（岗位 → 技能要求 → 在岗人 → 覆盖/缺口）、**JD 洞察**（导入 boss-jobs.json → 分析 → 一键合入词典/岗位矩阵）、技能词典、任职资格 |
+| `/jobs` | 职位与技能 | Tab：**岗位**（岗位 → 技能要求 → 在岗人 → 覆盖/缺口）、**JD 洞察**（BOSS 登录 → 拉取 JD → 每条 JD 拆技能 → 分析 → 一键合入词典/岗位矩阵）、技能词典、任职资格 |
 | `/system` | 系统 | Tab：插件（安装 / 配置）、**模型配置**（LLM baseUrl / API Key / model，admin）、审计日志（含角色权限矩阵 + 指标，admin / COE） |
 
 旧路由自动重定向：`/heatmap`→`/team?tab=heatmap`、`/graph`→`/team?tab=graph`、`/dictionary`→`/jobs?tab=dictionary`、`/grade`→`/jobs?tab=grade`、`/interest`→`/profile?tab=interest`、`/plugins`→`/system?tab=plugins`、`/audit`→`/system?tab=audit`
@@ -77,7 +77,7 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 | `wiki` | collector | 示例公司 | agent（wiki MCP） | `wiki.json` |
 | `git` | collector | 通用 | script（`collect_git.mjs`） | `git.json` |
 | `resume` | collector | 通用 | script（`parse_resume.py`） | `resume.json` |
-| `boss` | jd | 通用 | script（`boss-cli`） | `boss-jobs.json` |
+| `boss` | jd | 通用 | 登录态接口（`boss-cli` / `bosslogin`） | JD 拉取 → `store.data.jds` |
 | `onet` | reference | 通用 | — | `server/data/onet` |
 
 - 租户装哪些：`server/data/tenants/<tenant>/plugins.json` → `{ "installed": ["tengyun", "jixiao", ...] }`
@@ -94,14 +94,8 @@ npm run onet:fetch     # 下载 O*NET 31.1 离线数据库 CSV → server/data/o
 
 `boss` 是一个 `jd` 类插件，内含 `boss-cli/`（登录态 / 搜索 / 详情 / `--template` 归一化输出）、`chrome-extensions/keep-debug/`（防反调试扩展）、`har-capture/`（CDP 抓 HAR）。详见 [`plugins/boss/README.md`](./plugins/boss/README.md) 与 [`plugins/boss/boss-cli/README.md`](./plugins/boss/boss-cli/README.md)。
 
-```bash
-cd plugins/boss/boss-cli && npm i
-node boss-cli.js login                                  # 扫码/验证码登录 → ~/.boss-cli/session.json
-node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.json
-```
-
-- 产物 `boss-jobs.json` 遵循 `boss-cli/schema/boss-jobs.schema.json`（`schemaVersion: "1.0"`、`source: "boss.zhipin.com"`、`jobs[]`）
-- 仅 `detail --template` 才有 JD 全文 `description`
+- 应用内用法：JD 洞察 → BOSS 扫码/短信登录 → 输关键词「拉取 JD」→「分析 JD」（每条 JD 拆技能 + 岗位需求）→「一键合入」
+- `boss-jobs.json` 导入入口已移除（登录态直接拉取即可）；`boss-cli` 的 `--template` 仍可在 CLI 侧离线使用，但应用不再提供导入入口
 
 ## 角色分工：用户端 / 管理端
 
@@ -132,7 +126,6 @@ node boss-cli.js search 安全架构师 --city 101010100 --template > boss-jobs.
 | GET | `/api/auth/me` | 登录 | 当前用户 |
 | POST | `/api/onboarding` | 登录（无档案） | 首次登录问卷：创建自己的档案并关联账号（已关联 → 409） |
 | POST | `/api/interest/result` | 登录 | 保存职业兴趣结果（只存一份 `interestResult`） |
-| POST | `/api/jd/import` | `skill:write` | 导入 BOSS 直聘 JD（boss-jobs schema v1.0，按 jobId 去重） |
 | POST | `/api/boss/jd/search` | `skill:write` | 用 BOSS 登录态按关键词搜 JD（BOSS 搜索接口）→ 自动入 `jds`（前 10 条带详情 description） |
 | POST | `/api/jd/analyze` | `skill:write` | 分析 JD → 技能 + 岗位要求；**配了 LLM（系统 → 模型配置）走 AI 分析**（返回 `mode: llm`），未配/失败降级规则（`mode: rule`） |
 | POST | `/api/jd/apply` | `skill:write` | 一键合入：词典 skills + 岗位 roles + 岗位矩阵 roleReqs（可带上一步分析结果 `{analysis}`） |

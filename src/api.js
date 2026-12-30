@@ -93,7 +93,6 @@ export const api = {
   // jd（BOSS 直聘招聘 JD → 词典/岗位）
   bossJdSearch: (body) => request("POST", "/api/boss/jd/search", body),
   bossCompanySearch: (body) => request("POST", "/api/boss/company/search", body),
-  importJd: (body) => request("POST", "/api/jd/import", body),
   analyzeJd: () => request("POST", "/api/jd/analyze"),
   applyJd: (analysis) => request("POST", "/api/jd/apply", analysis ? { analysis } : {}),
   // 我的采集凭据（每人填自己的 token）

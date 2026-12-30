@@ -1,6 +1,6 @@
 /**
  * BOSS 直聘招聘 JD → 技能词典 / 岗位 / 岗位技能矩阵（规则分析，不依赖 LLM）。
- * 输入：store.data.jds（由 POST /api/jd/import 导入，boss-jobs schema v1.0 归一化后的子集）
+ * 输入：store.data.jds（POST /api/boss/jd/search 拉取，归一化后的子集）
  */
 
 import { callLlm, parseJsonLoose } from "./ai.js";

@@ -476,24 +476,14 @@ test("账号：bootstrap 不泄露 users / sessions / pluginConfig；管理员�
   assert.equal(boot.me.username, "admin");
 });
 
-test("JD 导入 → 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", async () => {
-  const jds = {
-    schemaVersion: "1.0",
-    source: "boss.zhipin.com",
-    jobs: [
-      { jobId: "j1", title: "安全架构师", company: { name: "A" }, location: { cityName: "北京" }, salary: { raw: "50-80K" }, skills: ["云安全", "Kubernetes"], description: "负责云安全架构设计，熟悉 Kubernetes 与渗透测试" },
-      { jobId: "j2", title: "安全运营工程师", company: { name: "B" }, location: { cityName: "上海" }, skills: ["云安全"], description: "安全运营、应急响应、合规" },
-      { jobId: "j3", title: "后端开发工程师", company: { name: "C" }, skills: ["Go", "MySQL"], description: "Go 后端开发，微服务，MySQL" },
-      { jobId: "j4", title: "高级后端开发", company: { name: "D" }, skills: ["Go", "Redis"], description: "Go/Redis/微服务" },
-    ],
-  };
-
-  const denied = await req("POST", "/api/jd/import", jds, "employee");
-  assert.equal(denied.status, 403);
-
-  const imp = await req("POST", "/api/jd/import", jds, "admin");
-  assert.equal(imp.status, 200);
-  assert.equal(imp.json.data.added, 4);
+test("JD 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", async () => {
+  // 直接写入测试 store 的 jds（boss-jobs.json 导入入口已移除，日常走 BOSS 登录态拉取）
+  store.data.jds = [
+    { jobId: "j1", title: "安全架构师", company: "A", city: "北京", salary: "50-80K", experience: "", degree: "", skills: ["云安全", "Kubernetes"], description: "负责云安全架构设计，熟悉 Kubernetes 与渗透测试", url: "", fetchedAt: "" },
+    { jobId: "j2", title: "安全运营工程师", company: "B", city: "上海", salary: "", experience: "", degree: "", skills: ["云安全"], description: "安全运营、应急响应、合规", url: "", fetchedAt: "" },
+    { jobId: "j3", title: "后端开发工程师", company: "C", city: "", salary: "", experience: "", degree: "", skills: ["Go", "MySQL"], description: "Go 后端开发，微服务，MySQL", url: "", fetchedAt: "" },
+    { jobId: "j4", title: "高级后端开发", company: "D", city: "", salary: "", experience: "", degree: "", skills: ["Go", "Redis"], description: "Go/Redis/微服务", url: "", fetchedAt: "" },
+  ];
 
   const an = await req("POST", "/api/jd/analyze", undefined, "admin");
   assert.equal(an.status, 200);
@@ -512,7 +502,6 @@ test("JD 导入 → 分析 → 一键合入：词典 / 岗位 / 岗位矩阵", a
   assert.ok(boot.roles.some((r) => r.id === "sec"));
   assert.ok((boot.roleReqs.sec || []).some(([sid]) => sid === yun.id), "岗位矩阵应写入该技能");
   assert.ok(boot.audits.some((a) => a.action === "jd.apply"));
-  // JD 列表进 bootstrap
   assert.equal(boot.jds.length, 4);
 });
 

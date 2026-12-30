@@ -1030,35 +1030,6 @@ export function createApp(store) {
     };
   }
 
-  app.post("/api/jd/import", requirePerm("skill:write"), (req, res) => {
-    const parsed = z
-      .object({ jobs: z.array(z.any()).min(1).max(5000) })
-      .passthrough()
-      .safeParse(req.body);
-    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
-    const d = store.data;
-    d.jds = d.jds || [];
-    let added = 0;
-    let updated = 0;
-    for (const raw of parsed.data.jobs) {
-      const job = normalizeJd(raw);
-      if (!job.jobId && !job.title) continue;
-      if (!job.jobId) job.jobId = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      const idx = d.jds.findIndex((x) => x.jobId === job.jobId);
-      if (idx >= 0) {
-        d.jds[idx] = job;
-        updated++;
-      } else {
-        d.jds.push(job);
-        added++;
-      }
-    }
-    if (d.jds.length > 2000) d.jds = d.jds.slice(-2000);
-    store.audit(req.actor, "jd.import", "", `+${added} / ~${updated}（共 ${d.jds.length}）`);
-    store.save();
-    ok(res, { added, updated, total: d.jds.length });
-  });
-
   // 用 BOSS 登录态直接按关键词拉 JD（BOSS 搜索接口）→ 合并进 store.data.jds
   app.post("/api/boss/jd/search", requirePerm("skill:write"), async (req, res) => {
     const parsed = z

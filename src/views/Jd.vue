@@ -12,33 +12,8 @@ const perms = computed(() => {
 });
 const canWrite = computed(() => perms.value.includes("*") || perms.value.includes("skill:write"));
 
-const fileInput = ref(null);
 const analysis = ref(null);
 const busy = ref(false);
-
-async function onFile(e) {
-  const f = e.target.files && e.target.files[0];
-  e.target.value = "";
-  if (!f) return;
-  let data;
-  try {
-    data = JSON.parse(await f.text());
-  } catch {
-    return store.toast("文件不是合法 JSON", "error");
-  }
-  if (!data || !Array.isArray(data.jobs)) return store.toast("不是 boss-jobs 模板（缺 jobs）", "error");
-  busy.value = true;
-  try {
-    const out = await api.importJd(data);
-    store.toast(`已导入 JD：新增 ${out.added}，更新 ${out.updated}（共 ${out.total}）`, "ok");
-    analysis.value = null;
-    await store.load();
-  } catch (err) {
-    store.toast(err.message || "导入失败", "error");
-  } finally {
-    busy.value = false;
-  }
-}
 
 // BOSS 直聘登录（COE / 管理员：全局一份登录态，用于 JD 采集）—— 扫码 / 手机号验证码
 const showBossQr = ref(false);
@@ -204,15 +179,13 @@ async function apply() {
     <div class="page-head">
       <div>
         <h1>JD 洞察</h1>
-        <p class="sub">招聘 JD（BOSS 直聘 <code>boss-jobs.json</code>）→ 技能频次 + 岗位要求 → 一键合入 词典 / 岗位 / 岗位矩阵</p>
+        <p class="sub">招聘 JD（BOSS 直聘拉取）→ 每条 JD 拆技能 → 技能频次 + 岗位要求 → 一键合入 词典 / 岗位 / 岗位矩阵</p>
       </div>
       <div class="inline-actions" v-if="canWrite">
         <input v-model="jdKeyword" placeholder="搜索职位，如 安全架构师" style="width: 150px" @keyup.enter="searchJd" />
         <button class="btn primary small" :disabled="busy" @click="searchJd">拉取 JD</button>
         <input v-model="companyKeyword" placeholder="搜索公司，如 示例公司" style="width: 140px" @keyup.enter="searchCompany" />
         <button class="btn ghost small" :disabled="busy" @click="searchCompany">搜索公司</button>
-        <button class="btn ghost small" :disabled="busy" title="离线/批量：boss-cli --template 导出的 boss-jobs.json" @click="fileInput.click()">导入 JD（boss-jobs.json）</button>
-        <input ref="fileInput" type="file" accept=".json,application/json" style="display: none" @change="onFile" />
         <button class="btn ghost small" :disabled="busy" @click="openBossQr">BOSS 扫码登录</button>
         <button v-if="jds.length" class="btn primary small" :disabled="busy" @click="analyze">分析 JD</button>
         <button v-if="analysis" class="btn primary small" :disabled="busy" @click="apply">一键合入词典 / 岗位矩阵</button>
@@ -231,7 +204,7 @@ async function apply() {
 
     <div v-if="!jds.length" class="card">
       <p class="empty">
-        还没有 JD 数据 —— 先「BOSS 扫码登录」，再输关键词点「拉取 JD」自动抓（推荐）；或上传 <code>boss-cli --template</code> 导出的 <code>boss-jobs.json</code>。
+        还没有 JD 数据 —— 先「BOSS 扫码登录」，再输关键词点「拉取 JD」自动抓。
       </p>
     </div>
 

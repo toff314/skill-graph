@@ -7,8 +7,10 @@ import { levelOf } from "../helpers.js";
 const store = useAppStore();
 const D = computed(() => store.data);
 
+const SKILL_TYPES = ["技术", "知识", "技能"]; // O*NET 三型：Software Skills / Knowledge / Skills
 const q = ref("");
 const cat = ref("all");
+const type = ref("all");
 const sel = ref(null);
 
 const list = computed(() => {
@@ -16,6 +18,7 @@ const list = computed(() => {
   return D.value.skills.filter(
     (s) =>
       (cat.value === "all" || s.cat === cat.value) &&
+      (type.value === "all" || s.type === type.value) &&
       (!kw || s.name.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw) || s.def.toLowerCase().includes(kw))
   );
 });
@@ -49,21 +52,21 @@ async function rejectCandidate(c) {
 
 const showModal = ref(false);
 const editingId = ref(null);
-const form = ref({ name: "", cat: "云安全", def: "" });
+const form = ref({ name: "", cat: "云安全", def: "", type: "技术" });
 
 function openAdd() {
   editingId.value = null;
-  form.value = { name: "", cat: D.value.categories[0] || "云安全", def: "" };
+  form.value = { name: "", cat: D.value.categories[0] || "云安全", def: "", type: "技术" };
   showModal.value = true;
 }
 function openEdit() {
   if (!selected.value) return;
   editingId.value = selected.value.id;
-  form.value = { name: selected.value.name, cat: selected.value.cat, def: selected.value.def };
+  form.value = { name: selected.value.name, cat: selected.value.cat, def: selected.value.def, type: selected.value.type || "技术" };
   showModal.value = true;
 }
 async function save() {
-  const body = { name: form.value.name.trim(), cat: form.value.cat, def: form.value.def.trim() };
+  const body = { name: form.value.name.trim(), cat: form.value.cat, def: form.value.def.trim(), type: form.value.type };
   if (!body.name || !body.def) return store.toast("名称和定义必填", "error");
   if (editingId.value) {
     const out = await store.run(() => api.updateSkill(editingId.value, body), "技能已更新");
@@ -156,6 +159,10 @@ async function mergeSelected() {
           <option value="all">全部类别</option>
           <option v-for="c in D.categories" :key="c" :value="c">{{ c }}</option>
         </select>
+        <select v-model="type">
+          <option value="all">全部类型</option>
+          <option v-for="t in SKILL_TYPES" :key="t" :value="t">{{ t }}</option>
+        </select>
         <span class="spacer"></span>
         <span class="small muted">共 {{ list.length }} 个技能</span>
       </div>
@@ -163,7 +170,7 @@ async function mergeSelected() {
       <table class="dict-table">
         <thead>
           <tr>
-            <th>编号</th><th>技能名称</th><th>类别</th><th>定义</th><th>来源</th><th>人数</th>
+            <th>编号</th><th>技能名称</th><th>类别</th><th>类型</th><th>定义</th><th>来源</th><th>人数</th>
           </tr>
         </thead>
         <tbody>
@@ -171,6 +178,7 @@ async function mergeSelected() {
             <td class="mono">{{ s.id }}</td>
             <td><b>{{ s.name }}</b></td>
             <td><span class="tag">{{ s.cat }}</span></td>
+            <td><span class="tag">{{ s.type || "—" }}</span></td>
             <td class="small muted">{{ s.def }}</td>
             <td><span v-for="x in s.src || []" :key="x" class="tag">{{ x }}</span></td>
             <td>{{ owners(s.id) }}</td>
@@ -180,7 +188,7 @@ async function mergeSelected() {
 
       <div v-if="selected" class="mt14">
         <h3>
-          {{ selected.name }} <span class="mono">{{ selected.id }}</span>
+          {{ selected.name }} <span class="tag">{{ selected.type || "—" }}</span> <span class="mono">{{ selected.id }}</span>
           <button class="btn ghost small" @click="openEdit">编辑</button>
           <button class="btn danger small" @click="removeSkill">删除</button>
         </h3>
@@ -229,6 +237,12 @@ async function mergeSelected() {
           <label>类别</label>
           <select v-model="form.cat">
             <option v-for="c in D.categories" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>类型（O*NET 三型）</label>
+          <select v-model="form.type">
+            <option v-for="t in SKILL_TYPES" :key="t" :value="t">{{ t }}</option>
           </select>
         </div>
         <div class="form-row"><label>一句话定义</label><textarea v-model="form.def" rows="2"></textarea></div>

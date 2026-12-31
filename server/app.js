@@ -73,10 +73,12 @@ const projectUpdateSchema = z.object({
   status: z.string().trim().max(20).optional(),
   description: z.string().max(2000).optional(),
 });
+const SKILL_TYPES = ["技术", "知识", "技能"]; // O*NET 三型：Software Skills / Knowledge / Skills
 const skillCreateSchema = z.object({
   name: z.string().trim().min(1, "技能名称必填").max(60),
   cat: z.string().trim().min(1, "类别必填").max(30),
   def: z.string().trim().min(1, "定义必填").max(300),
+  type: z.enum(SKILL_TYPES).optional(),
   src: z.array(z.string()).max(6).optional(),
 });
 const skillUpdateSchema = skillCreateSchema.partial();
@@ -560,7 +562,7 @@ export function createApp(store) {
       const sim = findSimilarSkill(d, v.name);
       if (sim) return fail(res, 409, "CONFLICT", `与已有技能「${sim.skill.name}」(${sim.skill.id}) 相似（${sim.how}），请直接用已有技能或在其别名里加「${v.name}」`);
     }
-    const item = { id: nextSkillId(d.skills), name: v.name, cat: v.cat, def: v.def, src: v.src && v.src.length ? v.src : ["人工"] };
+    const item = { id: nextSkillId(d.skills), name: v.name, cat: v.cat, def: v.def, src: v.src && v.src.length ? v.src : ["人工"], ...(v.type ? { type: v.type } : {}) };
     d.skills.push(item);
     store.audit(req.actor, "skill.create", item.id, item.name);
     store.save();

@@ -136,6 +136,19 @@ test("skill delete is blocked when in use, allowed when unused", async () => {
   assert.equal(del.status, 200);
 });
 
+test("skill type（O*NET 三型：技术 / 知识 / 技能）可创建、可修改，非法值拒绝", async () => {
+  const created = await req("POST", "/api/skills", { name: "临时类型技能", cat: "通用能力", def: "仅用于测试", type: "知识" });
+  assert.equal(created.status, 200);
+  assert.equal(created.json.data.type, "知识");
+  const up = await req("PUT", `/api/skills/${created.json.data.id}`, { type: "技术" });
+  assert.equal(up.status, 200);
+  assert.equal(up.json.data.type, "技术");
+  const bad = await req("POST", "/api/skills", { name: "临时类型技能二", cat: "通用能力", def: "x", type: "乱填" });
+  assert.equal(bad.status, 400);
+  const del = await req("DELETE", `/api/skills/${created.json.data.id}`);
+  assert.equal(del.status, 200);
+});
+
 test("audit log records writes", async () => {
   const { json } = await req("GET", "/api/audits");
   assert.ok(json.data.length > 0);

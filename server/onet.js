@@ -337,10 +337,11 @@ export function roleBaseline(roleId, d) {
     }
   }
   for (const t of o.tech.get(soc) || []) {
-    if (!t.hot && !t.demand) continue;
+    // Hot Technology 是「全美所有职业招聘帖高频」，只有 In Demand 才是「该职业招聘帖高频」
+    if (!t.demand) continue;
     const aligned = aligns.some((a) => a.kind === "tech" && a.element === t.name);
     if (!aligned && !ruleTech.has(t.name)) continue;
-    addRows("tech", t.name, { importance: null, level: null, hot: !!t.hot, demand: !!t.demand, baseline: t.hot && t.demand ? 2 : 1 });
+    addRows("tech", t.name, { importance: null, level: null, hot: !!t.hot, demand: !!t.demand, baseline: t.hot ? 2 : 1 });
   }
   const diffMap = new Map();
   for (const it of items) {

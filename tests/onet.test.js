@@ -100,6 +100,17 @@ test("AC-002 onet: roleBaseline 产出 items 与 diffs（add / raise / keep / �
   assert.equal(roleBaseline("nope", d), null);
 });
 
+test("onet: tech 基线只认 In Demand（Hot 但非 In Demand 不进基线）", () => {
+  // Docker 在 15-1212.00 是 Hot=Y、In Demand=N → 不进基线
+  const sec = roleBaseline("sec", mini([{ skillId: "SK44", soc: "15-1212.00", element: "Docker", kind: "tech" }], []));
+  assert.ok(!sec.items.some((x) => x.element === "Docker"));
+  // Postman 在 15-1253.00 是 In Demand=Y、Hot=N → 进基线 L1
+  const d = { ...mini([{ skillId: "SK59", soc: "15-1253.00", element: "Postman", kind: "tech" }], []), roleReqs: { qa: [] } };
+  const pm = roleBaseline("qa", d).items.find((x) => x.element === "Postman");
+  assert.equal(pm.baseline, 1);
+  assert.equal(pm.action, "add");
+});
+
 test("AC-004 onet: applyBaseline 只升不降", () => {
   const diffs = [
     { skillId: "SK44", skill: "Kubernetes", baseline: 2 },

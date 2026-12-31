@@ -1,0 +1,321 @@
+STDOUT:
+1: /**
+2:  * O*NET 31.1 离线数据库读取层（server/data/onet/*.csv）。
+3:  * 免费数据（CC BY 4.0），无需 API Key；首次使用时懒加载并缓存。
+4:  */
+5: import fs from "node:fs";
+6: import path from "node:path";
+7: import { fileURLToPath } from "node:url";
+8: 
+9: const __dirname = path.dirname(fileURLToPath(import.meta.url));
+10: export const ONET_DIR = path.join(__dirname, "data", "onet");
+11: 
+12: const RIASEC = {
+13:   Realistic: "R",
+14:   Investigative: "I",
+15:   Artistic: "A",
+16:   Social: "S",
+17:   Enterprising: "E",
+18:   Conventional: "C",
+19: };
+20: 
+21: /** 最小 CSV 解析：支持引号、引号内逗号/换行、转义引号 */
+22: export function parseCsv(text) {
+23:   const rows = [];
+24:   let row = [];
+25:   let field = "";
+26:   let inQuotes = false;
+27:   for (let i = 0; i < text.length; i++) {
+28:     const ch = text[i];
+29:     if (inQuotes) {
+30:       if (ch === '"') {
+31:         if (text[i + 1] === '"') {
+32:           field += '"';
+33:           i++;
+34:         } else inQuotes = false;
+35:       } else field += ch;
+36:     } else if (ch === '"') inQuotes = true;
+37:     else if (ch === ",") {
+38:       row.push(field);
+39:       field = "";
+40:     } else if (ch === "\n") {
+41:       row.push(field);
+42:       rows.push(row);
+43:       row = [];
+44:       field = "";
+45:     } else if (ch !== "\r") field += ch;
+46:   }
+47:   if (field.length || row.length) {
+48:     row.push(field);
+49:     rows.push(row);
+50:   }
+51:   return rows;
+52: }
+53: 
+54: function readCsv(file) {
+55:   const p = path.join(ONET_DIR, file);
+56:   if (!fs.existsSync(p)) return [];
+57:   const rows = parseCsv(fs.readFileSync(p, "utf8"));
+58:   if (!rows.length) return [];
+59:   const header = rows[0];
+60:   const out = [];
+61:   for (let i = 1; i < rows.length; i++) {
+62:     const r = rows[i];
+63:     if (r.length !== header.length) continue;
+64:     const o = {};
+65:     for (let j = 0; j < header.length; j++) o[header[j]] = r[j];
+66:     out.push(o);
+67:   }
+68:   return out;
+69: }
+70: 
+71: let cache = null;
+72: 
+73: function topItems(map, n) {
+74:   return [...map.values()].sort((a, b) => b.importance - a.importance || b.level - a.level).slice(0, n);
+75: }
+76: 
+77: export function getOnet() {
+78:   if (cache) return cache;
+79: 
+80:   const occupations = new Map();
+81:   for (const r of readCsv("occupation_data.csv")) {
+82:     occupations.set(r["O*NET-SOC Code"], {
+83:       code: r["O*NET-SOC Code"],
+84:       title: r["Title"],
+85:       description: r["Description"] || "",
+86:     });
+87:   }
+88: 
+89:   // 技能（essential + transferable），按 Element Name 合并 Importance / Level
+90:   const skills = new Map();
+91:   const addRating = (rows, target) => {
+92:     for (const r of rows) {
+93:       const code = r["O*NET-SOC Code"];
+94:       const name = r["Element Name"];
+95:       if (!code || !name) continue;
+96:       let m = target.get(code);
+97:       if (!m) {
+98:         m = new Map();
+99:         target.set(code, m);
+100:       }
+101:       let item = m.get(name) || { name, importance: 0, level: 0 };
+102:       const val = Number(r["Data Value"]) || 0;
+103:       if (r["Scale Name"] === "Importance") item.importance = val;
+104:       else if (r["Scale Name"] === "Level") item.level = val;
+105:       m.set(name, item);
+106:     }
+107:   };
+108:   addRating(readCsv("essential_skills.csv"), skills);
+109:   addRating(readCsv("transferable_skills.csv"), skills);
+110: 
+111:   const knowledge = new Map();
+112:   addRating(readCsv("knowledge.csv"), knowledge);
+113: 
+114:   // 技术/软件技能
+115:   const tech = new Map();
+116:   for (const r of readCsv("software_skills.csv")) {
+117:     const code = r["O*NET-SOC Code"];
+118:     if (!code) continue;
+119:     let list = tech.get(code);
+120:     if (!list) {
+121:       list = [];
+122:       tech.set(code, list);
+123:     }
+124:     list.push({
+125:       name: r["Workplace Example"],
+126:       cat: r["Element Name"],
+127:       hot: r["Hot Technology"] === "Y",
+128:       demand: r["In Demand"] === "Y",
+129:     });
+130:   }
+131: 
+132:   // 任务
+133:   const tasks = new Map();
+134:   for (const r of readCsv("task_statements.csv")) {
+135:     const code = r["O*NET-SOC Code"];
+136:     if (!code) continue;
+137:     let list = tasks.get(code);
+138:     if (!list) {
+139:       list = [];
+140:       tasks.set(code, list);
+141:     }
+142:     list.push({ task: r["Task"], type: r["Task Type"] || "" });
+143:   }
+144: 
+145:   // 职业兴趣（RIASEC）
+146:   const interests = new Map();
+147:   for (const r of readCsv("career_interest_types.csv")) {
+148:     if (r["Scale ID"] !== "OI") continue;
+149:     const code = r["O*NET-SOC Code"];
+150:     const letter = RIASEC[r["Element Name"]];
+151:     if (!code || !letter) continue;
+152:     let m = interests.get(code);
+153:     if (!m) {
+154:       m = {};
+155:       interests.set(code, m);
+156:     }
+157:     m[letter] = Number(r["Data Value"]) || 0;
+158:   }
+159: 
+160:   cache = { occupations, skills, knowledge, tech, tasks, interests };
+161:   return cache;
+162: }
+163: 
+164: export function onetStats() {
+165:   const o = getOnet();
+166:   return {
+167:     occupations: o.occupations.size,
+168:     skills: o.skills.size,
+169:     knowledge: o.knowledge.size,
+170:     tech: o.tech.size,
+171:     tasks: o.tasks.size,
+172:     interests: o.interests.size,
+173:   };
+174: }
+175: 
+176: export function onetOccupation(code) {
+177:   const o = getOnet();
+178:   const base = o.occupations.get(code);
+179:   if (!base) return null;
+180:   const sk = o.skills.get(code) || new Map();
+181:   const kn = o.knowledge.get(code) || new Map();
+182:   return {
+183:     ...base,
+184:     skills: topItems(sk, 15),
+185:     knowledge: topItems(kn, 12),
+186:     tech: (o.tech.get(code) || []).slice(0, 40),
+187:     tasks: (o.tasks.get(code) || []).slice(0, 15),
+188:     interests: o.interests.get(code) || null,
+189:   };
+190: }
+191: 
+192: export function onetSearch(keyword, limit = 20) {
+193:   const o = getOnet();
+194:   const low = String(keyword || "").trim().toLowerCase();
+195:   if (!low) return [];
+196:   const hits = [];
+197:   for (const occ of o.occupations.values()) {
+198:     const t = occ.title.toLowerCase();
+199:     const d = (occ.description || "").toLowerCase();
+200:     let score = 0;
+201:     if (t === low) score += 10;
+202:     if (t.includes(low)) score += 5;
+203:     if (d.includes(low)) score += 1;
+204:     if (score) hits.push({ code: occ.code, title: occ.title, score });
+205:   }
+206:   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+207: }
+208: 
+209: /** 把 SOC 的 RIASEC 分数转成 O*NET 官方兴趣代码（前三字母） */
+210: export function onetInterestCode(code) {
+211:   const it = getOnet().interests.get(code);
+212:   if (!it) return null;
+213:   const letters = Object.entries(it)
+214:     .sort((a, b) => b[1] - a[1])
+215:     .slice(0, 3)
+216:     .map(([k]) => k)
+217:     .join("");
+218:   return { scores: it, code: letters };
+219: }
+220: 
+221: /**
+222:  * 在某个 SOC 的 Skills / Knowledge / Technology 中按关键词找要素。
+223:  * terms 可以是英文关键词列表（如 ["Critical Thinking", "Computers"]）。
+224:  */
+225: export function onetMatchElements(code, terms, { perType = 5 } = {}) {
+226:   const o = getOnet();
+227:   const list = (terms || []).map((x) => String(x).toLowerCase()).filter(Boolean);
+228:   if (!list.length) return { skills: [], knowledge: [], tech: [] };
+229:   const match = (arr) => arr.filter((x) => list.some((t) => String(x.name || x).toLowerCase().includes(t)));
+230:   const sk = topItems(o.skills.get(code) || new Map(), 50);
+231:   const kn = topItems(o.knowledge.get(code) || new Map(), 50);
+232:   const tech = (o.tech.get(code) || []).filter((x) => list.some((t) => x.name.toLowerCase().includes(t)));
+233:   return {
+234:     skills: match(sk).slice(0, perType).map((x) => x.name),
+235:     knowledge: match(kn).slice(0, perType).map((x) => x.name),
+236:     tech: tech.slice(0, perType).map((x) => x.name),
+237:   };
+238: }
+239: 
+240: /** 生成「O*NET 引用」条目（写入技能词典 refs） */
+241: export function onetRef(code, parts = {}) {
+242:   const occ = getOnet().occupations.get(code);
+243:   if (!occ) return null;
+244:   const secs = [];
+245:   const label = { skills: "Skills", knowledge: "Knowledge", tech: "Technology Skills", tasks: "Tasks" };
+246:   for (const k of ["skills", "knowledge", "tech", "tasks"]) {
+247:     if (parts[k] && parts[k].length) secs.push(`${label[k]}: ${parts[k].join("；")}`);
+248:   }
+249:   return {
+250:     t: "O*NET",
+251:     text: `${code} ${occ.title}${secs.length ? " — " + secs.join("；") : ""}`,
+252:     url: `https://www.onetonline.org/link/summary/${code}`,
+253:   };
+254: }
+255: 
+256: /** 岗位 → O*NET-SOC 职业（静态 6 条） */
+257: export const ROLE_SOC = {
+258:   sec: "15-1212.00",
+259:   qa: "15-1253.00",
+260:   frontend: "15-1254.00",
+261:   backend: "15-1252.00",
+262:   ops: "15-1244.00",
+263:   pm: "15-1299.09",
+264: };
+265: 
+266: /** 中文技能名 → O*NET 要素英文名（规则词表，命中后仍需 COE 确认） */
+267: export const ZH_ELEMENT = {
+268:   需求分析: ["Systems Analysis"],
+269:   技术方案: ["Technology Design"],
+270:   网络诊断: ["Troubleshooting"],
+271:   产品设计: ["Design"],
+272:   项目管理: ["Management of Personnel Resources"],
+273: };
+274: 
+275: /** O*NET Level（0–7）→ 我方 L1–L5 */
+276: export function elementLevel(level) {
+277:   const n = Math.round(((Number(level) || 0) / 7) * 5);
+278:   return Math.min(5, Math.max(1, n));
+279: }
+280: 
+281: /** 各表要素条数（概览页统计用） */
+282: export function onetTotals() {
+283:   const o = getOnet();
+284:   let skills = 0, knowledge = 0, tech = 0, tasks = 0;
+285:   for (const m of o.skills.values()) skills += m.size;
+286:   for (const m of o.knowledge.values()) knowledge += m.size;
+287:   for (const l of o.tech.values()) tech += l.length;
+288:   for (const l of o.tasks.values()) tasks += l.length;
+289:   return { occupations: o.occupations.size, skills, knowledge, tech, tasks };
+290: }
+291: 
+292: /**
+293:  * 岗位基线：该岗位 SOC 的 O*NET 要素 → 我方 L 级 → 与 roleReqs 比对
+294:  * 返回 { soc: {code, title, description}, items, diffs }；roleId 不在 ROLE_SOC 返回 null
+295:  */
+296: export function roleBaseline(roleId, d) {
+297:   const soc = ROLE_SOC[roleId];
+298:   if (!soc) return null;
+299:   const o = getOnet();
+300:   const occ = o.occupations.get(soc) || { code: soc, title: "", description: "" };
+301:   const aligns = (d.onetAlign || []).filter((a) => a.soc === soc);
+302:   const reqs = new Map((d.roleReqs?.[roleId] || []).map(([sid, lv]) => [sid, lv]));
+303:   const names = new Map((d.skills || []).map((s) => [s.id, s.name]));
+304:   const byName = new Map();
+305:   for (const s of d.skills || []) {
+306:     for (const n of [s.name, ...(s.aliases || [])]) if (n) byName.set(String(n).toLowerCase(), s.id);
+307:   }
+308:   const ruleTech = new Set();
+309:   for (const t of o.tech.get(soc) || []) if (byName.has(String(t.name).toLowerCase())) ruleTech.add(t.name);
+310: 
+311:   const items = [];
+312:   const addRows = (kind, element, meta) => {
+313:     const hits = aligns.filter((a) => a.kind === kind && a.element === element);
+314:     if (!hits.length) {
+315:       items.push({ kind, element, ...meta, skillId: null, skill: null, ours: -1, action: null });
+316:       return;
+317:     }
+318:     for (const a of hits) {
+319:       const cur = reqs.get(a.skillId);
+320:       const our = cur === undefined ? 0 : cur;

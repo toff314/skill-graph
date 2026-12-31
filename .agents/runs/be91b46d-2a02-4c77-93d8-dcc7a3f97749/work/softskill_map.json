@@ -1,0 +1,140 @@
+[
+ {
+  "id": "SK85",
+  "name": "批判性思维",
+  "el": "Critical Thinking",
+  "socs": [
+   "sec",
+   "qa",
+   "frontend",
+   "backend",
+   "ops",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK86",
+  "name": "阅读理解",
+  "el": "Reading Comprehension",
+  "socs": [
+   "sec",
+   "qa",
+   "frontend",
+   "backend",
+   "ops",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK87",
+  "name": "积极倾听",
+  "el": "Active Listening",
+  "socs": [
+   "sec",
+   "qa",
+   "frontend",
+   "ops",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK88",
+  "name": "书面表达",
+  "el": "Writing",
+  "socs": [
+   "sec",
+   "qa",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK89",
+  "name": "口头表达",
+  "el": "Speaking",
+  "socs": [
+   "sec",
+   "qa",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK90",
+  "name": "复杂问题解决",
+  "el": "Complex Problem Solving",
+  "socs": [
+   "sec",
+   "frontend",
+   "ops"
+  ]
+ },
+ {
+  "id": "SK91",
+  "name": "判断与决策",
+  "el": "Judgment and Decision Making",
+  "socs": [
+   "backend",
+   "ops",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK92",
+  "name": "监控与评估",
+  "el": "Monitoring",
+  "socs": [
+   "qa",
+   "ops",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK93",
+  "name": "主动学习",
+  "el": "Active Learning",
+  "socs": [
+   "frontend",
+   "backend"
+  ]
+ },
+ {
+  "id": "SK94",
+  "name": "系统评估",
+  "el": "Systems Evaluation",
+  "socs": [
+   "ops",
+   "pm"
+  ]
+ },
+ {
+  "id": "SK95",
+  "name": "协调协作",
+  "el": "Coordination",
+  "socs": [
+   "pm"
+  ]
+ },
+ {
+  "id": "SK96",
+  "name": "时间管理",
+  "el": "Time Management",
+  "socs": [
+   "pm"
+  ]
+ },
+ {
+  "id": "SK97",
+  "name": "运营分析",
+  "el": "Operations Analysis",
+  "socs": [
+   "frontend"
+  ]
+ },
+ {
+  "id": "SK98",
+  "name": "运行监控",
+  "el": "Operations Monitoring",
+  "socs": [
+   "ops"
+  ]
+ }
+]

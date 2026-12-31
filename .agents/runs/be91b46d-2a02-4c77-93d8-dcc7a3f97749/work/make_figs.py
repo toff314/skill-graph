@@ -65,7 +65,7 @@ for lv in range(6):
     ax.bar(cats, vals, bottom=bottom, color=lv_colors[lv], label=("未掌握" if lv == 0 else "L%d" % lv), edgecolor="white")
     bottom = [b + v for b, v in zip(bottom, vals)]
 ax.set_ylabel("技能条目数（人 × 技能）")
-ax.set_title("14 名成员 75 项技能的能力等级分布（按类别）")
+ax.set_title("14 名成员的能力等级分布（按类别）")
 ax.legend(ncol=6, loc="upper right", fontsize=8.5, frameon=False)
 ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()

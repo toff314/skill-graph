@@ -1,0 +1,201 @@
+STDOUT:
+1: ---
+2: spec_slug: onet-baseline
+3: status: confirmed
+4: date: 2026-12-30
+5: ---
+6: # O*NET 接入设计 V2（技能锚点 + 岗位基线 + 兴趣匹配）
+7: 
+8: - 日期：2026-12-30
+9: - 状态：待评审（V2：按「系统 / 论文有效增益」收窄）
+10: - 相对 V1 的变更：
+11:   - **砍**：职责模板（tasks）、`work_activities`、LLM 候选生成（`/api/onet/anchors/suggest` + `onetSuggest`）
+12:   - **加**：兴趣测评 tab 的 `hasPlugin("onet")` 门控；岗位兴趣码 `roleHints` 改用 O*NET `career_interest_types` 推导
+13:   - 接口 7 → 5 个
+14: 
+15: ## 0. 为什么只做这些（价值取舍）
+16: 
+17: | 能力 | 系统谁用 | 论文撑哪句 | 判定 |
+18: |---|---|---|---|
+19: | 技能锚点（规则候选 → COE 确认 → `skill.refs`） | 词典 O*NET 出处 5 条 → 可覆盖技术栈 | §5.9「O*NET 锚点」、F1、表 6 | 做 |
+20: | 岗位基线对照 + 一键合入 | COE 建岗位矩阵有外部参照、可采纳 | 表 6「岗位匹配」 | 做 |
+21: | 兴趣测评插件门控 | 兑现「插件驱动界面」 | §5.10「没装 onet 就看不到职业兴趣测评」 | 做（补齐） |
+22: | 岗位兴趣码改 O*NET 推导 | `roleHints` 不再手写 | 表 6「岗位匹配」有数据依据 | 做（补齐） |
+23: | 职责模板 tasks / activities | 系统没有岗位说明书 / 写 JD 的消费点 | 论文没提 | **砍** |
+24: | `work_activities` | 最泛（Getting Information 等），无消费 | 无 | **砍** |
+25: | LLM 候选生成 | 对齐本就稀疏，规则同名 + 词表够 | 无 | **砍** |
+26: 
+27: > 已接受的经验规则：`tech` 的 L 换算（`Hot && In Demand → L2`，`Hot || In Demand → L1`）不是 O*NET 官方量表，文档与页面口径都写明「经验规则」。
+28: 
+29: ## 背景
+30: 
+31: - 8 张 O*NET 31.1 CSV（约 35MB，CC BY 4.0）已在 `server/data/onet/`，读取层 `server/onet.js` 已实现但 `server/app.js` 未引用（只有 `tests/onet.test.js` 在用）。
+32: - 系统里已用 O*NET 衍生内容的只有：RIASEC 兴趣测评（`server/data/interest.json`，`roleHints` 手写）与 5 条静态 `skill.refs`。
+33: - 本次把 O*NET 真正接到运行时，作为**职业标准侧**参照（BOSS JD 洞察 = 市场侧，二者不互相替代）。
+34: 
+35: ## 非目标（本次不做）
+36: 
+37: - 不改论文与交付文档（完成后如需同步另行处理）
+38: - 不改 `interest.json` 的题目 / 维度 / 量表（只改 `roleHints` 的来源）
+39: - 岗位→SOC 映射不做界面编辑（改常量）
+40: - 不改 `skill.levels` 的 5 级描述文字
+41: - 不改任何 JD / BOSS 流程与数据
+42: 
+43: ## 1. 映射与基线算法
+44: 
+45: ### 1.1 岗位 → O*NET 职业（静态 6 条）
+46: 
+47: 常量 `ROLE_SOC`，写在 `server/onet.js`：
+48: 
+49: | roleId | 岗位 | SOC | O*NET 职业 |
+50: |---|---|---|---|
+51: | sec | 安全研究 | 15-1212.00 | Information Security Analysts |
+52: | qa | 测试 | 15-1253.00 | Software Quality Assurance Analysts and Testers |
+53: | frontend | 前端开发 | 15-1254.00 | Web Developers |
+54: | backend | 后端开发 | 15-1252.00 | Software Developers |
+55: | ops | 运维/交付 | 15-1244.00 | Network and Computer Systems Administrators |
+56: | pm | 产品/项目管理 | 15-1299.09 | Information Technology Project Managers |
+57: 
+58: > 映射是近似（O*NET 没有「安全研究」「产品/项目管理」的精确对应）；pm 取 IT Project Managers（15-1299.09），比 Project Management Specialists（13-1082.00）更贴近 IT 语境。
+59: 
+60: ### 1.2 对齐（O*NET 要素 ↔ 我方技能）
+61: 
+62: 要素三类（`kind`）：
+63: - `skill`：`essential_skills` + `transferable_skills` 合并（按 Element Name 合并 Importance/Level）
+64: - `knowledge`：`knowledge.csv`
+65: - `tech`：`software_skills.csv` 的 `Workplace Example`（带 Hot Technology / In Demand 标记）
+66: 
+67: **规则候选（不落盘，实时算）**：
+68: - **tech 同名**：6 个 SOC 的 `tech` 条目中，`Workplace Example` 与 `skill.name` 或 `skill.aliases` 同名（忽略大小写）→ `{skillId, soc, element, kind:"tech", hot, demand, source:"rule"}`
+69:   - 例：`Go` ↔ SK03 Golang（别名 Go）、`Kubernetes` ↔ SK44、`PostgreSQL` ↔ SK08
+70: - **中文词表 `ZH_ELEMENT`**：中文技能名 → O*NET 要素英文名（写在 `server/onet.js`）：需求分析→`Systems Analysis`；技术方案→`Technology Design`；网络诊断→`Troubleshooting`；产品设计→`Design`；项目管理→`Management of Personnel Resources`。该 SOC 的 `skill` / `knowledge` 里有该要素即命中
+71: 
+72: **确认后才生效**：
+73: - COE 点「确认」→ `POST /api/onet/anchors/confirm` → 写 `db.onetAlign`（唯一键 `skillId|soc|element|kind`）
+74: - 同时写 `skill.refs`：`{t:"O*NET", text:"15-1252 Software Developers — Skills: Programming", url:"https://www.onetonline.org/link/summary/15-1252.00"}`
+75:   - `text` 中 SOC 去 `.00` 尾缀（与现有 5 条 refs 一致）；`kind→label`：skill→`Skills`、knowledge→`Knowledge`、tech→`Technology`
+76: - 审计 `onet.anchor.confirm`；重复确认同一条不重复写
+77: 
+78: **db 新增字段**：
+79: 
+80: ```
+81: onetAlign: [{ skillId, soc, element, kind, source, by, at }]   // 已确认，基线差异只认这份
+82: ```
+83: 
+84: ### 1.3 基线换算与差异
+85: 
+86: **纳入基线的要素**（某岗位的 SOC）：
+87: - `skill` / `knowledge`：`Importance ≥ 3.5`
+88: - `tech`：`Hot || In Demand`，且（规则同名命中词典 或 已被 COE 确认对齐）
+89: 
+90: **L 级换算**
+91: - `skill` / `knowledge`：`baseline = clamp(1, 5, round(Level / 7 * 5))`（Level 为 O*NET 0–7 量表；例 Programming 4.12 → L3、Systems Analysis 3.88 → L3）
+92: - `tech`：`Hot && In Demand → 2`；`Hot || In Demand → 1`（经验规则）
+93: 
+94: **行结构（`items`）**
+95: 
+96: ```
+97: { kind, element, importance, level, hot, demand, baseline,
+98:   skillId, skill,   // 已确认对齐的我方技能；未对齐为 null
+99:   ours,             // roleReqs[role] 当前等级；-1 = 未要求
+100:   action }          // "add" | "raise" | "keep" | null（未对齐）
+101: ```
+102: 
+103: - 一个要素对齐多个技能 → 每个 `(element, skillId)` 一行；未对齐的要素给一行 `skillId=null, action=null`（只读展示）
+104: - `ours` 未要求时按 0 比较：`0 → add`、`baseline > ours → raise`、否则 `keep`
+105: - `diffs = items.filter(action === "add" || action === "raise")`
+106: 
+107: **合入（只升不降）**
+108: - body `{skillIds: []}`；服务端按当前 `onetAlign` 重算 `baseline`（不信客户端传的等级）
+109: - `newLevel = max(ours, baseline)`；`ours===0 → added`，`baseline>ours → raised`，否则 `skipped`
+110: - 写 `roleReqs[roleId]`（新技能追加末尾），审计 `onet.baseline.apply`
+111: 
+112: ### 1.4 岗位兴趣码改 O*NET 推导
+113: 
+114: - `GET /api/bootstrap` 里 `interest: loadInterest()` 改为：**已装 onet 插件时**用 `onetInterestCode(ROLE_SOC[rid]).code.split("")` 生成 `roleHints`（3 字母），覆盖 `interest.json` 里的手写 `roleHints`；未装时保持文件原值（回退）
+115: - 推导结果（31.1 数据）：sec `CIR`、qa `ICR`、frontend `CIA`、backend `ICR`、ops `CRI`、pm `ECI`
+116: - `Interest.vue` / `Profile.vue` 不改：它们只读 `roleHints` 数组，按「维度得分均值」算匹配分（3 字母时自动变 3 维均值）
+117: 
+118: ## 2. 后端接口与数据
+119: 
+120: ### 2.0 通用约定
+121: 
+122: - 全部 `/api/onet/*` 先检查 `(store.data.pluginInstalled || []).includes("onet")`，否则 400 `ONET_NOT_INSTALLED`
+123: - 读接口：登录即可；写接口：`requirePerm("skill:write")`（COE / admin）
+124: - 响应沿用 `ok(res, data)` / `fail(res, 400, "VALIDATION", msg)`，zod 校验入参
+125: - `server/app.js` 顶部正式 `import` `server/onet.js`
+126: 
+127: ### 2.1 接口表（5 个）
+128: 
+129: | 方法 | 路径 | 作用 | 权限 |
+130: |---|---|---|---|
+131: | GET | `/api/onet/overview` | 统计 + 6 岗位摘要 | 登录 |
+132: | GET | `/api/onet/baseline/:roleId` | 基线表 `items` + `diffs` | 登录 |
+133: | POST | `/api/onet/baseline/:roleId/apply` | 合入（只升不降） | skill:write |
+134: | GET | `/api/onet/anchors` | `confirmed` + `candidates` | 登录 |
+135: | POST | `/api/onet/anchors/confirm` | 确认对齐 → 写 `onetAlign` + `skill.refs` | skill:write |
+136: 
+137: ### 2.2 关键响应结构
+138: 
+139: **`GET /api/onet/overview`**
+140: 
+141: ```json
+142: {
+143:   "stats": { "occupations": 1016, "skills": 31850, "knowledge": 30030, "tech": 31821, "tasks": 18838 },
+144:   "roles": [{ "id": "backend", "name": "后端开发", "soc": "15-1252.00", "title": "Software Developers", "diffs": 3 }],
+145:   "align": { "confirmed": 5, "candidates": 25 }
+146: }
+147: ```
+148: 
+149: - `stats` 为各表要素条数（skill 是 essential+transferable 合并后条数）；示例值是 31.1 数据实算，**运行时算，不得写死**
+150: - `roles[].diffs` = 当前该岗位可合入的 `diffs.length`（未确认对齐时为 0）
+151: 
+152: **`GET /api/onet/baseline/:roleId`**
+153: 
+154: ```json
+155: {
+156:   "role": { "id": "backend", "name": "后端开发" },
+157:   "soc": { "code": "15-1252.00", "title": "Software Developers", "description": "..." },
+158:   "items": [{ "kind": "skill", "element": "Programming", "importance": 4.0, "level": 4.12,
+159:               "hot": false, "demand": false, "baseline": 3,
+160:               "skillId": null, "skill": null, "ours": -1, "action": null }],
+161:   "diffs": [{ "kind": "tech", "element": "Kubernetes", "importance": null, "level": null,
+162:               "hot": true, "demand": true, "baseline": 2,
+163:               "skillId": "SK44", "skill": "Kubernetes", "ours": -1, "action": "add" }]
+164: }
+165: ```
+166: 
+167: - `roleId` 不在 `ROLE_SOC` → 400 `VALIDATION`「该岗位还没有 O*NET 映射」
+168: - `diffs` = `items` 里 `action` 为 `add` / `raise` 的行（字段一致）
+169: - `ours = -1` 表示 `roleReqs` 里没有该技能
+170: 
+171: **`POST /api/onet/baseline/:roleId/apply`**，body `{ "skillIds": ["SK44", "SK37"] }`
+172: 
+173: ```json
+174: { "added": [{ "skillId": "SK44", "skill": "Kubernetes", "from": 0, "to": 2 }], "raised": [], "skipped": 1 }
+175: ```
+176: 
+177: - `skillIds` 必须是当前 `diffs` 里的技能，否则 400 `VALIDATION`
+178: - 审计 `onet.baseline.apply`，detail 例：`backend 新增 1 / 提升 0：SK44 Kubernetes L2`
+179: 
+180: **`GET /api/onet/anchors`**
+181: 
+182: ```json
+183: {
+184:   "confirmed": [{ "skillId": "SK05", "skill": "MySQL", "soc": "15-1252.00", "title": "Software Developers",
+185:                   "element": "MySQL", "kind": "tech", "by": "coe", "at": "..." }],
+186:   "candidates": [{ "skillId": "SK44", "skill": "Kubernetes", "soc": "15-1252.00", "title": "Software Developers",
+187:                    "element": "Kubernetes", "kind": "tech", "hot": true, "demand": true, "source": "rule" }]
+188: }
+189: ```
+190: 
+191: - `candidates` = 规则候选（实时算），剔除已确认的
+192: 
+193: **`POST /api/onet/anchors/confirm`**，body `{ "skillId": "SK44", "soc": "15-1252.00", "element": "Kubernetes", "kind": "tech", "source": "rule" }`
+194: 
+195: ```json
+196: { "align": { "skillId": "SK44", "soc": "15-1252.00", "element": "Kubernetes", "kind": "tech", "source": "rule", "by": "coe", "at": "..." },
+197:   "ref": { "t": "O*NET", "text": "15-1252 Software Developers — Technology: Kubernetes", "url": "https://www.onetonline.org/link/summary/15-1252.00" } }
+198: ```
+199: 
+200: - 校验：技能存在、`soc` 在 `ROLE_SOC` 里、`element` 在该 SOC 的对应 `kind` 集合里 → 否则 400 `VALIDATION`

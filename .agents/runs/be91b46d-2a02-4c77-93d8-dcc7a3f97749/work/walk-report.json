@@ -1,0 +1,439 @@
+[
+ {
+  "h1": "概览",
+  "tabs": [],
+  "rows": 0,
+  "cards": 10,
+  "empties": [],
+  "bodyLen": 3630,
+  "name": "01-overview",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "我的技能档案",
+  "tabs": [
+   "技能档案*",
+   "职业兴趣"
+  ],
+  "rows": 0,
+  "cards": 10,
+  "empties": [],
+  "bodyLen": 3761,
+  "name": "02-profile",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "职业兴趣测评",
+  "tabs": [
+   "技能档案",
+   "职业兴趣*"
+  ],
+  "rows": 0,
+  "cards": 2,
+  "empties": [],
+  "bodyLen": 514,
+  "name": "03-interest",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "团队技能地图",
+  "tabs": [
+   "技能地图*",
+   "技能图谱",
+   "战略视角",
+   "战略规划",
+   "技能审核"
+  ],
+  "rows": 0,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 2558,
+  "name": "04-heatmap",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "技能图谱",
+  "tabs": [
+   "技能地图",
+   "技能图谱*",
+   "战略视角",
+   "战略规划",
+   "技能审核"
+  ],
+  "rows": 0,
+  "cards": 3,
+  "empties": [
+   "点击图中的节点查看详情（人 / 技能 / 项目）"
+  ],
+  "bodyLen": 1666,
+  "name": "05-graph",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "",
+  "tabs": [
+   "技能地图",
+   "技能图谱",
+   "战略视角*",
+   "战略规划",
+   "技能审核"
+  ],
+  "rows": 7,
+  "cards": 4,
+  "empties": [],
+  "bodyLen": 2220,
+  "name": "06-strategy",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "",
+  "tabs": [
+   "技能地图",
+   "技能图谱",
+   "战略视角",
+   "战略规划*",
+   "技能审核"
+  ],
+  "rows": 7,
+  "cards": 3,
+  "empties": [],
+  "bodyLen": 786,
+  "name": "07-plan",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "",
+  "tabs": [
+   "技能地图",
+   "技能图谱",
+   "战略视角",
+   "战略规划",
+   "技能审核*"
+  ],
+  "rows": 54,
+  "cards": 2,
+  "empties": [],
+  "bodyLen": 4749,
+  "name": "08-review",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "排兵布阵",
+  "tabs": [],
+  "rows": 0,
+  "cards": 5,
+  "empties": [],
+  "bodyLen": 12602,
+  "name": "09-staffing",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "绩效闭环",
+  "tabs": [],
+  "rows": 0,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 1639,
+  "name": "10-perf-goal",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "绩效闭环",
+  "tabs": [],
+  "rows": 0,
+  "cards": 5,
+  "empties": [],
+  "bodyLen": 1611,
+  "name": "11-perf-process",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "绩效闭环",
+  "tabs": [],
+  "rows": 0,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 672,
+  "name": "12-perf-review",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "绩效闭环",
+  "tabs": [],
+  "rows": 0,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 1426,
+  "name": "13-perf-retro",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "职位与技能",
+  "tabs": [
+   "岗位*",
+   "JD 洞察",
+   "技能词典",
+   "任职资格",
+   "O*NET 基准"
+  ],
+  "rows": 55,
+  "cards": 6,
+  "empties": [],
+  "bodyLen": 1273,
+  "name": "14-jobs",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "JD 洞察",
+  "tabs": [
+   "岗位",
+   "JD 洞察*",
+   "技能词典",
+   "任职资格",
+   "O*NET 基准"
+  ],
+  "rows": 29,
+  "cards": 3,
+  "empties": [],
+  "bodyLen": 3608,
+  "name": "15-jobs-jd",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "技能词典",
+  "tabs": [
+   "岗位",
+   "JD 洞察",
+   "技能词典*",
+   "任职资格",
+   "O*NET 基准"
+  ],
+  "rows": 75,
+  "cards": 2,
+  "empties": [],
+  "bodyLen": 3833,
+  "name": "16-jobs-dict",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "任职资格标准",
+  "tabs": [
+   "岗位",
+   "JD 洞察",
+   "技能词典",
+   "任职资格*",
+   "O*NET 基准"
+  ],
+  "rows": 9,
+  "cards": 7,
+  "empties": [],
+  "bodyLen": 2452,
+  "name": "17-jobs-grade",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "O*NET 基准 O*NET 31.1 离线库 · CC BY 4.0",
+  "tabs": [
+   "岗位",
+   "JD 洞察",
+   "技能词典",
+   "任职资格",
+   "O*NET 基准*",
+   "安全研究 · 差异 0*",
+   "测试 · 差异 0",
+   "前端开发 · 差异 0",
+   "后端开发 · 差异 0",
+   "运维/交付 · 差异 2",
+   "产品/项目管理 · 差异 0",
+   "岗位基线*",
+   "技能锚点候选"
+  ],
+  "rows": 21,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 1721,
+  "name": "18-jobs-onet-baseline",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "O*NET 基准 O*NET 31.1 离线库 · CC BY 4.0",
+  "tabs": [
+   "岗位",
+   "JD 洞察",
+   "技能词典",
+   "任职资格",
+   "O*NET 基准*",
+   "安全研究 · 差异 0*",
+   "测试 · 差异 0",
+   "前端开发 · 差异 0",
+   "后端开发 · 差异 0",
+   "运维/交付 · 差异 2",
+   "产品/项目管理 · 差异 0",
+   "岗位基线",
+   "技能锚点候选*"
+  ],
+  "rows": 109,
+  "cards": 2,
+  "empties": [],
+  "bodyLen": 10205,
+  "name": "19-jobs-onet-anchors",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "插件 数据源接入 · 奇安信",
+  "tabs": [
+   "插件*",
+   "模型配置",
+   "账号管理",
+   "组织架构",
+   "审计日志"
+  ],
+  "rows": 0,
+  "cards": 10,
+  "empties": [],
+  "bodyLen": 2393,
+  "name": "20-sys-plugins",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "模型配置 LLM API（Anthropic 兼容）",
+  "tabs": [
+   "插件",
+   "模型配置*",
+   "账号管理",
+   "组织架构",
+   "审计日志"
+  ],
+  "rows": 0,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 246,
+  "name": "21-sys-llm",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "",
+  "tabs": [
+   "插件",
+   "模型配置",
+   "账号管理*",
+   "组织架构",
+   "审计日志"
+  ],
+  "rows": 8,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 6893,
+  "name": "22-sys-users",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "",
+  "tabs": [
+   "插件",
+   "模型配置",
+   "账号管理",
+   "组织架构*",
+   "审计日志"
+  ],
+  "rows": 184,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 265379,
+  "name": "23-sys-org",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "审计日志",
+  "tabs": [
+   "插件",
+   "模型配置",
+   "账号管理",
+   "组织架构",
+   "审计日志*"
+  ],
+  "rows": 165,
+  "cards": 3,
+  "empties": [],
+  "bodyLen": 12311,
+  "name": "24-sys-audit",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "概览",
+  "tabs": [],
+  "rows": 0,
+  "cards": 10,
+  "empties": [],
+  "bodyLen": 3618,
+  "name": "e01-overview",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "我的技能档案",
+  "tabs": [
+   "技能档案*",
+   "职业兴趣"
+  ],
+  "rows": 0,
+  "cards": 10,
+  "empties": [],
+  "bodyLen": 3594,
+  "name": "e02-profile",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "职业兴趣测评",
+  "tabs": [
+   "技能档案",
+   "职业兴趣*"
+  ],
+  "rows": 0,
+  "cards": 2,
+  "empties": [],
+  "bodyLen": 502,
+  "name": "e03-interest",
+  "status": 200,
+  "errors": []
+ },
+ {
+  "h1": "团队技能地图",
+  "tabs": [
+   "技能地图*",
+   "技能图谱"
+  ],
+  "rows": 0,
+  "cards": 1,
+  "empties": [],
+  "bodyLen": 2531,
+  "name": "e04-heatmap",
+  "status": 200,
+  "errors": []
+ }
+]

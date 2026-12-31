@@ -119,11 +119,19 @@ const counts = computed(() => {
   return { verified, pending, self };
 });
 
+// 技能树按类别分组：items = 本人已评估的技能，pending = 该类别下词典里本人尚未评估的技能（灰色占位）
 const groups = computed(() =>
   D.value.categories
-    .map((c) => ({ c, items: Object.keys(person.value.skills || {}).filter((sid) => skillOf(D.value, sid).cat === c) }))
-    .filter((g) => g.items.length)
+    .map((c) => {
+      const all = D.value.skills.filter((s) => s.cat === c);
+      const mine = Object.keys(person.value.skills || {}).filter((sid) => skillOf(D.value, sid).cat === c);
+      return { c, items: mine, pending: all.filter((s) => !(person.value.skills || {})[s.id]).map((s) => s.id) };
+    })
+    .filter((g) => g.items.length || g.pending.length)
 );
+function pendingTip(sid) {
+  store.toast(`「${skillOf(D.value, sid).name}」尚未评估：可由主管 / COE 在该成员档案中补充评估`, "default");
+}
 
 // 职级（P/T）→ 期望的技能等级（草案映射，需 COE 确认）
 const gradeExpect = computed(() => {
@@ -538,7 +546,10 @@ const spark = computed(() => {
         <h3>技能树 <span class="hint">🎯 = 想升级的成长目标</span></h3>
         <div class="skill-tree">
           <div v-for="g in groups" :key="g.c" class="tg">
-            <div class="tg-title"><span>{{ g.c }}</span><span>{{ g.items.length }}</span></div>
+            <div class="tg-title">
+              <span>{{ g.c }}</span>
+              <span>{{ g.items.length }}<template v-if="g.pending.length"> · 未评估 {{ g.pending.length }}</template></span>
+            </div>
             <div class="sk-nodes">
               <div
                 v-for="sid in g.items"
@@ -560,6 +571,19 @@ const spark = computed(() => {
                   </div>
                   <div class="sk-score small muted">{{ Math.round(person.skills[sid].score || 0) }} 分</div>
                   <div class="xpbar"><i :style="{ width: Math.min(100, person.skills[sid].score || 0) + '%' }"></i></div>
+                </div>
+              </div>
+              <div
+                v-for="sid in g.pending"
+                :key="sid"
+                class="sk-node pending"
+                title="尚未评估：可由主管 / COE 在档案中补充评估"
+                @click="pendingTip(sid)"
+              >
+                <div class="sk-ring"><span>—</span></div>
+                <div class="sk-body">
+                  <div class="sk-name">{{ skillOf(D, sid).name }}</div>
+                  <div class="sk-score small muted">未评估</div>
                 </div>
               </div>
             </div>
@@ -753,4 +777,9 @@ const spark = computed(() => {
 .sk-node .sk-name { font-size: 13px; font-weight: 600; }
 .sk-aim { margin-left: 4px; font-size: 11px; color: #b45309; background: #fef3c7; border-radius: 999px; padding: 0 5px; font-weight: 600; }
 .sk-node .xpbar { height: 5px; }
+.sk-node.pending { border-style: dashed; background: #f8fafc; color: var(--muted); cursor: default; }
+.sk-node.pending:hover { box-shadow: none; }
+.sk-node.pending .sk-ring { background: #e2e8f0; }
+.sk-node.pending .sk-ring span { color: var(--muted); }
+.sk-node.pending .sk-name { font-weight: 500; }
 </style>

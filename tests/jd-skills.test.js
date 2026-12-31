@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ruleSuggest, normalizeSuggestions } from "../server/ai.js";
-import { extractJdSkillsByRule, sanitizeJdSkills, buildJdSkillsPrompt } from "../server/jd.js";
+import { ruleSuggest, normalizeSuggestions, normalizeNewSkills } from "../server/ai.js";
+import { extractJdSkillsByRule, sanitizeJdSkills, buildJdSkillsPrompt, sanitizeLlmAnalysis } from "../server/jd.js";
 
 test("ai: ruleSuggest 用词典技能名 / 别名命中（不再依赖 demo 旧 id）", () => {
   const skills = [
@@ -38,4 +38,29 @@ test("jd: 每条 JD 拆技能（规则关键词 + 固定 JSON 校验）", () => 
   );
   assert.equal(out.length, 1);
   assert.deepEqual(out[0].skills, ["云安全平台", "Go"]);
+});
+
+test("jd: LLM 拆技能把 Doker/Kubernetes 这类拼接名拆成单个短技能，不产生括号/斜杠/超长名", () => {
+  const out = sanitizeJdSkills(
+    { jobs: [{ jobId: "j1", skills: ["云安全平台", "Docker/Kubernetes", "Docker", "容器镜像（Harbor/Trivy）"] }] },
+    new Set(["j1"])
+  );
+  assert.deepEqual(out[0].skills, ["云安全平台", "Docker", "Kubernetes", "容器镜像", "Harbor", "Trivy"]);
+
+  const rule = { jobs: 1, skills: [], roles: [] };
+  const ana = sanitizeLlmAnalysis(
+    {
+      skills: [{ name: "设计模式、微服务与大型重构", count: 3 }],
+      roles: [{ id: "backend", jobs: 1, reqs: [{ skill: "Python/Vue", min: 3 }] }],
+    },
+    rule
+  );
+  assert.deepEqual(ana.skills.map((s) => s.name), ["设计模式", "微服务", "大型重构"]);
+  assert.deepEqual(ana.roles[0].reqs.map((r) => r.skill), ["Python", "Vue"]);
+
+  const newSkills = normalizeNewSkills(
+    { newSkills: [{ name: "CI/CD与自动化工具（Jenkins/Ansible/Helm/Compose）", cat: "运维交付", reason: "x" }] },
+    []
+  );
+  assert.deepEqual(newSkills.map((s) => s.name), ["CI/CD", "Jenkins", "Ansible"]);
 });

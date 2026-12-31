@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const d = JSON.parse(fs.readFileSync("D:/work/skill-graph/server/data/db.json", "utf8"));
+const s = JSON.stringify(d);
+console.log("绩效 count:", (s.match(/绩效/g) || []).length);
+console.log("jixiao in db:", s.includes('"jixiao"'));
+for (const p of d.people || []) console.log(p.id, p.name, "jixiao:", p.jixiao ? JSON.stringify(p.jixiao).slice(0, 200) : p.jixiao);
+const evs = [];
+for (const p of d.people || []) for (const [sid, e] of Object.entries(p.skills || {})) for (const ev of e.ev || []) if (String(ev.t || "").includes("绩效")) evs.push(p.id + "/" + sid + " " + JSON.stringify(ev));
+console.log("绩效 ev:", evs.length); console.log(evs.slice(0, 10).join("\n"));
+console.log("--- audits jixiao/collect/creds ---");
+for (const a of (d.audits || []).filter((a) => /jixiao|collect|creds/i.test(a.action + a.detail)).slice(0, 20)) console.log(a.at, a.actor, a.action, a.target, String(a.detail).slice(0, 160));

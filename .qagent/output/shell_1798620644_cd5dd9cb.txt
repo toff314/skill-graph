@@ -1,0 +1,81 @@
+STDOUT:
+===== TrustAgent.log (last 15) =====
+2026-12-30 16:49:32.297|info |14820.16156| QTrustRpcClientObject::ProcessNotificationCallback 102 
+2026-12-30 16:49:32.297|trace|14820.10960| QNetDetectObject::slotHandleNetProbe ztna.qianxin.com:443 3 
+2026-12-30 16:49:50.547|info |14820.23548| [HRPC] 0x19544768 V1 QUrl(https://127.0.0.1:48440/zerotrust/trustcore) req: {"id":31015,"jsonrpc":"2.0","method":"trust_get_flow_info","params":{"flow_type":0}} 
+2026-12-30 16:49:50.556|info |14820.23548| [HRPC] 0x19544768 V1 resp: {"id":31015,"jsonrpc":"2.0","method":"trust_get_flow_info","result":{"_errcode":"0","errcode":"0","vpn_nc_read_bytes":"76273571","vpn_nc_write_bytes":"36646073","vpn_prox
+2026-12-30 16:50:17.707|trace|14820.14952| [NOTICE] Enuming NoticeInfo 
+2026-12-30 16:50:17.707|trace|14820.14952| [NOTICE] QNoticeConfigObject::EnumNoticeInfo 317 
+2026-12-30 16:50:20.566|info |14820.23548| [HRPC] 0x19544658 V1 QUrl(https://127.0.0.1:48440/zerotrust/trustcore) req: {"id":24893,"jsonrpc":"2.0","method":"trust_get_flow_info","params":{"flow_type":0}} 
+2026-12-30 16:50:20.578|info |14820.23548| [HRPC] 0x19544658 V1 resp: {"id":24893,"jsonrpc":"2.0","method":"trust_get_flow_info","result":{"_errcode":"0","errcode":"0","vpn_nc_read_bytes":"76278223","vpn_nc_write_bytes":"36739761","vpn_prox
+2026-12-30 16:50:33.729|trace|14820.16156| TrustMessageRequest::onConnRead::<lambda_9b4b30881f438bb27e5dd773c75a6246>::operator () 601 parseData 0x12182028 ,dataLen: 380 
+2026-12-30 16:50:33.729|trace|14820.16156| TrustMessageRequest::handJsonMessage 537 
+2026-12-30 16:50:33.729|trace|14820.16156| buffer: {"content":{"authen_server":{"delay":3,"server_host":"ztna.qianxin.com:443","server_ip":"49.7.50.165"},"msgid":"1798620633727-18134","tunnel_nc_server":{"delay":0,"server_host":"ztna.qianxi
+2026-12-30 16:50:33.729|info |14820.16156| [RPC] QTrustRpcClientObject::ProcessNotificationCallback succeed 
+2026-12-30 16:50:33.730|info |14820.16156| [RPC] topic: trust_server_speed content: {"authen_server":{"delay":3,"server_host":"ztna.qianxin.com:443","server_ip":"49.7.50.165"},"msgid":"1798620633727-18134","tunnel_nc_server":{"delay":0,"ser
+2026-12-30 16:50:33.730|info |14820.16156| QTrustRpcClientObject::ProcessNotificationCallback 102 
+2026-12-30 16:50:33.731|trace|14820.10960| QNetDetectObject::slotHandleNetProbe ztna.qianxin.com:443 3 
+===== browser_enter.log (last 15) =====
+2026-12-19 09:40:58.256|info|5648| SPTrustSession::ChangeState 1131 send logout topic:{"type": "logout"}
+2026-12-21 09:27:22.022|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 102 current browser_tip:{"qaxbrowser_tips": "您没有安装指定的奇安信可信浏览器，暂时无法访问应用。请安装后，重新访问。奇安信可信浏览器下载地址：<a href=\"https://browser.b.qianxin-inc.cn\" target=\"_blank\">https://bro
+2026-12-21 09:27:22.022|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 103 current browser_tip version :32d87098c2e593ac7a74a1a2c4a24b5a
+2026-12-21 09:27:23.185|info|5648| SPTrustSession::ChangeState 1121 send login topic:{"type": "login"}
+2026-12-22 09:27:38.853|info|5648| SPTrustSession::ChangeState 1131 send logout topic:{"type": "logout"}
+2026-12-22 10:59:37.992|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 102 current browser_tip:{"qaxbrowser_tips": "您没有安装指定的奇安信可信浏览器，暂时无法访问应用。请安装后，重新访问。奇安信可信浏览器下载地址：<a href=\"https://browser.b.qianxin-inc.cn\" target=\"_blank\">https://bro
+2026-12-22 10:59:37.992|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 103 current browser_tip version :32d87098c2e593ac7a74a1a2c4a24b5a
+2026-12-22 10:59:39.484|info|5648| SPTrustSession::ChangeState 1121 send login topic:{"type": "login"}
+2026-12-26 10:59:43.735|info|5648| SPTrustSession::ChangeState 1131 send logout topic:{"type": "logout"}
+2026-12-28 09:23:07.179|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 102 current browser_tip:{"qaxbrowser_tips": "您没有安装指定的奇安信可信浏览器，暂时无法访问应用。请安装后，重新访问。奇安信可信浏览器下载地址：<a href=\"https://browser.b.qianxin-inc.cn\" target=\"_blank\">https://bro
+2026-12-28 09:23:07.179|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 103 current browser_tip version :32d87098c2e593ac7a74a1a2c4a24b5a
+2026-12-28 09:23:08.420|info|5648| SPTrustSession::ChangeState 1121 send login topic:{"type": "login"}
+2026-12-30 09:23:16.385|info|5648| SPTrustSession::ChangeState 1131 send logout topic:{"type": "logout"}
+2026-12-30 09:25:41.397|info|5648| SPTrustQaxBrowser::UpdateBrowserJson 102 current browser_tip:{"qaxbrowser_tips": "您没有安装指定的奇安信可信浏览器，暂时无法访问应用。请安装后，重新访问。奇安信可信浏览器下载地址：<a href=\"https://browser.b.qianxin-inc.cn\" target=\"_blank\">https://bro
+2026-12-30 09:25:41.397|info|5648| SPTrustQaxBrow
+===== browser_leave.log (last 15) =====
+2026-12-30 15:21:57.046|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_policy", "result": "XXiOyqHEsopGVg+kqfZ3pcJx41Decxg6KJimBRwkeYSZK72hEpzhP7Bmhqv6JQjSJWfwUph34MNxIR9zseHJFc1+lJqmad+WN6HqOLPWhjhEBxsrlOt+YYq2f
+2026-12-30 15:21:57.049|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_baseline", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 15:21:57.049|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_baseline", "result": "XXiOyqHEsopGVg+kqfZ3pcJx41Decxg6KJimBRwkeYSZK72hEpzhP7Bmhqv6JQjSJWfwUph34MNxIR9zseHJFc1+lJqmad+WN6HqOLPWhjhEBxsrlOt+YYq
+2026-12-30 15:30:46.817|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_islogined", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 15:30:46.836|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_islogined", "result": "u1wlZZrvB0s25N/HqXQOVoGUam6TDzSlrzq0EZ9XXcJJqvwi/vZ/psB1P0oBZhHcrs9AGADhCQ6K7MuLPIJnpaUNN61W0f6XIXrhLI1MlL6csGOjGpbh0Y
+2026-12-30 15:30:46.840|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_policy", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 15:30:46.840|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_policy", "result": "XXiOyqHEsopGVg+kqfZ3pcJx41Decxg6KJimBRwkeYSZK72hEpzhP7Bmhqv6JQjSJWfwUph34MNxIR9zseHJFc1+lJqmad+WN6HqOLPWhjhEBxsrlOt+YYq2f
+2026-12-30 15:30:46.842|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_baseline", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 15:30:46.842|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_baseline", "result": "XXiOyqHEsopGVg+kqfZ3pcJx41Decxg6KJimBRwkeYSZK72hEpzhP7Bmhqv6JQjSJWfwUph34MNxIR9zseHJFc1+lJqmad+WN6HqOLPWhjhEBxsrlOt+YYq
+2026-12-30 16:45:40.807|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_islogined", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 16:45:40.977|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_islogined", "result": "u1wlZZrvB0s25N/HqXQOVoGUam6TDzSlrzq0EZ9XXcJJqvwi/vZ/psB1P0oBZhHcrs9AGADhCQ6K7MuLPIJnpaUNN61W0f6XIXrhLI1MlL6csGOjGpbh0Y
+2026-12-30 16:45:41.032|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_policy", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 16:45:41.032|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_policy", "result": "XXiOyqHEsopGVg+kqfZ3pcJx41Decxg6KJimBRwkeYSZK72hEpzhP7Bmhqv6JQjSJWfwUph34MNxIR9zseHJFc1+lJqmad+WN6HqOLPWhjhEBxsrlOt+YYq2f
+2026-12-30 16:45:41.032|info|5648| QianxinBrowserHTTPServer::Call 74 request:{"method": "browser_baseline", "params": "dbGGMD5Mo8d4aazU5qP/Zg==", "version": "1.0"}
+2026-12-30 16:45:41.033|info|5648| QianxinBrowserHTTPServer::Call 174 response:{"method": "browser_baseline", "result": "XXiOyqHEsopGVg+kqfZ3pcJx41Decxg6KJimBRwkeYSZK72hEpzhP7Bmhqv6JQjSJWfwUph34MNxIR9zseHJFc1+lJqmad+WN6HqOLPWhjhEBxsrlOt+YYq
+===== TrustProbe.log (last 15) =====
+[PROBE] 2026-12-30 16:45:51.170 ~ 2026-12-30 16:45:51.302|ztna.qianxin.com:443| ssl
+===========================================================================================
+ssl probe success
+===========================================================================================
+
+[PROBE] 2026-12-30 16:45:51.670 ~ 2026-12-30 16:45:51.713|ztna.qianxin.com:443| ssl
+===========================================================================================
+ssl probe success
+===========================================================================================
+
+[PROBE] 2026-12-30 16:45:52.202 ~ 2026-12-30 16:45:52.339|ztna.qianxin.com:443| ssl
+===========================================================================================
+ssl probe success
+===========================================================================================
+
+===== trustservice_trustproxy.log (last 15) =====
+2026-12-30 16:50:39.424|trace|5648.19412| [vpnops]TrustTunnelDNSResolver::hijackDnsIPPacket hijacking qname=safehttp-qax.saas.qianxin-inc.cn, qtype=28, policy=5, use_server_lookup=1
+2026-12-30 16:50:39.424|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend ctrl_code=0x00220038, inlen=92, outlen=0
+2026-12-30 16:50:39.424|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend Invoked DeviceIoControl() success: outlen=0
+2026-12-30 16:50:41.645|trace|5648.19412| [vpndev][rproxy_udp]SPRProxyUDP::UdpRead fund ZERO request, qname=checkip.amazonaws.com, qtype=65, qclass=1, ifindex=9, sub_ifindex=0, trans_id=14311, udp_dlen=[121/39]
+2026-12-30 16:50:41.645|trace|5648.19412| [vpnops]TrustTunnelDNSResolver::hijackDnsIPPacket hijacking qname=checkip.amazonaws.com, qtype=65, policy=4, use_server_lookup=1
+2026-12-30 16:50:41.645|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend ctrl_code=0x00220034, inlen=103, outlen=0
+2026-12-30 16:50:41.645|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend Invoked DeviceIoControl() success: outlen=0
+2026-12-30 16:50:41.647|trace|5648.19412| [vpndev][rproxy_udp]SPRProxyUDP::UdpRead fund ZERO request, qname=checkip.amazonaws.com, qtype=1, qclass=1, ifindex=9, sub_ifindex=0, trans_id=34470, udp_dlen=[121/39]
+2026-12-30 16:50:41.647|trace|5648.19412| [vpnops]TrustTunnelDNSResolver::hijackDnsIPPacket hijacking qname=checkip.amazonaws.com, qtype=1, policy=4, use_server_lookup=1
+2026-12-30 16:50:41.647|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend ctrl_code=0x00220034, inlen=103, outlen=0
+2026-12-30 16:50:41.647|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend Invoked DeviceIoControl() success: outlen=0
+2026-12-30 16:50:42.119|trace|5648.19412| [vpndev][rproxy_udp]SPRProxyUDP::UdpRead fund ZERO request, qname=checkip.amazonaws.com, qtype=1, qclass=1, ifindex=9, sub_ifindex=0, trans_id=28349, udp_dlen=[121/39]
+2026-12-30 16:50:42.119|trace|5648.19412| [vpnops]TrustTunnelDNSResolver::hijackDnsIPPacket hijacking qname=checkip.amazonaws.com, qtype=1, policy=4, use_server_lookup=1
+2026-12-30 16:50:42.119|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend ctrl_code=0x00220034, inlen=103, outlen=0
+2026-12-30 16:50:42.119|trace|5648.19412| [vpnops][kproxy]SPWKProxyControl::IOCTLSend Invoked DeviceIoControl() success: outlen=0

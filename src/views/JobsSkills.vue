@@ -6,6 +6,7 @@ import Jobs from "./Jobs.vue";
 import Dictionary from "./Dictionary.vue";
 import GradeStd from "./GradeStd.vue";
 import Jd from "./Jd.vue";
+import Onet from "./Onet.vue";
 
 const store = useAppStore();
 const route = useRoute();
@@ -23,6 +24,7 @@ const TABS = computed(() => [
   ...(hasPlugin("boss") ? [["jd", "JD 洞察"]] : []),
   ...(canSkill.value ? [["dictionary", "技能词典"]] : []),
   ...(hasPlugin("grade") ? [["grade", "任职资格"]] : []),
+  ...(hasPlugin("onet") ? [["onet", "O*NET 基准"]] : []),
 ]);
 const tab = computed({
   get: () => (TABS.value.some(([k]) => k === route.query.tab) ? route.query.tab : "jobs"),
@@ -38,6 +40,7 @@ const tab = computed({
     <Jobs v-if="tab === 'jobs'" />
     <Jd v-else-if="tab === 'jd'" />
     <Dictionary v-else-if="tab === 'dictionary'" />
+    <Onet v-else-if="tab === 'onet'" />
     <GradeStd v-else />
   </div>
 </template>

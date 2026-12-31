@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { callLlm, parseJsonLoose, KEYWORD_HINTS } from "./ai.js";
 import { JD_SKILL_KEYWORDS } from "./jd.js";
+import { splitSkillName } from "./skillname.js";
 
 const MAX_TEXT = 200_000;
 
@@ -180,16 +181,18 @@ export function sanitizeResumeLlm(parsed) {
   const seen = new Set();
   for (const raw of list) {
     if (!raw || typeof raw !== "object") continue;
-    const name = String(raw.name || "").trim().slice(0, 40);
-    if (!name) continue;
-    const low = name.toLowerCase();
-    if (seen.has(low)) continue;
-    seen.add(low);
     const level = Math.max(1, Math.min(5, Math.round(Number(raw.level) || 2)));
     const evidence = String(raw.evidence || "").trim().slice(0, 160);
     const source = String(raw.source || "").trim().slice(0, 12);
-    out.push({ name, level, evidence, ...(source ? { source } : {}) });
-    if (out.length >= 30) break;
+    // 「CI/CD与自动化工具（Jenkins/Ansible/Helm）」这类拼接/超长名拆成单个短技能；拆分项共享原等级与证据
+    for (const name of splitSkillName(raw.name)) {
+      const low = name.toLowerCase();
+      if (seen.has(low)) continue;
+      seen.add(low);
+      out.push({ name, level, evidence, ...(source ? { source } : {}) });
+      if (out.length >= 40) break;
+    }
+    if (out.length >= 40) break;
   }
   return out;
 }

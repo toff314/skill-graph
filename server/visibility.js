@@ -57,7 +57,10 @@ export function peopleForRole(people, roleId, selfPersonId) {
   return list.map((p) => {
     if (selfPersonId && p.id === selfPersonId) return p;
     const out = { id: p.id, name: p.name, role: p.role, title: p.title, projects: p.projects || [] };
-    if (roleId === "manager") out.load = p.load;
+    if (roleId === "manager") {
+      out.load = p.load;
+      out.aspirations = p.aspirations || {};
+    }
     const skills = {};
     for (const [sid, s] of Object.entries(p.skills || {})) {
       skills[sid] = { level: s.level, status: s.status };

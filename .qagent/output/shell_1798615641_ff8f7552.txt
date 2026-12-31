@@ -1,0 +1,43 @@
+STDOUT:
+* f4b4315 袁兀 <yuanwu@qianxin.com> | 袁兀 <yuanwu@qianxin.com> | 2026-12-30 15:26:19 +0800 |  (HEAD -> main) feat(onboarding): 初始化问卷「团队 / 部门」改为组织树形缩进下拉（orgTreeOptions）
+| * c495271 袁兀 <yuanwu@qianxin.com> | 袁兀 <yuanwu@qianxin.com> | 2026-12-30 15:14:53 +0800 |  (origin/main) fix(boss): 新环境缺 Xvfb 时 spawn ENOENT 未监听会带崩 Node（前端表现为 Failed to fetch）；waitSock 返回布尔并抛可读错误；qr/status 路由补 try/catch
+|/  
+* 8431794 袁兀 <yuanwu@qianxin.com> | 袁兀 <yuanwu@qianxin.com> | 2026-12-30 15:16:53 +0800 |  fix(boss): 无 Xvfb 环境（Windows/macOS）不再崩进程——ensureDisplay/waitSock 非 linux 直接跳过；spawn 加 error 监听兜底
+* ed8dc3d 袁兀 <yuanwu@qianxin.com> | 袁兀 <yuanwu@qianxin.com> | 2026-12-30 15:11:28 +0800 |  chore(gitattributes): skills/resume-review/SKILL.md 固定 LF 行尾（Windows checkout 为 CRLF 时 resume 测试误判）
+* d2b3c4a 袁兀 <yuanwu@qianxin.com> | 袁兀 <yuanwu@qianxin.com> | 2026-12-30 15:01:12 +0800 |  feat(onet): O*NET CSV 改由 git lfs 随仓库分发；修复 onet 安装 3 分钟超时 + 页面锁死
+* 3a49b2a 袁兀 <yuanwu@qianxin.com> | 袁兀 <yuanwu@qianxin.com> | 2026-12-30 14:31:47 +0800 |  feat(users): 管理员可改角色/绑定成员档案；manager 绑定组织后按组织子树过滤（bootstrap/leaderboard/game/growth/rate/confirm）；团队下拉显示层级路径
+* 11086ca toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 14:22:21 +0800 |  chore(sanitize): 脱敏——清理仓库中的个人与公司敏感信息
+* f1aa0a4 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 14:06:48 +0800 |  refactor(skill): 简历评审 Skill 的精简 — 人读评审报告口径移到 references/review-report.md，SKILL.md 只留系统提示词
+* 0e79b49 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:16:14 +0800 |  feat(resume): 简历评审提示词抽成独立 skill（skills/resume-review/SKILL.md），server 改为读取 skill 渲染
+* 2d97351 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:14:27 +0800 |  chore(ui): 全站去掉解释性/像 MVP 的说明文案（角色 desc、页面副标题、原理说明、规则解释、空态提示等）
+* ed76edf toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:10:41 +0800 |  feat(strategy): 战略规划可编辑进度——每项状态(未开始/进行中/已完成)可改、编辑规划(标题/组织/周期/目标/行动/备注)、规划状态
+* a0bb6fe toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:08:19 +0800 |  feat(strategy): HRBP 战略规划——按岗位技能矩阵×组织现状算缺口 → 目标/行动(招聘/培训/项目/导师)规划 → 进度跟踪（团队→战略规划 tab）
+* e32236f toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:06:03 +0800 |  fix(rbac): HRBP 可进系统→组织架构（pages 加 system）；团队页 tab 按角色显示（战略视角 HRBP/COE/admin，技能审核 主管+HR 侧）；系统页插件 tab 仅 admin + 默认 tab 取首个可用
+* ab84c25 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:03:53 +0800 |  feat: 一键环境初始化脚本 scripts/init-env.sh（系统依赖/Node+Rust/sgrep+模型/Chrome/O*NET/build/db/可选 neo4j）+ npm run init
+* 494d93c toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 13:01:07 +0800 |  feat(review): 技能证据确认/审核——本人确认(我的档案→证据链)、领导技能审核页(团队→技能审核，含领导评0-10/审核通过/驳回)
+* 9a46c4d toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 12:57:58 +0800 |  feat(org): 从工时系统同步组织树（项目 department 路径 → 拆层级建树，POST /api/orgs/sync-tengyun + 页面对接）
+* f2e150f toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 12:37:26 +0800 |  feat(org): 组织树生产化——HRBP 战略视角按组织树聚合(层级/负责人)、组织权限含 HRBP、manager 按组织子树可见、排行榜按组织筛选
+* 536e3a7 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 12:33:58 +0800 |  feat(org): 组织架构树（orgs）— 系统→组织架构维护、成员 orgId 关联、onboarding/初始化用户选组织、团队地图按组织筛选、unit 回填迁移
+* 1381483 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 12:29:21 +0800 |  fix(heatmap): 团队技能地图只显示有成员掌握的技能（列数 79→56，避免表越拉越宽）
+* cda551e toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 12:25:16 +0800 |  feat(skills): 创建技能前用 sgrep 搜相似技能（语义+关键词混合，命中复用并记别名，不可用降级本地相似度）
+* 6d8bc7f toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 11:17:53 +0800 |  feat(skills): 创建技能按 name+aliases 复用去重；别名冲突自动合并；mergeSkills 迁移引用 + 词典页手动合并
+* dcdfdc6 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 11:12:16 +0800 |  feat(users): 已归档账号相关的审计记录也不再显示（bootstrap audits 过滤）
+* fcf6c72 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 11:10:14 +0800 |  feat(users): 已归档账号不再显示（账号列表默认隐藏、其成员档案不进人员列表/榜单/匹配/战略）
+* 9e5f58b toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 10:57:52 +0800 |  fix(interest): 页面默认永远展示最新保存结果（只有点重新测评才进答题，取消/放弃回最新）
+* 7cdc567 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 10:54:22 +0800 |  chore(collect): 移除 personal-data.json 导入接口（采集已改为每人配置凭据后自动采集）
+* 7bb0b99 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 10:24:36 +0800 |  chore(jd): 移除 boss-jobs.json 导入入口（JD 已改为 BOSS 登录态直接拉取）
+* 52c737a toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 10:06:48 +0800 |  fix(ui): 保存后不再卸载 RouterView（保留 AI 拆解结果等局部状态）；AI 需求支持全部加入/已加入态；修 addNeed 与技能图谱硬编码旧 id
+* f69b111 toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 09:57:19 +0800 |  fix(interest): 方向匹配只取当前岗位词典里的岗位
+* 09cea6c toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 09:57:02 +0800 |  fix(interest): 页面直接展示最新保存的 RIASEC 结果（不用重答）；我的档案显示兴趣码+匹配方向
+* 5079dcf toff314 <toff314@users.noreply.github.com> | toff314 <toff314@users.noreply.github.com> | 2026-12-30 09:54:19 +0800 |  feat(collect): 采集数据 AI 详细分析（具体证据 + collectLevel）→ 技能初始化与经验更详细--- branches all ---
+  backup-main-before-lfs 8d925d1 feat(onet): O*NET CSV 改由 git lfs 随仓库分发；修复 onet 安装 3 分钟超时 + 页面锁死
+* main                   f4b4315 [origin/main: ahead 1, behind 1] feat(onboarding): 初始化问卷「团队 / 部门」改为组织树形缩进下拉（orgTreeOptions）
+  remotes/origin/main    c495271 fix(boss): 新环境缺 Xvfb 时 spawn ENOENT 未监听会带崩 Node（前端表现为 Failed to fetch）；waitSock 返回布尔并抛可读错误；qr/status 路由补 try/catch
+--- tags ---
+--- stash ---
+--- lfs ---
+19f452d51b * server/data/onet/career_interest_types.csv
+68c4d31d8c * server/data/onet/essential_skills.csv
+88092e17d1 * server/data/onet/knowledge.csv
+a09eae1d66 * server/data/onet/occupation_data.csv
+c088a42dcf * server/data/onet/software_skills.csv

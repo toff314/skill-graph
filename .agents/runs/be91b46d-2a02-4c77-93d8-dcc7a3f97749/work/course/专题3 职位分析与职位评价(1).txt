@@ -1,0 +1,1087 @@
+
+===== PAGE 1 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+1
+专题3  职位分析与职位评价
+1 职位分析的概念
+本章目录
+2 职位说明书
+3 职位评价的概念
+4 职位评价方法
+本
+章
+目
+录
+1 职位分析的概念
+本章目录
+2 职位说明书
+3 职位评价的概念
+4 职位评价方法
+本
+章
+目
+录
+中央机关直属机构国家公务员考试职位信息
+第一节
+ 职位分析
+所属分类 中央国家行政机关
+部门名称 人力资源社会保障部
+用人司局 就业促进司
+职位名称 就业服务处主任科员及以下职位
+职位简介 从事政策研究，公共就业服务工作组织实施和信息化管理。
+职位代码 0401003002
+考试类别 省级以上（含副省级）综合管理类
+招考人数 1
+报考人数 556
+专业 信息化工程类、公共管理类
+学历 本科(仅限本科 )
+学位 学士
+政治面貌 中共党员或共青团员
+具有基层工作经历的最低年限 二年
+三支一扶：否
+西部志愿者：否
+大学生村官：否
+特岗计划教师：否
+是否组织专业考试 否
+面试人选与计划录用人数的确定比例 5:1
+机构层级 中央
+职位属性 普通职位（非小语种、非特殊专业职位）
+其他 具备较强的文字写作能力和组织协调能力。
+备注 具有机关或事业单位工作经历。
+苹果公司在京招聘信息
+第一节
+ 职位分析
+申请编号 9035852
+职位 In-Store Human Resources Manager
+位置 Beijing - Xidan Joy City
+国家/地区 中国
+城市  Beijing
+省 北京
+职位类型 全职
+工作描述 An immediate, full time opportunity exists for In-Store Human Resources Manager, based in Beijing. This 
+position reports directly to a Human Resources Leader, and is a key business partner to our store 
+leadership team. As an In-Store HRM, you will provide generalist support through consultative 
+partnership with the Flagship/Store leaders and their leadership teams, ensuring that policies and 
+procedures are understood and applied fairly and consistently, all while serving as a valuable HR partner. 
+In-Store HRMs also work with store leadership to build an internal talent pipeline by supporting the 
+creation of enriching career experiences, and through the facilitation of leadership development training.
+苹果公司在京招聘信息 (续)
+第一节
+ 职位分析
+Primary Responsibilities:
+• Provide direction, counseling and hands-on support as needed to store leadership on human resources specific issues/problems such 
+as employee relations, harassment, disciplinary counseling, human resources compliance, etc.
+• Maintain knowledge of current human resources and benefit trends, employment laws, governmental compliance and company 
+policies.
+• Track key information/maintain reports pertaining to: store census, turnover trends, compensation data and employee relations issues.
+• Perform activities to evaluate staffing needs, hire or reallocate resources (including interviewing candidates, selecting candidates to 
+proceed through the hiring process, facilitating the background check process, and extending offers).
+• Manage and direct the on-boarding process (including coordination of training for new employees).
+• Ensure implementation of all training and development materials, tools, sessions and programs. 
+• Possibly supervise 1-3 direct reports that assist with administrative Job Responsibilities/ Activities.
+Other Responsibilities:
+• Provide support and guidance to store leadership with regard to succession planning.
+• Manage the in-store performance review process and drive timelines for completion of assessments and delivery to employees.
+• Provide support for store leadership development.
+Education/Experiences :
+• Preference will be given to candidates with 5+ years of progressive human resources generalist experience in a retail environment, with 
+an emphasis on employee relations and staffing.
+
+===== PAGE 2 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+2
+• 通用软件开发工程师
+• 岗位要求
+– 1、计算机、软件、通信等相关专业本科及以上学历；
+– 2、热爱编程，基础扎实，熟悉掌握但不限于 JAVA/C++/C/Python/JS/HTML/GO 等编程语言中
+的一种或数种，有良好的编程习惯；
+– 3、具备独立工作能力和解决问题的能力、善于沟通，乐于合作，热衷新技术，善于总结分
+享，喜欢动手实践；
+– 4、对数据结构、算法有一定了解；
+– 5、优选条件：
+• （1）熟悉TCP/IP协议及互联网常见应用和协议的原理；
+• （2）有IT应用软件、互联网软件、 IOS/安卓等相关产品开发经验，不满足于课堂所学，在校期间积极
+参加校内外软件编程大赛或积极参于编程开源社区组织；
+• （3）熟悉JS/AS/AJAX/HTML5/CSS 等前端开发技术。
+• 工作地点
+– 中国/北京中国/南京中国/杭州中国/武汉中国/苏州中国/济南中国/东莞中国/上海中国/深圳
+中国/长沙中国/成都中国/西安
+华为公司校园招聘信息
+第一节
+ 职位分析
+• 职位分析 (job analysis) 是确定职位所需承担的工作职责以及这些职位需要具有
+哪些特征的任职者来承担的过程。
+ ——《人力资源管理 (第9版)》加里 · 德斯勒
+• 职位分析 (job analysis) 是指获取与职位有关的详细信息的过程。              ——《人力资
+源管理: 赢得竞争优势 (第5版) 》诺伊和霍伦贝尔等
+• 职位分析提供用于编写职位说明书的信息。职位说明书包括职位描述和任职资
+格两部分。
+• 职位描述 (job description) 是指列举一个职位中所包含的工作任务 及职责的目录
+清单。
+• 任职资格  (job specification) 是一份列举一个人为完成某一特定职位上的工作而
+必须具备的知识、技能、能力以及其他特征的目录清单。
+职位分析的定义
+第一节
+ 职位分析
+要素 要素(Element)是对任何工作细分之后的最小单位，要素中没有可以再分解的动作、行为或思维过程。把 闪存插入USB端口就是一个要素。
+任务
+任务(Task)包括一个或几个要素，是员工工作中具有逻辑性、包括必要步骤的清晰的活动内容。只要为一
+个具体目的做出努力，就形成了一项任务。通过键盘把文本输入为备忘录格式就是一项任务。
+岗位
+岗位(Position)是一组任务，它包括员工的所有工作安排。有多少名员工就有多少个岗位。小王在公司的
+岗位是打字员。他的工作包括把文本输入为备忘录格式、检查文字错误并把文本用带公司抬头的纸打印
+出来，这些任务合起来就构成了小王的岗位。
+职位
+职位(Job)是公司内的一组岗位。这些岗位的主要或关键任务都很相似或足够相似，可以一起进行分析。
+同一职位可以有一名或几名员工。例如，小王、小李和小张都是打字员。虽然他们的工作也有细微差别，
+但主要的工作是一样的。
+职位族
+职位族(Job Family) 是两个或两个以上职位组成的组。这些职位或者是对员工特征有类似的要求，或者是
+有类似的工作职责。档案人员、打字员和行政人员都属于文员职位族。
+职业
+职业(Occupation )是存在于不同组织中的一类职位。职业中的职位都是类似的，或由于有类似的目标、方
+式、原料、产品、员工行为或员工特征而相关。档案人员、打字员、行政人员、办公室秘书和行政秘书
+都属于办公室和行政后勤职业。
+职位分析的相关概念
+第一节
+ 职位分析
+专家收集有关工作实际 工作活动的信息。这可能
+还包括工作者如何、为何以及何时执行每项活动。
+专家也可能收集有关 人类行为的
+信息。
+这一类别包括机器、工具、设备、
+知识和工作辅助工具。
+雇主可能还需要有关工作 绩效标准的信息（例
+如，就每项工作任务的数量或质量水平而言）。
+这里包含有关 物质工作条件 、
+工作时间表以及组织和 社会背
+景等事项的信息。
+这包括有关工作对 人的要求的
+信息，例如与工作相关的知识
+或技能以及所需的个人特质。
+职位分析所需收集的信息
+第一节
+ 职位分析
+ü  其他企业的职位说明书
+ü  职业数据
+ü  美国职业名称大词典 (DOT)
+ü  美国职业信息网 (O*NET) 
+ü  组织现有的政策、制度文件
+ü  以前的职位说明书或职责描述
+ü  劳动合同
+ü  人力资源管理文献  
+ü 该职位的任职者
+ü   该职位的上级
+ü   该职位的同事
+ü   对该职位产生影响或受该职位影响的其他人员  
+ü 组织的客户
+ü 组织的策略联盟者
+ü 组织的上游供应商
+ü 组织的销售渠道
+来源于产
+业/行业
+的标杆
+来源于组
+织内部的
+文献
+来源于与
+职位相关
+的组织人
+员
+来源于外
+部组织或
+人员
+职位分析的信息来源
+第一节
+ 职位分析
+1明确职
+位分析
+的目的
+2了解有关
+的背景信
+息，如组
+织结构图、
+工作流程
+图或已有
+的职位说
+明书
+3选择代表
+性的职位
+4通过收集
+有关职位活
+动、职位对
+雇员行为的
+要求、工作
+条件、职位
+对任职者个
+人品性及能
+力的要求等
+方面的信息，
+来实际开展
+职位分析
+5与实际任
+职者及其上
+级主管一起
+核实所得到
+的职位分析
+信息
+6编写职
+位说明
+书
+职位分析的实施步骤
+第一节
+ 职位分析
+
+
+===== PAGE 3 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+3
+组织结构类型 :
+• 直线制
+• 职能制
+• 事业部制
+• 矩阵制
+组织结构分析
+第一节
+ 职位分析
+工作流程是指一个工作单位中的成员为
+了生产某种既定产出而从事的各种活动。
+工作流程分析
+第一节
+ 职位分析
+1 职位分析的概念
+本章目录
+2 职位说明书
+3 职位评价的概念
+4 职位评价方法
+本
+章
+目
+录
+主要包括两个组成部分：
+• 一是职位描述，主要对职位的工作内容进行概括，包括职位设置的
+目的、基本职责、业绩标准、工作权限、职责履行程序等内容；
+• 二是职位的任职资格要求，主要对任职人员的标准和规范进行概括，
+包括该职位的行为标准，胜任职位所需要的知识、技能、能力、个
+性特征以及对人员的培训需求等内容。
+• 职位说明书的这两个部分并非简单的罗列，而是通过客观的内在逻
+辑形成一个完整的系统。
+职位分析的结果 ——职位说明书
+第二节
+ 职位说明书
+模块 具体内容
+职位标识 职位标识是对职位基本信息、层级关系、编写信息等的介绍，主要包括 职位名称、职位群组、所处部门、直接上级、编写人、编写日期等信息。
+职位概要 职位概要是用简明的话语对某一职位的总体工作职责和工作性质进行的 简要说明，表明了该职位的特点和工作的概况。
+主要工作职责 主要工作职责是对职位主要任务的罗列，同时根据任务的重要性和在各 项任务上花费的时间进行排序。
+教育背景 教育背景是指该职位对职员学历、专业背景等的要求， 应注明最低学历 要求与最佳学历要求。
+经验要求 经验要求是指该职位对职员工作年限、工作经验等的要求。
+知识技能 知识技能是指该职位对职员知识水平、工作能力和专业技能等的要求。
+工作环境 工作环境是指该职位所处的工作地点、卫生、安全、软硬件设施、工作 强度、社会关系等环境条件。
+职位说明书构成
+第二节
+ 职位说明书
+一、职位标识
+职位名称：人力资源薪酬专员             职位族：专员
+部门：人力资源部门         直接上级：人力资源主管
+编写人：×××     编写日期：××年××月××日
+二、职位概述
+在人力资源总经理的领导下，具体负责企业的薪酬绩效、人事档案、
+劳动关系等日常管理工作，保障公司各项工作的健康稳定开展。
+职位说明书样例 1：人力资源专员
+第二节
+ 职位说明书
+
+
+===== PAGE 4 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+4
+三、主要工作职责
+职责A： 薪酬福利管理（ 40%）
+1. 协助部门总经理编制或修订集团的基本薪酬福利政策和管理制度；  
+2. 核算日常工资、做出年度薪酬福利预算等工作；        
+职责B：绩效管理（ 30%）
+1. 协助部门总经理制定和修订集团的绩效考核方案、制度并组织、统
+计、分析、应用、归档月度、季度、年度考核的工作；
+2. 核查员工绩效考核结果，并对异常结果进行纠偏；  
+3. 受理员工绩效考核投诉，提出初步处理意见，报部门和集团领导审
+核批准后执行；  
+职位说明书样例 1：人力资源专员
+第二节
+ 职位说明书
+职责C：人事管理（ 20%）
+1. 依据考勤管理办法监督员工的出勤情况，严肃工作纪律；  
+2. 整理员工劳动关系、劳动合同、劳动保险和人事档案的管理；  
+3. 处理劳动争议与劳动纠纷；  
+4. 审核与办理员工试用期转正、异动、劳动合同续签等人事变动，并
+与当事人沟通的初步；  
+5. 组织员工职称申报、评定，各类专家级别的申报、推荐工作；  
+职责D：参与部门管理（ 10%）
+1. 参与部门管理，提出改善工作的建议；  
+2. 出席部门相关工作会议，参与部门重要相关事项的决策；
+职位说明书样例 1：人力资源专员
+第二节
+ 职位说明书
+四、教育背景
+人力资源管理专业大学本科及以上
+五、经验要求
+三年以上人力资源管理相关工作经验
+六、知识技能
+1. 熟悉国家与薪酬相关的法律法规 ；
+2. 掌握薪酬管理、绩效管理、 员工福利管理领域的专业 知识；
+3. 熟练操作办公软件 ，达到国家计算机二级以上条件；
+4. 具有企业人力资源师二级及以上职业资格；
+5. 英语六级以上水平，或同等水平托福或雅思成绩。
+七、工作环境
+1. 办公室环境（电脑、电话、复印机等）
+2. 偶尔加班
+3. 氛围较轻松
+职位说明书样例 1：人力资源专员
+第二节
+ 职位说明书
+• 工作职责部分采用动宾语句格式，例如：动词 (做什么)+对象(对什么/对谁)+目
+的或结果；
+• 动词使用要准确，尽量避免使用 “负责”或“管理”等比较笼统的词；
+• 职位说明书中的语言要清晰准确，不能出现 “执行需要完成的其他工作任务 ”
+这样的表述；
+• 通常按照工作职责的重要性顺序排列，重要的或占用时间较多的职责应写在前
+面；
+• 职责条目数目尽量精简，保留长期性和持续性的工作内容，
+• 不要幻想把某个职位的工作内容全部列举出来，因此不要浪费时间去列举，而
+要尽量写出几个主要的任务要素。
+职位说明书中的语言规范
+第二节
+ 职位说明书
+• 负责公司日常行政工作的组织与管理；
+• 负责销售公司 (上海)办公室日常人事、行政事务的管理及办公用品的配置管理；
+• 负责销售公司 (上海)与新疆办公室的协调管理工作；
+• 负责公司文件的打印、传递、传真等事务；
+• 负责销售公司客户接待工作；
+• 及时向各大区办公室传递公司的通知和文件；
+• 负责销售公司的员工考勤工作；
+• 负责处理销售公司办公室的各种票务费用，如水电费等；
+• 负责协助市场部开展各种营销公关活动；
+• 负责销售公司 (上海)人员的招聘、培训及薪酬福利管理工作；
+• 负责与人事及行政相关的其他工作。
+某表述不当的职位说明书中有关职责的陈述
+第二节
+ 职位说明书
+职责类型 动词词汇
+决策或设定目标 批准   指导   授权   建立   制订   规划   决定   准备   预备   发展
+执行管理
+达成   增进   评估   赢得   评定   吸引   限制   确保   维护   衡量
+监控   取得   认同   审核   找出   执行   指明   改善   起草
+专业与支援 分析   辨明   界定   建议   提议   促使   预测   协调   解释   支援
+特定性
+检查   检验   履行   对照   提出   提供   提交   分配   处理   收集
+汇集   生产   制造   分发   进行   获得   操作   供应
+一般性 管理   联系   协助   控制   监督   协调
+工作职责编写中常用的动词
+第二节
+ 职位说明书
+
+
+===== PAGE 5 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+5
+• 随着生成式人工智能的快速发展，有各种各样的 AI工具和平台
+可以帮助我们开展职位分析并撰写职位说明书。例如，
+ChatGPT、Deepseek、通义千问都是较为强大的语言生成器，
+只需输入一些关键点，例如角色、工作职责、技能要求等，就
+可以创建一份详细的职位说明书。
+• 我们要求AI根据以下要求生成一份职位说明书： “请针对HRBP
+这一职位，从职位概要、主要工作职责、教育背景、经验要求、
+知识技能、工作环境等方面撰写一份职位说明书，其中主要工
+作职责根据重要性和花费时间从高到低进行排序。 ”
+生成式人工智能撰写职位说明书
+第二节
+ 职位说明书
+工作设计
+Ø 工作再设计
+Ø 提高工作生活质量
+Ø 职业安全与卫生项目
+人力资源规划
+Ø 预测人力资源需求与供给
+Ø 制订人力资源存量清单
+Ø 确定满足人力需求的方案
+人员招聘与配置
+Ø 制作申请表格
+Ø 向就职者进行工作介绍
+Ø 人事匹配
+Ø 提高甑选的效度
+绩效考核
+Ø 绩效考核指标及标准
+Ø 绩效考核申诉及指导
+薪酬管理
+Ø 职位评价
+Ø 内部一致性
+Ø 外部竞争性
+培训开发与职业生涯
+Ø 培训需求分析
+Ø 职业生涯咨询与指导
+Ø职业通道设计
+§   职位描述
+对工作做什么、如何做、
+为什么做以及何时何地做
+进行描述
+§ 任职资格
+职位对任职者在知识、技
+能、能力及其他特质方面
+的要求
+§ 绩效标准
+员工工作绩效的评价标准
+§ 报酬要素
+作为薪酬决策基础的工作
+和人的相关特征
+§ 工作族
+根据工作、员工以及环境
+的相似性划分的工作类别
+职位
+分析
+职位分析的成果
+职位分析结果的用途
+第二节
+ 职位说明书
+• 误区1：职位说明书描述的是 “现在做的”，不是“应该做
+的”；
+• 误区2：职位说明书的描述应以 “优秀员工的职责与任务 ”
+为基准；
+• 误区3：有了职位说明书，就能按照职位要求顺利工作了；
+• 误区4：职位说明书的编写应由上一级主管填写；
+• 误区5：职位分析是一劳永逸的事。
+职位说明书的应用误区
+第二节
+ 职位说明书
+职业信息网O*NET
+• O*NET（Occupational Information Network ）是美国劳工部（ U.S. 
+Department of Labor ）开发的一个全面的职业信息数据库和在线系
+统，旨在提供有关各种职业的详细信息，以帮助个人、雇主、教育
+机构、政府部门和其他利益相关方做出职业相关的决策。
+• O*NET包含了大量的职业信息，涵盖了超过 1,000多个职业，并根据
+职业角色和任务，提供了详细的工作要求、技能、工作内容、教育
+和培训要求、薪资水平、就业趋势等方面的数据。
+• O*NET免费向公众开放，并根据职业相关内容的变化不断更新。
+O*NET项目
+第二节
+ 职位说明书 – 写作工具O*NET
+内容模型构建了一个框架，确定
+了关于工作的最重要的信息类型，
+并将它们整合到了一个理论和实
+践上都较为完善的系统中。内容
+模型是通过对工作和组织分析的
+研究开发的，它一方面描述以职
+业导向（工作导向）和人员导向
+（工作者导向）为两端的特征，
+另一方面也描述以跨工作、部门
+或行业（跨职业）和职业特定
+（职业内部）为两端的特征。
+O*NET内容模型
+第二节
+ 职位说明书 – 写作工具O*NET
+
+
+===== PAGE 6 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+6
+① 工作者特征：关于工作者相对稳定的个人品质，例如能力、兴趣、价值观和工作风
+格等，这些品质可能会影响他们处理任务的方式以及他们如何获得与工作相关的知
+识和技能；
+② 工作者要求：描述通过经验和教育获得的与工作相关的属性，这些属性可能与工作
+表现有关，如与工作相关的知识和技能；
+③ 经验要求：描述一个职业或一组职业中工作者的典型经验背景信息，包括认证、执
+照和培训数据等；
+④ 职业要求：总结职业所需完成的各种工作活动和工作任务，以及对工作者或工作活
+动提出特定要求的环境变量，如身体条件和工作环境；
+⑤ 劳动力特征：描述可能对职业产生影响的劳动力市场信息及职业前景，具体包括薪
+酬数据、就业前景以及行业规模等信息。
+⑥ 职业特定信息：介绍适用于单一职业或狭义工作族的一组综合要素，除了工作者在
+工作场所可能使用的机器、设备、工具、软件和信息技术外，它还包括与工作相关
+的知识、技能和任务等要求。
+O*NET内容模型
+第二节
+ 职位说明书 – 写作工具O*NET
+美国劳工部职业信息网： Occupational Information Network, O *NET
+第二节
+ 职位说明书 – 写作工具O*NET
+• Brief occupation description : Plan, 
+direct, or coordinate human 
+resources activities and staff of an 
+organization.
+• Sample of reported job 
+titles: Human Resources Manager 
+(HR Manager), Director of Human 
+Resources, Human Resources 
+Director (HR Director), Employee 
+Benefits Manager, Human 
+Resources Vice President, 
+Employee Relations Manager
+Summary Report for: 11-3121  Human Resources Managers
+第二节
+ 职位说明书 – 写作工具O*NET
+• Brief occupation description : Perform duties too 
+varied and diverse to be classified in any specific 
+office clerical occupation, requiring knowledge 
+of office systems and procedures. Clerical duties 
+may be assigned in accordance with the office 
+procedures of individual establishments and 
+may include a combination of answering 
+telephones, bookkeeping, typing or word 
+processing, stenography, office machine 
+operation, and filing.
+• Sample of reported job titles : Administration 
+Assistant, Administrative Assistant, Clerk, Office 
+Manager, Receptionist, Secretary, Office 
+Assistant, Office Clerk, Customer Service 
+Representative, Office Coordinator
+Summary Report for: 43-9061 - Office Clerks, General
+第二节
+ 职位说明书 – 写作工具O*NET
+O*NET Interactive Tool: My Nest Move
+第二节
+ 职位说明书 – 写作工具O*NET
+艺术型
+（A）
+传统型
+（C）
+企业型
+（E）
+社会型
+（S）
+现实型
+（R）
+研究型
+（I）
+霍兰德职业人格测试
+第二节
+ 职位说明书 – 写作工具O*NET
+
+
+===== PAGE 7 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+7
+类型 人格特点 职业范例
+现实型：偏好需要技能、力
+量、协调性的体力活动
+害羞、真诚、持久、
+稳定、顺从、实际
+机械师、钻井操作工、装
+配线工人、农场主
+研究型：偏好需要思考、组
+织和理解的活动
+分析、创造、好奇、
+独立
+生物学家、经济学家、数
+学家、新闻记者
+社会型：偏好能够帮助和提
+高别人的活动
+社会、友好、合作、
+理解
+社会工作者、教师、议员、
+临床心理学家
+传统型：偏好规范、有序、
+清楚明确的活动
+顺从、高效、实际、
+缺乏想象力、缺乏灵
+活性
+会计、业务经理、银行出
+纳员、档案管理员
+企业型：偏好能够影响他人
+和获得权力的言语活动
+自信、进取、精力充
+沛、盛气凌人
+法官、房地产经纪人、公
+共关系专家、小企业主
+艺术型：偏好需要创造性表
+达的、模糊的、无规则可循
+的活动
+富于想象力、无序、
+杂乱、理想、情绪化、
+不实际
+画家、音乐家、作家、室
+内装潢设计师
+霍兰德职业人格类型与职业范例
+第二节
+ 职位说明书 – 写作工具O*NET
+The O*NET 
+Interest Profiler  
+can help you 
+find out what 
+your interests 
+are and how 
+they relate to 
+the world of 
+work. You can 
+find out what 
+you like to do. 
+发现你的个人兴趣与适合职业
+第二节
+ 职位说明书 – 写作工具O*NET
+Find a career based on your interests and education
+第二节
+ 职位说明书 – 写作工具O*NET
+1 职位分析的概念
+本章目录
+2 职位说明书
+3 职位评价的概念
+4 职位评价方法
+本
+章
+目
+录
+• 职位评价是一个为了确定一个职位相对与其他职位的价值而对职位
+进行正式的、系统性的相互比较的过程。 ——加里 • 德斯勒 《人力
+资源管理 (第12版) 》
+• 职位评价是为创建组织的职位结构而系统地确定职位的相对价值的
+过程。——米尔科维奇和纽曼 《薪酬管理 (第九版)》
+• 职位评价是根据职位分析的结果 (职位说明书 )，设计一定的评价程
+序和衡量标尺，集合有代表性的多个评价人的意见，对职位价值的
+关键因素如工作的性质、强度、责任、复杂性以及所需的任职资格
+等因素的差异程度，进行综合评价的活动。 ——边文霞《岗位分析
+与岗位评价 : 实务、案例、游戏 》
+职位评价(Job Evaluation) 概念
+第三节
+ 职位评价
+• 职位评价的 目的：确定一种职位的相对 价值。
+• 职位评价的 基本原则：那些要求任职者具备更高任职资格条件、承
+担更多责任以及履行更为复杂的工作职责的职位，应当比那些在这
+些方面的要求低的 职位价值高。
+• 职位评价的 基本程序：将一个职位与其他职位进行比较。比较的标
+准如，任职者付出的努力程度、所承担的工作责任以及需要具备的
+技能要求等。
+• 职位评价的 最终结果：薪酬等级，其反映了各种职位或职位族的薪
+酬水平（基薪）。
+职位评价的相关说明
+第三节
+ 职位评价
+
+
+===== PAGE 8 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+8
+目的是保证内部一致性 (公平性)
+职位评价的步骤
+第三节
+ 职位评价
+• 职位评价的两种基本方法：
+(1) 直觉判断：仅直观比较但不深究为什么；
+(2) 报酬要素：组织认为有价值且愿意为之支付薪酬的一些重
+要的职位特征。例如，工作复杂性、承担责任大小、受教
+育程度、工作经验、工作条件等等；
+• 报酬要素的两种主要来源：
+(1) 自行开发；
+(2) 通用报酬要素
+报酬要素(Compensable Factors)
+第三节
+ 职位评价
+来源 类别 报酬要素
+Prairie View A&M University 自行开发
+Education; Work Experience; 
+Leadership/Supervisory Responsibilities; 
+Personal/Organizational Contacts; Customer 
+Service Relationships; Work Complexity/Budget 
+Authority; Independent Judgment/Decision 
+Making/Problem Solving Skills; 
+Working/Environmental Conditions 
+沃尔玛 自行开发 知识、解决问题能力、责任要求
+合益咨询 (Hay Group) 通用 知识、解决问题能力、责任、工作条件
+美世(Mercer，IPE3) 通用 影响、沟通、创新、知识
+翰威特(Hewitt) 通用 知识与技能、影响 /责任、解决问题 /制定决 策、行动自由、沟通、工作环境
+美国《公平薪酬法案 》 通用 技能、努力程度、工作责任、工作条件
+报酬要素(Compensable Factors)
+第三节
+ 职位评价
+未进行职位评价时各职位等级关系
+第三节
+ 职位评价
+职
+位
+等
+级
+职
+位
+等
+级
+职位评价后的职位等级关系
+第三节
+ 职位评价
+1 2 3 4 5 6 7 8
+10000
+9000
+8000
+7000
+6000
+5000
+4000
+3000
+4660
+3885
+3110
+5130
+4275
+3420
+5600
+4680
+3760
+薪酬水平
+(元/月)
+6260
+5215
+4170
+6950
+5790
+4630
+7780
+6485
+5190
+8720
+7265
+5810
+10030
+8355
+6680
+薪酬等级
+完整的薪酬结构包括 ：
+ü 薪酬的等级数量 (职位、
+技能或能力评价决定 )；
+ü 同一薪酬等级内部的薪
+酬变动范围；
+ü 相邻两个薪酬等级之间
+的交叉与重叠关系 。
+职位评价的最终结果 ——薪酬等级
+第三节
+ 职位评价
+
+
+===== PAGE 9 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+9
+• 就事原则：职位评价针对的是职位而不是目前在这个职位上工作的人。
+• 一致性原则：同一职位族中的职位必须通过一套评价因素进行评价。
+• 完备性原则：各种报酬要素和报酬要素中的级别彼此之间应没有重叠和遗
+漏。
+• 针对性原则：报酬要素的选择及权重的分配应尽可能结合组织实际。
+• 独立性原则：评价委员会成员独立对每个职位进行评价，不能相互串联，
+协商打分。
+• 过程参与原则：评价委员会中需要一定比例的员工，增强员工对评价结果
+的认同感，增强评价结果的合理性。
+• 结果公开与过程保密原则：职位评价的方法、过程及结果在一定时期内应
+处于保密状态。在完成的评价的全过程后，职位评价的方法和结果应向员
+工公开。
+职位评价的实施原则
+第三节
+ 职位评价
+工作量越大职位价值就越大
+专业职位、管理职位和行政职位相对价值模糊
+对职位的评价是基于个人的
+职位评价标准模糊 ，客观依据不 足
+对职位的评价是零散的，非系统性的
+职位评价的误区
+第三节
+ 职位评价
+1 职位分析的概念
+本章目录
+2 职位说明书
+3 职位评价的概念
+4 职位评价方法
+本
+章
+目
+录
+• 非量化的职位评价方法
+(1) 排序法(ranking method) ：直接排序法、交替排序法、配对比较
+法
+(2) 分类法(job classification) ：美国联邦政府
+• 量化的职位评价方法
+(1) 要素记点法 (point method)
+(2) 要素比较法 (factor comparison)
+职位评价的方法
+第四节
+ 职位评价
+• 排序法是一种最简单的职位评价方法，它根据总体上界定的职
+位的相对价值或者职位对于组织成功所做出的贡献来将职位进
+行从高到低的排列。
+• 在使用排序法对  职位进行排序时，通常需要遵循以下几个步骤：
+① 获取职位信息；
+② 选取职位并加入分组；
+③ 选择报酬要素；
+④ 对职位进行排序；
+⑤ 将职位评价结果加以合并。
+排序法
+第四节
+ 职位评价
+价值高
+价值低
+总裁
+首席建筑师
+设计师
+高级技师
+技师
+秘书/接待员
+清洁工
+直接排序法举例                             交替排序法举例
+第四节
+ 职位评价
+价值高
+价值低
+总裁
+首席建筑师
+……
+……
+……
+秘书/接待员
+清洁工
+最高
+次高
+最低
+次低
+
+===== PAGE 10 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+10
+      职位A 职位B 职位C 职位D 职位E 职位F 职位G 总计      职位名称
+职位A   －                             6       总   裁
+职位B       －                         5    副总裁/首席建筑师
+职位C           －                     3       高级技师
+职位D               －                 1       技师
+职位E                   －             0     秘书/接待员
+职位F                       －         1       评估师
+职位G                           －     4       设计师
+配对比较法举例
+第四节
+ 职位评价
+• 优点
+(1) 快速、简单；
+(2) 费用低；
+(3) 容易解释；
+• 缺点
+(1) 在排序方面各方可能难以达成共识；
+(2) 评价的一致性难以保证；
+(3) 职位之间的差距大小无法得到解释；
+(4) 可能夹杂个人偏见；
+(5) 职位数量太多时难以使用 (15种可能是一个界限 )。
+• 比较适用于没有太多时间和费用来开发更为精细的职位评价的小型组织。
+排序法的优缺点
+第四节
+ 职位评价
+• 分类法(classification plans) 是组织根据可付酬因素把工作归入不
+同的类别。分类法常用于政府部门的组织结构，如美国联邦政
+府的GS分类系统。
+• 职位分类的常见程序是：
+(1) 选择报酬要素；
+(2) 根据职位所包含的报酬要素的数量或等级水平来编制职级
+(classes)或职等(grades)的描述；
+(3) 通过比较职位描述与每一个职位等级描述中的规则，将这些
+职位插入到适当的职位等级之中。
+分类法
+第四节
+ 职位评价
+职级 职位类型
+10级 首席执行官
+9级 副总裁
+8级 高级经理
+7级 中层经理
+6级 专业3级
+5级
+专业2级
+主管级职位
+4级
+专业1级
+技术3级
+职员/行政事务3级
+3级
+技术2级
+职员2级
+2级
+技术1级
+职员1级
+1级 办公室一般支持职位
+等级分类定义举例
+<1级：办公室一般支持职位
+一般情况下，办公室一般支持职位向一线主
+管人员或者是部门管理人员汇报工作。这些
+职位通过完成以下任务对其他职位提供综合
+性支持服务：操纵办公室中的一些常规设备
+（如传真机、复印机、装订机等）；文件存
+档以及邮件的归类和传递。这些职位通常要
+遵守标准的办事程序，同时处理一些日常的
+事务。一些非常规性的事件以及问题往往交
+给主管人员或者相关人员来处理。要求从事
+这些职位的人具备基本的办事设备知识，并
+且了解一般性的办事程序。这些职位包括邮
+件处理职员以及传真操作员。
+分类法举例：某工程公司
+第四节
+ 职位评价
+职位等级 职位等级的定义和等级描述 职位级别分类 (部分职位)
+4 最高
+复杂工作：独立做出决策；监督他
+人工作；需要接受高级的专业训练
+和具有较丰富的经验
+总经理、高级软件工程
+师
+3
+中等复杂程度的工作：根据既定的
+政策、程序和技术能独立思考；需
+要接受专业训练并具备一定的经验；
+无需他人监督
+人力资源部经理、软件
+工程师
+2
+需要一定独立判读能力的工作：具
+有初级技术水平；需要主管人员监
+督
+会计、助理软件工程师
+1 最低
+例行的事务：按照既定的程序和规
+章工作；处在主管人员的直接监控
+之下；不带有技术色彩
+门卫、前台
+分类法举例：某小型研发类公司
+第四节
+ 职位评价
+
+
+===== PAGE 11 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+11
+• 另外，要求专业化教育水平较高的工作、对公共政策的影响较大的工作（例如法官）或
+要求制定行政决策的工作被另外进行分类：
+• 资深级别 (SL)  科学家和专家岗位  (SP)  高级行政服务  (SES)
+• 晋升时间间隔： Step1-3：1年    Step4-7：2年    Step8-10：3年
+2025 Base General Schedule (GS) Pay Scale:  Annual Rates by Grade and Step
+第四节
+ 职位评价
+GRADE NATURE OF ASSIGNMENT LEVEL OF RESPONSIBILITY
+GS-1 Performs simple, routine, or repetitive tasks 
+which require little or no subject-matter 
+knowledge. 
+Work is closely observed, controlled and checked; 
+few guides or instructions apply.
+GS-4 Performs a full range of assignments consisting 
+of related steps, processes or methods; 
+responses differ in nature and sequence; 
+requires knowledge of an organization's 
+programs and operations, rules and processes. 
+Exercises initiative in completing recurring 
+assignments; uses judgment in selecting 
+appropriate guidelines and procedures from 
+among a number of specific references. 
+GS-7 Performs specialized duties in a defined 
+functional or program area involving a wide 
+variety of problems or situations; develops 
+information, identifies interrelationships, and 
+takes actions consistent with objectives of the 
+function or program served.
+Work is assigned in term s of objectives, priorities, 
+and deadlines; the employee works 
+independently in resolving most conflicts; 
+completed work is evaluated for conformance to 
+policy; guidelines, such as regulations, precedent 
+cases and policy statements require considerable 
+interpretation and adaptation. 
+美国联邦政府采用的分类法 : Grade Level Definition for Clerical and Assistance Work 
+第四节
+ 职位评价
+• 优点
+① 简单，容易解释，执行起来速度较快，对评价者的培
+训要求少。一旦定义明确，管理起来较为容易；
+② 当在组织中存在大量比较类似的职位时尤其有用；
+③ 可以将各种职位容纳到一个系统之下。
+• 缺点
+① 在职位多样化的复杂组织中，很难建立起通用的职位
+等级定义。
+② 职位等级描述留下的自由发挥空间太大，可能范围太
+宽或太窄，一些新职位或调整后的职位只能硬性塞入
+这种职位评价系统之中去。
+③ 可能会有人试图通过修改或歪曲职位描述来操纵职位
+评价结果。
+④ 对职位要求的说明可能会比较复杂。
+分类法的优缺点
+第四节
+ 职位评价
+• 要素记点法 (point method) 是一种量化的职位评价方法，也是一种运用
+最为普遍的职位评价方法。具体步骤如下：
+1. 使用职位调查问卷收集职位信息；
+2. 根据职位调查的结果撰写职位说明书；
+3. 选取报酬要素；
+4. 定义报酬要素；
+5. 定义报酬要素的等级；
+6. 确定全部报酬要素的总点数；
+7. 确定不同报酬要素的相对价值 (权重)；
+8. 确定不同报酬要素点数的最小值和最大值；
+9. 确定各报酬要素的不同等级所对应的点值；
+10. 将职位评价点数与薪酬等级对应。
+要素记点法
+第四节
+ 职位评价
+海氏职位评价方法
+Hay Guide Chart-Profile Method
+第四节
+ 职位评价 - 海氏职位评价法  
+7
+
+===== PAGE 12 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+12
+The underlying principles
+第四节
+ 职位评价 - 海氏职位评价法  
+Elements of job size
+第四节
+ 职位评价 - 海氏职位评价法  
+(50%)
+Total Points = KH + KH ×PS + Acc = 460 + 460×50% + 132 = 822
+Full Points = Total Points + WC = 822 + 33 = 855
+The evaluation for a Research Scientist
+第四节
+ 职位评价 - 海氏职位评价法  
+
+
+===== PAGE 13 =====
+北京邮电大学经济管理学院  赵晨 2026-10-13
+13
+Long profile
+• The proportion of the points 
+assigned to K now-How, Problem 
+Solving, Accountability and 
+Working Conditions tends to be 
+similar for similar types of jobs, 
+regardless of the total number of 
+points involved.
+• Another  position of a similar 
+nature would have a similar 
+weighting or  long  profile, even 
+though the total points might be 
+different.
+Scientist
+Long profile
+第四节
+ 职位评价 - 海氏职位评价法  
+• "Short profile"  assesses the  relationship between Accountability and Problem Solving (and to 
+Know-How).
+• Jobs with significantly more Accountability points relative to Problem Solving are usually very end 
+results-focused.
+• When Problem Solving is greater than Accountability, jobs are typically more research-oriented.
+• Still other jobs are balanced, with similar amounts  of Accountability and Problem Solving.
+• Short profile is a valuable quality control check , it prompts evaluators to review their work to see if, 
+on balance, they have developed the right  "configuration", "relative contribution", or profile for 
+the job being evaluated:
+Short profile
+第四节
+ 职位评价 - 海氏职位评价法  
+  提供不同职能部门之间
+不同职位的价值可比性；
+  避免主观评价，科学、
+精确、合理；
+  根据职位确定薪酬，确
+保薪酬的公正性。
+  计算过程复杂，难于掌
+握；
+  报酬要素等级划分过多，
+容易造成混乱；
+  不同企业的权重不同，
+如果分配不合理，会影响系
+统的合理性。
+Hay职位评价系统的优缺点
+第四节
+ 职位评价 - 海氏职位评价法  
+Thank you！

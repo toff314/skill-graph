@@ -1,0 +1,125 @@
+SKILLS:
+SK01  PHP                    后端         verified=False levels=0 def=PHP（从简历提取，待 COE 补充定义与 L1–L5）
+SK03  Golang                 后端         verified=False levels=0 def=Golang（从简历提取，待 COE 补充定义与 L1–L5）
+SK04  Rust                   后端         verified=False levels=0 def=Rust（从简历提取，待 COE 补充定义与 L1–L5）
+SK05  MySQL                  后端         verified=False levels=0 def=MySQL（从简历提取，待 COE 补充定义与 L1–L5）
+SK08  PostgreSQL             后端         verified=False levels=0 def=PostgreSQL（从简历提取，待 COE 补充定义与 L1–L5）
+SK09  Redis                  后端         verified=False levels=0 def=Redis（从简历提取，待 COE 补充定义与 L1–L5）
+SK10  Elasticsearch          后端         verified=False levels=0 def=Elasticsearch（从简历提取，待 COE 补充定义与 L1–L5）
+SK11  ClickHouse             后端         verified=False levels=0 def=ClickHouse（从简历提取，待 COE 补充定义与 L1–L5）
+SK16  CIEM                   云安全        verified=False levels=0 def=CIEM（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK18  容器                     云安全        verified=False levels=0 def=容器（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK19  Terraform              云安全        verified=False levels=0 def=Terraform（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK20  gRPC                   后端         verified=False levels=0 def=gRPC（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK21  防火墙                    云安全        verified=False levels=0 def=防火墙（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK22  WAF                    云安全        verified=False levels=0 def=WAF（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK23  安全运营                   云安全        verified=False levels=0 def=安全运营（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK24  IAM                    云安全        verified=False levels=0 def=IAM（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK25  漏洞挖掘                   云安全        verified=False levels=0 def=漏洞挖掘（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK26  等保                     云安全        verified=False levels=0 def=等保（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK27  合规                     云安全        verified=False levels=0 def=合规（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK28  身份认证                   云安全        verified=False levels=0 def=身份认证（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK29  SOC                    云安全        verified=False levels=0 def=SOC（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK30  监控                     运维交付       verified=False levels=0 def=监控（从 Jira 数据提取，待 COE 补充定义与 L1–L5）
+SK31  告警                     运维交付       verified=False levels=0 def=告警（从 Jira 数据提取，待 COE 补充定义与 L1–L5）
+SK32  Linux                  运维交付       verified=False levels=0 def=Linux（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK33  零信任                    云安全        verified=False levels=0 def=零信任（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK34  SIEM                   云安全        verified=False levels=0 def=SIEM（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK35  SRE                    运维交付       verified=False levels=0 def=SRE（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK36  实施                     运维交付       verified=False levels=0 def=实施（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK37  需求分析                   产品/项目管理    verified=False levels=0 def=需求分析（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK38  自动化测试                  测试         verified=False levels=0 def=自动化测试（从 GitLab 数据提取，待 COE 补充定义与 L1–L5）
+SK39  AI                     通用能力       verified=False levels=0 def=AI（从 GitLab 数据提取，待 COE 补充定义与 L1–L5）
+SK40  性能测试                   测试         verified=False levels=0 def=性能测试（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK41  云安全                    云安全        verified=False levels=0 def=云安全（从简历提取，待 COE 补充定义与 L1–L5）
+SK42  云原生安全架构                云安全        verified=False levels=0 def=云原生安全架构（从简历提取，待 COE 补充定义与 L1–L5）
+SK44  Kubernetes             云安全        verified=False levels=0 def=Kubernetes（从简历提取，待 COE 补充定义与 L1–L5）
+SK45  云原生安全框架                云安全        verified=False levels=0 def=云原生安全框架（从简历提取，待 COE 补充定义与 L1–L5）
+SK46  Trivy                  云安全        verified=False levels=0 def=Trivy（从简历提取，待 COE 补充定义与 L1–L5）
+SK47  Custdion               云安全        verified=False levels=0 def=Custdion（从简历提取，待 COE 补充定义与 L1–L5）
+SK48  Falco                  云安全        verified=False levels=0 def=Falco（从简历提取，待 COE 补充定义与 L1–L5）
+SK49  Nuevector              云安全        verified=False levels=0 def=Nuevector（从简历提取，待 COE 补充定义与 L1–L5）
+SK50  PrismaCloud            云安全        verified=False levels=0 def=PrismaCloud（从简历提取，待 COE 补充定义与 L1–L5）
+SK51  kube-bench             云安全        verified=False levels=0 def=kube-bench（从简历提取，待 COE 补充定义与 L1–L5）
+SK52  Python                 后端         verified=False levels=0 def=Python（从简历提取，待 COE 补充定义与 L1–L5）
+SK53  Vue                    后端         verified=False levels=0 def=Vue（从简历提取，待 COE 补充定义与 L1–L5）
+SK54  设计模式                   后端         verified=False levels=0 def=设计模式（从简历提取，待 COE 补充定义与 L1–L5）
+SK55  微服务                    后端         verified=False levels=0 def=微服务（从简历提取，待 COE 补充定义与 L1–L5）
+SK56  大型重构                   后端         verified=False levels=0 def=大型重构（从简历提取，待 COE 补充定义与 L1–L5）
+SK57  Nginx                  后端         verified=False levels=0 def=Nginx（从简历提取，待 COE 补充定义与 L1–L5）
+SK58  网络诊断                   后端         verified=False levels=0 def=网络诊断（从简历提取，待 COE 补充定义与 L1–L5）
+SK59  postman                后端         verified=False levels=0 def=postman（从简历提取，待 COE 补充定义与 L1–L5）
+SK60  tcpdump                后端         verified=False levels=0 def=tcpdump（从简历提取，待 COE 补充定义与 L1–L5）
+SK61  wireshark              后端         verified=False levels=0 def=wireshark（从简历提取，待 COE 补充定义与 L1–L5）
+SK62  TCP/IP                 后端         verified=False levels=0 def=TCP/IP（从简历提取，待 COE 补充定义与 L1–L5）
+SK63  CI/CD                  云安全        verified=False levels=0 def=CI/CD（从简历提取，待 COE 补充定义与 L1–L5）
+SK64  Jenkins                云安全        verified=False levels=0 def=Jenkins（从简历提取，待 COE 补充定义与 L1–L5）
+SK65  Ansible                云安全        verified=False levels=0 def=Ansible（从简历提取，待 COE 补充定义与 L1–L5）
+SK66  Helm                   云安全        verified=False levels=0 def=Helm（从简历提取，待 COE 补充定义与 L1–L5）
+SK67  Composer               云安全        verified=False levels=0 def=Composer（从简历提取，待 COE 补充定义与 L1–L5）
+SK68  Makefile               云安全        verified=False levels=0 def=Makefile（从简历提取，待 COE 补充定义与 L1–L5）
+SK69  rpm                    云安全        verified=False levels=0 def=rpm（从简历提取，待 COE 补充定义与 L1–L5）
+SK70  Git                    通用能力       verified=False levels=0 def=Git（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK71  技术方案                   通用能力       verified=False levels=0 def=技术方案（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK72  Agent                  通用能力       verified=False levels=0 def=Agent（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）
+SK73  可观测                    运维交付       verified=False levels=0 def=可观测（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK74  交付                     运维交付       verified=False levels=0 def=交付（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK75  大模型                    通用能力       verified=False levels=0 def=大模型（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）
+SK76  单元测试                   测试         verified=False levels=0 def=单元测试（从 绩效 数据提取，待 COE 补充定义与 L1–L5）
+
+==================== p1 袁兀 后端开发 backend P3 T7 unit= 云安全管理事业部 orgId= ORG174
+    SK01 {"level": 5, "resumeLevel": 5, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "TC委员会PHP语言组组长；承担100+个模块高层设计等全流程工作；编写规范10+篇"}, {"t": "Wiki", "d": "2026-12-30", "text": "文章《环境》命中：PHP"}, {"t": "绩效", "d": "2026-12-30", "text": "绩效指标命中：PHP（其他工作的稳步推进）"}], "score": 80, "process": 80}
+    SK03 {"level": 4, "resumeLevel": 4, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "CSPM2.0系统架构师/Owner，技术栈Rust+Go；通过gRPC双向流使性能提升3倍以上"}, {"t": "工时系统", "d": "2026-12-30", "text": "工时系统关键词：Go"}, {"t": "Wiki", "d": "2026-12-30", "text": "Wiki关键词：Go"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira关键词：Go"}], "score": 74.5, "process": 74.5}
+    SK04 {"level": 3, "resumeLevel": 3, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "CSPM2.0系统架构师/Owner，摘要：4人，250人日，Rust+Go；采用Rust加Golang"}], "score": 50, "process": 50}
+    SK05 {"level": 3, "resumeLevel": 3, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "精通MySQL，理解数据库及存储引擎原理，具有SQL优化、分库分表、索引优化实战经验"}], "score": 50, "process": 50}
+    SK08 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "熟练使用Postgres，理解数据库及存储引擎原理"}], "score": 30, "process": 30}
+    SK09 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "熟练使用Redis，具有集群搭建、数据备份等经验"}, {"t": "工时系统", "d": "2026-12-30", "text": "工时/项目命中：Redis"}, {"t": "GitLab", "d": "2026-12-30", "text": "GitLab 提交命中：Redis"}], "score": 33.3, "process": 33.3}
+   keys of entry: ['level', 'resumeLevel', 'status', 'ev', 'score', 'process']
+   scoreHistory n= 109 sample: [{"at": "2026-12-30T08:37:33.873Z", "skillId": "SK38", "score": 57, "level": 3, "source": "collect", "reason": ""}, {"at": "2026-12-30T08:58:15.287Z", "skillId": "SK76", "score": 0, "level": 0, "source": "collect", "reason": ""}]
+   projects: []
+   collect: {"summary": "累计工时约480h（180条），另有Wiki文章50篇、GitLab push 92次、Jira issue 27个。工作高度集中在CSPM与云安全运营中心，重点覆盖多云资产、IAM/CIEM权限治理、云防火墙/WAF，并持续投入测试用例维护、技术方案设计和Agent技能建设。", "summaryAt": "2026-12-30T08:37:33.873Z", "mod
+   gitlab: {"at": "2026-12-30T08:36:26.274Z", "user": "yuanwu", "since": "2026-01-01", "events": 100, "pushes": 92, "projects": [{"name": "cspm", "count": 65}, {"name": "cspm-provider", "count": 23}, {"name": "c
+   jixiao: {"at": "2026-12-30T08:58:15.285Z", "period": 83, "periodName": "2026年度Q4绩效考核", "status": "SelfReview", "statusLabel": "————", "unit": "产研中心/产研BG/云与大数据安全BU/云安全管理事业部/云安全管理研发部/平台研发组", "superior": "李京", "
+   resume: {"file": "袁兀的简历-2026-10.pdf", "chars": 5847, "skills": ["SK01", "SK02", "SK03", "SK04", "SK05", "SK06", "SK07", "SK08", "SK09", "SK10", "SK11", "SK12", "SK13", "SK14", "SK15"], "keywords": ["PHP", "云安
+==================== p2 张伟 安全研究 sec P2+ T5 unit= 云安全管理事业部 orgId= ORG174
+    SK05 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《CSPM规则 - 3.1.1》命中：MySQL"}], "score": 1.3, "process": 1.3}
+    SK09 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《技术分享》命中：Redis"}], "score": 1.3, "process": 1.3}
+    SK16 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《3.2.0版本新增检查项》命中：CIEM"}], "score": 1.3, "process": 1.3}
+    SK21 {"level": 2, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《防火墙CSPM检查项》命中：防火墙"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira SHOUQUAN-1404：【授权管理】通用授权规格包含云防火墙时，用户制作授权给用户提示赠送的云防火墙引擎数-产品认为无需修改"}, {"t": "Wiki", "d": "2026-12-30", "text": "《防火墙CSPM检查项》收录62条 policy 规则"}, {"t": "Jira", "d": "2026-12-30", "text": "SHOUQUAN-1404 处理通用授权含云防火墙时的赠送引擎数提示问题"}, {"t": "Jira", "d": "2026-12-30", "text": "SHOUQUAN-1586 处理 vfw、csmp 清除基础版授权后的期限缩减"}], "score": 36.3, "process": 36.3, "coll
+    SK22 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《防火墙CSPM检查项》命中：WAF"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira SHOUQUAN-1095：【授权管理】组件授权由防篡改更新为waf+防篡改，导入csmp后，两者时间不应一致"}], "score": 2.5, "process": 2.5}
+    SK24 {"level": 3, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《CIEM规则-3.1.1(s2)》命中：IAM"}, {"t": "GitLab", "d": "2026-12-30", "text": "GitLab 提交命中：IAM"}, {"t": "GitLab", "d": "2026-12-30", "text": "perf：并发拉取 AWS/阿里云 IAM 用户、用户组与角色详情"}, {"t": "GitLab", "d": "2026-12-30", "text": "test(risks)：补充 IAM 过度授权用例预期与证据，并增加扫描兜底"}, {"t": "GitLab", "d": "2026-12-30", "text": "fix(ali)：完善阿里云审计 trail 自动化与过度授权用例"}, {"t": "GitLab", "d": "2026-12-30", "text": "feat：过度授权用例支持运行时临时创建并清理审计 trail"
+   keys of entry: ['level', 'status', 'ev', 'score', 'process']
+   scoreHistory n= 49 sample: [{"at": "2026-12-30T08:24:43.751Z", "skillId": "SK69", "score": 1.3, "level": 1, "source": "collect", "reason": ""}, {"at": "2026-12-30T08:30:37.865Z", "skillId": "SK44", "score": 2.5, "level": 1, "source": "recalc", "reason": ""}]
+   projects: []
+   collect: {"summary": "工时数据未提供；Wiki 文章 50 篇、GitLab push 100 次（cspm 项目 95 次）、Jira issue 33 个。工作集中在 CSPM/AI-SPM 检查项、云安全合规和自动化测试，并涉及 IAM 过度授权与授权管理。", "summaryAt": "2026-12-30T08:25:11.597Z", "model": "k2.6"}
+   gitlab: {"at": "2026-12-30T08:24:43.750Z", "user": "zhangwei02", "since": "2026-01-01", "events": 100, "pushes": 100, "projects": [{"name": "cspm", "count": 95}, {"name": "cspm-provider", "count": 4}, {"name"
+   jixiao: null
+   resume: null
+==================== p3 郭贤 测试 qa P2+ T5 unit= 云安全管理事业部 orgId= ORG174
+    SK21 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《2026-10-08(3.2.0U3)》命中：防火墙"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira CSPMPROD-3725：【资产中心】OCI云，资产中心-云防火墙-详情，规则中无命中次数建议显示“-”。"}], "score": 2.5, "process": 2.5}
+    SK22 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《2026-11-12(3.2.0U7)》命中：WAF"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira CSPMPROD-3937：【资产中心】华为云对接后，资产中心-云WAF未显示所属资源组。"}, {"t": "Jira", "d": "2026-12-30", "text": "CSPMPROD-3937：华为云对接后，资产中心云WAF未显示所属资源组"}], "score": 13.8, "process": 13.8, "collectLevel": 1}
+    SK31 {"level": 3, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "文章《CSC 2.0.2SP7 企业微信通知测试方案》命中：告警"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira SSMP-8650：【企业微信通知】告警通知弹窗未默认显示标题。"}, {"t": "Wiki", "d": "2026-12-30", "text": "企业微信通知测试方案：以群机器人为通道，按周期推送告警"}, {"t": "Jira", "d": "2026-12-30", "text": "SSMP-8650：企业微信告警通知弹窗未默认显示标题"}, {"t": "Jira", "d": "2026-12-30", "text": "SSMP-8665：编辑通知任务时，企业微信接受对象显示有误"}, {"t": "Jira", "d": "2026-12-30", "text": "CSPMPROD-3948：病毒、漏洞、webshell告警详情缺少
+    SK40 {"level": 1, "status": "pending", "ev": [{"t": "Wiki", "d": "2026-12-30", "text": "Wiki关键词：性能测试"}], "score": 1.3, "process": 1.3}
+    SK24 {"level": 2, "status": "pending", "ev": [{"t": "GitLab", "d": "2026-12-30", "text": "GitLab 提交命中：IAM"}, {"t": "Jira", "d": "2026-12-30", "text": "Jira CSPMPROD-3900：【云身份权限配置】AWS云“AWS 用户附加了允许通过PassRole和Glue创建作业权限实现权限提升的IAM策略”检"}, {"t": "GitLab", "d": "2026-12-30", "text": "test(assets)新增IAM角色、用户、权限策略列表筛选用例"}, {"t": "GitLab", "d": "2026-12-30", "text": "IAM相关提交同时修复预热与台账截断问题"}, {"t": "GitLab", "d": "2026-12-30", "text": "test(assets)新增IAM用户组资源名称筛选用例"}, {"t": "Jira", "d": "2026-12-30", "text": "SSMP
+    SK18 {"level": 2, "status": "pending", "ev": [{"t": "Jira", "d": "2026-12-30", "text": "Jira CSPMPROD-3951：【主机/容器】检查项详情，主机列表应添加所属资源组信息、所属资源组搜索项。 "}, {"t": "Jira", "d": "2026-12-30", "text": "CSPMPROD-3951：主机/容器检查项详情需补充所属资源组信息"}, {"t": "Jira", "d": "2026-12-30", "text": "CSPMPROD-3921：资产中心容器资产的所属资源组搜索不生效"}, {"t": "Jira", "d": "2026-12-30", "text": "CSPMPROD-3943：主机/容器风险检查项视角列表资源组显示验证"}, {"t": "Jira", "d": "2026-12-30", "text": "CSPMPROD-3945：主机/容器风险导出未显示所属资源组"}], "score": 35, "process": 35, "collectLe
+   keys of entry: ['level', 'status', 'ev', 'score', 'process']
+   scoreHistory n= 22 sample: [{"at": "2026-12-30T08:27:21.527Z", "skillId": "SK61", "score": 1.3, "level": 1, "source": "collect", "reason": ""}, {"at": "2026-12-30T08:27:21.527Z", "skillId": "SK62", "score": 1.3, "level": 1, "source": "collect", "reason": ""}]
+   projects: []
+   collect: {"summary": "未提供工时与绩效数据；Wiki 共50篇，GitLab 共4次push（样例为4条提交），Jira 共6914个issue。数据集中在CSPM/CSC功能与回归测试、企业微信告警通知、云资源配置风险及资源组、IAM、容器资产相关验证。", "summaryAt": "2026-12-30T08:27:57.988Z", "model": "k2.6"}
+   gitlab: {"at": "2026-12-30T08:27:21.526Z", "user": "guoxian", "since": "2026-01-01", "events": 13, "pushes": 4, "projects": [{"name": "cspm", "count": 4}]}
+   jixiao: null
+   resume: null
+==================== p4 曹清华 运维/交付 ops P3- T6 unit= 云安全管理事业部 orgId= ORG174
+    SK01 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "● centos6中的nginx、mysql、php、和tomcat的安装和维护，熟练使用nagios对服务器进行监"}], "score": 30, "process": 30}
+    SK03 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "化运维工具开发以及容器化技术应用。 熟练掌握 Golang、Rust、Python、Shell 等编程语言，具备开发高效、"}], "score": 30, "process": 30}
+    SK04 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "以及容器化技术应用。 熟练掌握 Golang、Rust、Python、Shell 等编程语言，具备开发高效、可靠运维工"}], "score": 30, "process": 30}
+    SK05 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "的网络问题排查和优化经验。 熟悉 Redis、MySQL 等数据库的部署、配置、优化和故障排除。 熟悉 Nginx 等"}], "score": 30, "process": 30}
+    SK09 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "议，具备丰富的网络问题排查和优化经验。 熟悉 Redis、MySQL 等数据库的部署、配置、优化和故障排除。 熟悉 N"}], "score": 30, "process": 30}
+    SK18 {"level": 2, "resumeLevel": 2, "status": "pending", "ev": [{"t": "简历", "d": "2026-12-30", "text": "验，专注于云计算平台运维、自动化运维工具开发以及容器化技术应用。 熟练掌握 Golang、Rust、Python、"}], "score": 30, "process": 30}
+   keys of entry: ['level', 'resumeLevel', 'status', 'ev', 'score', 'process']
+   scoreHistory n= 20 sample: [{"at": "2026-12-30T08:32:32.143Z", "skillId": "SK64", "score": 30, "level": 2, "source": "resume", "reason": ""}, {"at": "2026-12-30T08:32:32.143Z", "skillId": "SK65", "score": 30, "level": 2, "source": "resume", "reason": ""}]
+   projects: []
+   collect: null
+   gitlab: null
+   jixiao: null
+   resume: {"file": "曹清华-运维工程师.pdf", "chars": 3934, "skills": ["SK01", "SK03", "SK04", "SK05", "SK09", "SK18", "SK23", "SK30", "SK32", "SK36", "SK41", "SK44", "SK48", "SK52", "SK53", "SK57", "SK62", "SK63", "SK6

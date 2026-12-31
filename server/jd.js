@@ -5,6 +5,7 @@
 
 import { callLlm, parseJsonLoose } from "./ai.js";
 import { findSkillByName } from "./standards.js";
+import { splitSkillName } from "./skillname.js";
 import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 
 /** 常见技能关键词（中英混写）——从 JD 标题 + 描述 + skills 标签里提取 */
@@ -173,38 +174,39 @@ export function applyJdAnalysis(d, analysis) {
 }
 
 
-function sanitizeLlmAnalysis(parsed, rule) {
+export function sanitizeLlmAnalysis(parsed, rule) {
   const ROLE_IDS = new Set(["sec", "qa", "frontend", "backend", "ops", "pm"]);
-  const skills = (Array.isArray(parsed.skills) ? parsed.skills : [])
-    .map((x) => {
-      const it = typeof x === "string" ? { name: x } : x || {};
-      const name = String(it.name || "").trim().slice(0, 40);
-      if (!name) return null;
-      const count = Math.max(1, Math.min(999, Number(it.count) || 1));
-      return { name, count };
-    })
-    .filter(Boolean)
-    .slice(0, 60);
+  // 技能名统一走 splitSkillName：拒绝/拆开「A/B」「X（Y/Z）」「A与B」这类拼接名（≤20 字）
+  const seenSkill = new Set();
+  const skills = [];
+  for (const x of Array.isArray(parsed.skills) ? parsed.skills : []) {
+    const it = typeof x === "string" ? { name: x } : x || {};
+    const count = Math.max(1, Math.min(999, Number(it.count) || 1));
+    for (const name of splitSkillName(it.name)) {
+      const low = name.toLowerCase();
+      if (seenSkill.has(low)) continue;
+      seenSkill.add(low);
+      skills.push({ name, count });
+    }
+  }
   const roles = (Array.isArray(parsed.roles) ? parsed.roles : [])
     .map((r) => {
       const id = String((r && r.id) || "").trim();
       if (!ROLE_IDS.has(id)) return null;
-      const reqs = (Array.isArray(r.reqs) ? r.reqs : [])
-        .map((q) => {
-          const it = typeof q === "string" ? { skill: q } : q || {};
-          const skill = String(it.skill || "").trim().slice(0, 40);
-          if (!skill) return null;
-          return { skill, min: Math.max(1, Math.min(5, Math.round(Number(it.min) || 2))), count: Math.max(1, Number(it.count) || 1) };
-        })
-        .filter(Boolean)
-        .slice(0, 15);
+      const reqs = [];
+      for (const q of Array.isArray(r.reqs) ? r.reqs : []) {
+        const it = typeof q === "string" ? { skill: q } : q || {};
+        const min = Math.max(1, Math.min(5, Math.round(Number(it.min) || 2)));
+        const count = Math.max(1, Number(it.count) || 1);
+        for (const skill of splitSkillName(it.skill)) reqs.push({ skill, min, count });
+      }
       if (!reqs.length) return null;
-      return { id, name: (rule.roles.find((x) => x.id === id) || {}).name || String(r.name || id), jobs: Math.max(1, Number(r.jobs) || 1), reqs };
+      return { id, name: (rule.roles.find((x) => x.id === id) || {}).name || String(r.name || id), jobs: Math.max(1, Number(r.jobs) || 1), reqs: reqs.slice(0, 15) };
     })
     .filter(Boolean)
     .slice(0, 6);
   if (!skills.length && !roles.length) return null;
-  return { jobs: rule.jobs, skills, roles };
+  return { jobs: rule.jobs, skills: skills.slice(0, 60), roles };
 }
 
 /**
@@ -226,7 +228,8 @@ ${JSON.stringify(sample)}
 要求：
 1. skills 是 JD 里出现的关键技能（中英混合，最多 40 个），count 为估计命中的 JD 数；按 count 从高到低。
 2. roles 只用这 6 个 id/name；reqs 是该岗位最需要的技能（最多 10 个），min 为 1-5 的岗位要求等级。
-3. 只根据给出的 JD 内容，不要编造。`;
+3. 只根据给出的 JD 内容，不要编造。
+4. 技能名只写一个具体技能，≤20 字：不要用括号、斜杠、逗号、顿号、分号、与/和 把多个技能拼在一起（如「云原生部署（K8s/Helm）」「Docker/Kubernetes」「数据库与 SQL 优化」）；遇到这种情况请拆成多条分别输出（云原生部署、K8s、Helm；Docker、Kubernetes；数据库、SQL 优化）。CI/CD、C++ 这类固定写法除外。`;
   try {
     const res = await callLlm(llm, prompt, { maxTokens: 16000, timeoutMs: 150000 }); // k2.x 思考也占 max_tokens
     if (!res || !res.text) return { ...rule, mode: "rule", error: "LLM 无文本返回（max_tokens 可能被 thinking 用尽）" };
@@ -272,7 +275,8 @@ ${lines}
 1. 每条 JD 必须返回一条；skills 6-15 个，按重要度排序。
 2. 从 title + skills + description 综合判断；description 为空也要从 title 推断（例如「安全架构师」→ 云安全平台、云安全、安全架构、等保合规、云原生安全）。
 3. 技能名用行业通用说法（Kubernetes / Go / 云安全平台 / 渗透测试 / 等保合规 …），≤20 字；不要「沟通能力」「团队协作」这类泛词。
-4. 不要编造 JD 里完全没有依据的方向。`;
+4. 技能名只写一个具体技能：不要用括号、斜杠、逗号、顿号、分号、与/和 把多个技能拼在一起（如「Docker/Kubernetes」「云原生部署（K8s/Helm）」）；多项请拆成多个技能分开列出。CI/CD、C++ 这类固定写法除外。
+5. 不要编造 JD 里完全没有依据的方向。`;
 }
 
 export function sanitizeJdSkills(parsed, validIds) {
@@ -282,8 +286,17 @@ export function sanitizeJdSkills(parsed, validIds) {
     if (!r || typeof r !== "object") continue;
     const jobId = String(r.jobId || "").trim();
     if (!jobId || (validIds && !validIds.has(jobId))) continue;
-    const skills = [...new Set((Array.isArray(r.skills) ? r.skills : []).map((x) => String(x || "").trim().slice(0, 24)).filter(Boolean))].slice(0, 20);
-    if (skills.length) out.push({ jobId, skills });
+    const skills = [];
+    const seen = new Set();
+    for (const x of Array.isArray(r.skills) ? r.skills : []) {
+      for (const name of splitSkillName(x)) {
+        const low = name.toLowerCase();
+        if (seen.has(low)) continue;
+        seen.add(low);
+        skills.push(name);
+      }
+    }
+    if (skills.length) out.push({ jobId, skills: skills.slice(0, 20) });
   }
   return out;
 }

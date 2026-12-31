@@ -51,7 +51,8 @@ description: 简历评审：通读候选人简历，按 L1–L5 标准逐项评�
 要求：
 
 1. skills 8-30 项，必须覆盖「职业技能」里逐项列出的技术（精通/熟练/熟悉/掌握 都要提，别漏 MySQL/PostgreSQL/Redis/Elasticsearch/ClickHouse/Nginx/OpenStack/Docker/K8s/CI-CD 等）；按重要度排序。
-2. level 取 1-5 整数，按上面标准并结合「精通/熟练/熟悉」措辞、项目角色（Owner/架构师/负责人）、量化成果、获奖与带教；「精通」+ Owner 的技能不能给 L1/L2。
-3. evidence 用简历原文事实（可缩写），不要编造；没有证据支撑的技能宁可不列。
-4. highlights 只列简历中真实出现的内容，每类最多 8 条，没有就给 []；「获奖经历」必须提取。
-5. 「工作经历」里的职位、「项目经历」「资格证书」「专利」都要在 highlights 里体现。
+2. **技能名必须是一个具体技能、≤20 字**：不要用括号、斜杠、逗号、顿号、分号、「与/和」把多个技能拼成一条（错误示例：「CI/CD与自动化工具（Jenkins/Ansible/Helm/Compose）」「Docker/Kubernetes」「Python/Vue」「设计模式、微服务与大型重构」）；简历里这样写的，请拆成多条分别列出（CI/CD、Jenkins、Ansible、Helm、Compose；Docker、Kubernetes；Python、Vue；设计模式、微服务、大型重构）。CI/CD、C++ 这类固定写法除外。
+3. level 取 1-5 整数，按上面标准并结合「精通/熟练/熟悉」措辞、项目角色（Owner/架构师/负责人）、量化成果、获奖与带教；「精通」+ Owner 的技能不能给 L1/L2。
+4. evidence 用简历原文事实（可缩写），不要编造；没有证据支撑的技能宁可不列。
+5. highlights 只列简历中真实出现的内容，每类最多 8 条，没有就给 []；「获奖经历」必须提取。
+6. 「工作经历」里的职位、「项目经历」「资格证书」「专利」都要在 highlights 里体现。

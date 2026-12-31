@@ -9,6 +9,7 @@ import { recalcPerson } from "./xp.js";
 import { categoryOfKeyword, ensureCategory } from "./jd.js";
 import { findSkillByName } from "./standards.js";
 import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
+import { openQaxPage, qaxbrowserPath } from "./qaxbrowser.js";
 
 function arr(x) {
   if (Array.isArray(x)) return x;
@@ -108,7 +109,44 @@ export async function collectJixiao(token, baseUrl) {
     if (j && j.code != null && String(j.code) !== "0") throw new Error(`绩效系统返回错误：${j.message || j.code}`);
     return j && j.data !== undefined ? j.data : j;
   };
+  return jixiaoFromGet(get);
+}
 
+/**
+ * 用奇安信可信浏览器（无头 + CDP）在页面里 fetch 绩效接口：
+ * 公司零信任（TrustAgent）只放行可信浏览器，服务端 node 直连会被拒（弹「请使用可信浏览器访问」）。
+ */
+export async function collectJixiaoViaBrowser(token, baseUrl, { timeoutMs = 25000, openPage = openQaxPage } = {}) {
+  const base = jixiaoApiBase(baseUrl);
+  if (!base) throw new Error("未配置绩效系统地址：请在「系统 → 插件 → 绩效系统」里配置后重试");
+  const page = await openPage(`${base}/`, { timeoutMs });
+  try {
+    const get = async (p) => {
+      const url = `${base}/api/performance${p}`;
+      const expr = `(async () => {
+        const r = await fetch(${JSON.stringify(url)}, { headers: { authorization: ${JSON.stringify(token)}, appid: ${JSON.stringify(JIXIAO_APPID)} } });
+        return JSON.stringify({ status: r.status, text: await r.text() });
+      })()`;
+      const raw = await page.evaluate(expr);
+      const res = JSON.parse(raw);
+      if (res.status < 200 || res.status >= 300) throw new Error(`绩效系统 ${p.split("?")[0]} HTTP ${res.status}`);
+      let j = null;
+      try {
+        j = JSON.parse(res.text);
+      } catch {
+        /* 非 JSON → 当作错误 */
+      }
+      if (j && j.code != null && String(j.code) !== "0") throw new Error(`绩效系统返回错误：${j.message || j.code}`);
+      return j && j.data !== undefined ? j.data : j;
+    };
+    return await jixiaoFromGet(get);
+  } finally {
+    page.close();
+  }
+}
+
+/** 绩效取数逻辑：用传入的 get(path) 拉考核期 → 我的考核 → 指标 → 上级 → 团队（直连 / 可信浏览器两种通道共用） */
+export async function jixiaoFromGet(get) {
   // 1) 当前考核期（制定指标中/进行中），没有就取「我参与的考核期」第一条
   let period = null;
   const list = await get("/person/my-review-periods?status=MakingIndicators,Ongoing");
@@ -351,14 +389,26 @@ export function applyCollected(d, person, { tengyun, wiki, gitlab, jira, jixiao 
       addEv(person, m.sid, { t: "绩效", d: day, text: `绩效指标命中：${m.hits.join("、")}${ind ? `（${String(ind.title || "").slice(0, 40)}）` : ""}` });
     }
     const addKw = autoKeywordSkills(d, person, txt, "绩效", day, covered);
+    const mapInd = (list) =>
+      (Array.isArray(list) ? list : [])
+        .map((x) => ({
+          title: String((x && x.title) || "").trim().slice(0, 120),
+          content: String((x && x.content) || "").trim().slice(0, 500),
+          proportion: Number(x && x.proportion) || 0,
+        }))
+        .filter((x) => x.title || x.content);
     person.jixiao = {
       at: new Date().toISOString(),
       period: jixiao.period,
       periodName: jixiao.periodName,
       status: jixiao.status,
+      statusLabel: jixiao.statusLabel || "",
       unit: jixiao.unit,
       superior: (jixiao.superior && jixiao.superior.name) || "",
       indicators: inds.slice(0, 10).map((x) => ({ title: String(x.title || "").slice(0, 80), proportion: x.proportion })),
+      // 完整指标（含内容与权重）——绩效闭环页直接用
+      myIndicators: mapInd(jixiao.myIndicators),
+      superiorIndicators: mapInd(jixiao.superiorIndicators),
       superiorCount: (jixiao.superiorIndicators || []).length,
       teamTotal: jixiao.teamTotal || 0,
     };
@@ -531,7 +581,9 @@ export async function collectForPerson(d, person) {
   }
   if (creds.jixiaoToken) {
     try {
-      jixiao = await collectJixiao(creds.jixiaoToken, ((d.pluginConfig || {}).jixiao || {}).baseUrl);
+      const jxBase = ((d.pluginConfig || {}).jixiao || {}).baseUrl;
+      // 零信任（TrustAgent）只放行「奇安信可信浏览器」：装了可信浏览器就走无头 CDP 通道，否则服务端直连
+      jixiao = qaxbrowserPath() ? await collectJixiaoViaBrowser(creds.jixiaoToken, jxBase) : await collectJixiao(creds.jixiaoToken, jxBase);
     } catch (e) {
       result.jixiao = { error: String(e.message || e) };
     }

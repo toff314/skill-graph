@@ -9,12 +9,14 @@ import { rankCandidates, computeGaps, autoPick } from "./matching.js";
 import { suggestProjectSkills, KEYWORD_HINTS } from "./ai.js";
 import { ROLE_DEFS, can } from "./permissions.js";
 import { loadInterest } from "./interest.js";
+import { ROLE_SOC, onetTotals, roleBaseline, applyBaseline, ruleAnchorCandidates, onetInterestCode, getOnet } from "./onet.js";
 import { pluginsForTenant, normalizeInstalled } from "./plugins.js";
 import { peopleForRole, activePeople, orgScopePeople, orgSubtreeIds } from "./visibility.js";
 import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
 import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
 import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
 import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm, findSkillByName } from "./standards.js";
+import { skillNameError } from "./skillname.js";
 import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
 import { fetchTengyunDepartments, applyDepartmentsToOrgs } from "./orgsync.js";
 import { suggestPlanItems, planWithProgress } from "./strategy.js";
@@ -111,6 +113,55 @@ function validateImportBundle(b) {
     }
   }
   return [...new Set(errs)].slice(0, 10);
+}
+
+/**
+ * 绩效闭环页数据：租户 perf（过程记录 / 复盘 / AI 建议…）+ 当前账号本人采集到的绩效系统数据（考核期 / 我的指标 / 上级指标）。
+ * 没采到 jixiao（未配置 / 采集失败）就原样返回租户 perf。
+ */
+export function perfForAccount(d, account) {
+  const base = d.perf || {};
+  // 绩效反馈：员工只看给自己的；主管 / HR / COE / 管理员看全部
+  const allFb = Array.isArray(base.feedback) ? base.feedback : [];
+  const isHr = ["manager", "hrbp", "coe", "admin"].includes(account && account.role);
+  const feedback = isHr ? allFb : allFb.filter((f) => f && f.to === (account && account.personId));
+  const person = (d.people || []).find((p) => p.id === (account && account.personId));
+  const jx = person && person.jixiao;
+  if (!jx) return { ...base, feedback };
+  const norm = (list) =>
+    (Array.isArray(list) ? list : []).map((x) => ({
+      title: String((x && x.title) || ""),
+      content: String((x && x.content) || ""),
+      weight: Number(x && (x.weight ?? x.proportion)) || 0,
+      ...(x && x.type ? { type: x.type } : {}),
+    }));
+  const myIndicators = norm(jx.myIndicators);
+  const superiorIndicators = norm(jx.superiorIndicators);
+  const checkins = base.checkins || [];
+  // jixiao 的 statusLabel 可能是占位横线（——）→ 用状态码中文映射
+  const STATUS_CN = { MakingIndicators: "制定指标中", Ongoing: "进行中", SelfReview: "自评中", Finish: "已结束" };
+  const statusText = (jx.statusLabel && /[^\s—\-–]/.test(jx.statusLabel) ? jx.statusLabel : "") || STATUS_CN[jx.status] || jx.status || base.status || "";
+  const workEvidence = base.workEvidence || [];
+  const stages =
+    Array.isArray(base.stages) && base.stages.length
+      ? base.stages
+      : [
+          { k: "goal", name: "目标制定", status: myIndicators.length ? "done" : "todo", desc: `上级指标 ${superiorIndicators.length} 条 → 我的指标 ${myIndicators.length} 条` },
+          { k: "process", name: "过程管理", status: checkins.length ? "doing" : "todo", desc: `${checkins.length} 次过程记录 · ${workEvidence.length} 条证据` },
+          { k: "review", name: "考核", status: "todo", desc: `绩效系统状态：${statusText || "—"}` },
+          { k: "retro", name: "复盘", status: base.retroNote ? "doing" : "todo", desc: base.retroNote ? "已填写面谈记录" : "绩效面谈、差距分析、下期目标未开始" },
+        ];
+  return {
+    ...base,
+    feedback,
+    period: jx.periodName || base.period || "",
+    periodId: jx.period ?? base.periodId,
+    status: statusText,
+    superior: jx.superior || base.superior || "",
+    myIndicators: myIndicators.length ? myIndicators : base.myIndicators || [],
+    superiorIndicators: superiorIndicators.length ? superiorIndicators : base.superiorIndicators || [],
+    stages,
+  };
 }
 
 export function createApp(store) {
@@ -354,16 +405,29 @@ export function createApp(store) {
     });
   }
 
+  // 已装 onet 时：岗位兴趣码 roleHints 改用 O*NET career_interest_types 推导（3 字母码）；未装回退 interest.json 原值
+  function interestForBootstrap() {
+    const interest = loadInterest();
+    if (!(store.data.pluginInstalled || []).includes("onet")) return interest;
+    const hints = {};
+    for (const [rid, soc] of Object.entries(ROLE_SOC)) {
+      const c = onetInterestCode(soc);
+      if (c && c.code) hints[rid] = c.code.split("");
+    }
+    return { ...interest, roleHints: hints };
+  }
+
   app.get("/api/bootstrap", (req, res) => {
     if (recalcAll(store.data)) store.save(); // 技能分随数据源变化实时重算（分数化等级）；有成长历史新增则落盘
     // 数据可见性分级：按角色裁剪 people（本人全量 / HR 全量 / 主管技能+负荷 / 同事技能标签）
     const data = {
       ...store.data,
       rbacRoles: ROLE_DEFS,
-      interest: loadInterest(),
+      interest: interestForBootstrap(),
       plugins: pluginsWithConfig(tenantId(), req.roleId),
       me: publicUser(req.account),
     };
+    data.perf = perfForAccount(store.data, req.account); // 绩效闭环页：租户 perf + 本人采集的绩效系统数据
     delete data.sessions; // 不要把会话 token 发给前端
     delete data.users; // 不要暴露账号（含 salt/hash）
     delete data.pluginConfig; // 插件配置值只通过 plugins[].values 给管理员
@@ -487,6 +551,8 @@ export function createApp(store) {
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
     const v = parsed.data;
+    const nameErr = skillNameError(v.name);
+    if (nameErr) return fail(res, 400, "VALIDATION", nameErr);
     if (!d.categories.includes(v.cat)) return fail(res, 400, "VALIDATION", `未知类别：${v.cat}`);
     if (d.skills.some((s) => s.name === v.name)) return fail(res, 409, "CONFLICT", `技能已存在：${v.name}`);
     {
@@ -508,6 +574,10 @@ export function createApp(store) {
     const s = d.skills.find((x) => x.id === req.params.id);
     if (!s) return fail(res, 404, "NOT_FOUND", "技能不存在");
     const v = parsed.data;
+    if (v.name) {
+      const nameErr = skillNameError(v.name);
+      if (nameErr) return fail(res, 400, "VALIDATION", nameErr);
+    }
     if (v.cat && !d.categories.includes(v.cat)) return fail(res, 400, "VALIDATION", `未知类别：${v.cat}`);
     if (v.name && d.skills.some((x) => x.id !== s.id && x.name === v.name)) return fail(res, 409, "CONFLICT", `技能名重复：${v.name}`);
     Object.assign(s, v);
@@ -588,6 +658,8 @@ export function createApp(store) {
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
     const name = parsed.data.name;
+    const nameErr = skillNameError(name);
+    if (nameErr) return fail(res, 400, "VALIDATION", nameErr);
     if (d.skills.some((s) => s.name === name)) return fail(res, 409, "CONFLICT", `技能已在词典中：${name}`);
     if (d.skillCandidates.some((c) => c.name === name)) return fail(res, 409, "CONFLICT", "该候选已存在");
     const item = {
@@ -619,6 +691,8 @@ export function createApp(store) {
     if (idx < 0) return fail(res, 404, "NOT_FOUND", "候选不存在");
     const c = d.skillCandidates[idx];
     const name = parsed.data.name || c.name;
+    const nameErr = skillNameError(name);
+    if (nameErr) return fail(res, 400, "VALIDATION", nameErr);
     if (d.skills.some((s) => s.name === name)) return fail(res, 409, "CONFLICT", `技能已存在：${name}`);
     const cat = parsed.data.cat || c.cat || d.categories[0];
     if (!d.categories.includes(cat)) return fail(res, 400, "VALIDATION", `未知类别：${cat}`);
@@ -833,6 +907,7 @@ export function createApp(store) {
     const cfg = (store.data.pluginConfig || {}).neo4j || {};
     try {
       const out = await syncNeo4j(store.data, cfg);
+      store.data.neo4jSync = { at: new Date().toISOString(), ok: true, nodes: out.nodes, links: out.links };
       store.audit(req.actor, "neo4j.sync", "", `${out.nodes} 节点 / ${out.links} 关系`);
       store.save();
       ok(res, out);
@@ -840,6 +915,53 @@ export function createApp(store) {
       fail(res, 500, "NEO4J", e.message);
     }
   });
+
+  // Neo4j 自动同步：装了 neo4j 插件且配了地址 → 数据一变（任何 store.save，防抖 1.2s）就自动写入，不用手动点按钮
+  {
+    let timer = null;
+    let syncing = false;
+    let dirty = false;
+    const neo4jCfg = () => {
+      const d = store.data;
+      const c = (d.pluginConfig || {}).neo4j || {};
+      if (!(d.pluginInstalled || []).includes("neo4j") || !String(c.uri || "").trim()) return null;
+      return c;
+    };
+    function schedule() {
+      if (!neo4jCfg()) return;
+      dirty = true;
+      if (timer) return;
+      timer = setTimeout(runSync, 1200);
+      timer.unref?.();
+    }
+    async function runSync() {
+      timer = null;
+      if (syncing || !dirty) return;
+      const cfg = neo4jCfg();
+      if (!cfg) return;
+      dirty = false;
+      syncing = true;
+      try {
+        const out = await syncNeo4j(store.data, cfg);
+        store.data.neo4jSync = { at: new Date().toISOString(), ok: true, nodes: out.nodes, links: out.links };
+        store.audit("系统", "neo4j.sync", "", `自动同步 ${out.nodes} 节点 / ${out.links} 关系`);
+      } catch (e) {
+        const msg = String((e && e.message) || e).slice(0, 200);
+        const prev = store.data.neo4jSync;
+        store.data.neo4jSync = { at: new Date().toISOString(), ok: false, error: msg };
+        if (!prev || prev.ok !== false || prev.error !== msg) store.audit("系统", "neo4j.sync", "", `自动同步失败：${msg}`);
+      } finally {
+        syncing = false;
+        if (dirty) schedule();
+      }
+    }
+    const origSave = store.save.bind(store);
+    store.save = () => {
+      origSave();
+      schedule();
+    };
+    schedule(); // 启动时已配置的话也同步一次
+  }
 
   app.post("/api/projects/:id/ai-suggest", requirePerm("project:write"), async (req, res) => {
     const d = store.data;
@@ -1209,7 +1331,11 @@ export function createApp(store) {
   // 自评 / 领导评（各 0–10 分）：本人只能给自己 self，主管/HR/COE/管理员可以给成员 leader
   app.post("/api/people/:pid/skills/:sid/rate", (req, res) => {
     const parsed = z
-      .object({ self: z.number().min(0).max(10).optional(), leader: z.number().min(0).max(10).optional(), note: z.string().trim().max(200).optional() })
+      .object({
+        self: z.number().min(0, "自评不能小于 0").max(10, "自评不能大于 10").optional(),
+        leader: z.number().min(0, "领导评不能小于 0").max(10, "领导评不能大于 10").optional(),
+        note: z.string().trim().max(200).optional(),
+      })
       .safeParse(req.body || {});
     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
     const d = store.data;
@@ -1249,6 +1375,51 @@ export function createApp(store) {
     store.audit(req.actor, "skill.rate", `${person.id}/${req.params.sid}`, JSON.stringify({ self: parsed.data.self, leader: parsed.data.leader }));
     store.save();
     ok(res, { score: r.score, level: r.level, process: r.process, self: r.self, leader: r.leader });
+  });
+
+  // 成长目标（天赋树）：员工自己点「想升级到 Lx」，主管 / HR / COE / 管理员也可以给成员点
+  app.post("/api/people/:pid/aspirations", (req, res) => {
+    const parsed = z
+      .object({
+        skill: z.string().trim().min(1),
+        targetLevel: z.number().int().min(0).max(5),
+        note: z.string().trim().max(200).optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const person = d.people.find((x) => x.id === req.params.pid);
+    if (!person) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const skill = d.skills.find((s) => s.id === parsed.data.skill);
+    if (!skill) return fail(res, 400, "VALIDATION", "技能不存在");
+    const isSelf = !!req.account.personId && req.account.personId === person.id;
+    const isLeader = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
+    if (!isSelf && !isLeader) return fail(res, 403, "FORBIDDEN", "只能给自己设定成长目标");
+    const scope = managerOrgScope(req);
+    if (!isSelf && scope && !scope.has(person.id)) {
+      return fail(res, 403, "FORBIDDEN", "只能给自己组织下的成员设定成长目标");
+    }
+    person.aspirations = person.aspirations || {};
+    const cur = Math.max(0, Number((person.skills && person.skills[parsed.data.skill] && person.skills[parsed.data.skill].level) || 0));
+    if (parsed.data.targetLevel === 0) {
+      delete person.aspirations[parsed.data.skill];
+    } else {
+      if (parsed.data.targetLevel <= cur) return fail(res, 400, "VALIDATION", `目标等级需高于当前等级 L${cur}`);
+      person.aspirations[parsed.data.skill] = {
+        targetLevel: parsed.data.targetLevel,
+        by: isSelf ? "self" : "leader",
+        note: parsed.data.note || "",
+        at: new Date().toISOString().slice(0, 10),
+      };
+    }
+    store.audit(
+      req.actor,
+      "skill.aspire",
+      `${person.id}/${parsed.data.skill}`,
+      JSON.stringify({ targetLevel: parsed.data.targetLevel, by: isSelf ? "self" : "leader" })
+    );
+    store.save();
+    ok(res, { personId: person.id, skill: parsed.data.skill, aspiration: person.aspirations[parsed.data.skill] || null, aspirations: person.aspirations });
   });
 
   // 技能证据确认：本人确认（pending → self）；主管 / HRBP / COE / 管理员审核通过（→ verified）
@@ -1610,6 +1781,107 @@ export function createApp(store) {
     ok(res, { company, jobs: jobs.length, skills: out.skills, roles: out.roles, diffs });
   });
 
+  // ---------- O*NET 基准（V2 spec: .project/specs/onet-baseline/spec.md） ----------
+  const hasOnet = () => (store.data.pluginInstalled || []).includes("onet");
+  const onetFail = (res) => fail(res, 400, "ONET_NOT_INSTALLED", "先在 系统 → 插件 安装 O*NET 插件");
+
+  app.get("/api/onet/overview", (req, res) => {
+    if (!hasOnet()) return onetFail(res);
+    const d = store.data;
+    const roles = Object.entries(ROLE_SOC).map(([id, soc]) => {
+      const r = (d.roles || []).find((x) => x.id === id);
+      const b = roleBaseline(id, d);
+      return { id, name: r ? r.name : id, soc, title: b ? b.soc.title : "", diffs: b ? b.diffs.length : 0 };
+    });
+    const confirmed = d.onetAlign || [];
+    const keys = new Set(confirmed.map((a) => [a.skillId, a.soc, a.element, a.kind].join("|")));
+    const candidates = ruleAnchorCandidates(d.skills).filter((c) => !keys.has([c.skillId, c.soc, c.element, c.kind].join("|")));
+    ok(res, { stats: onetTotals(), roles, align: { confirmed: confirmed.length, candidates: candidates.length } });
+  });
+
+  app.get("/api/onet/baseline/:roleId", (req, res) => {
+    if (!hasOnet()) return onetFail(res);
+    const d = store.data;
+    const b = roleBaseline(req.params.roleId, d);
+    if (!b) return fail(res, 400, "VALIDATION", "该岗位还没有 O*NET 映射");
+    const role = (d.roles || []).find((x) => x.id === req.params.roleId) || { id: req.params.roleId, name: req.params.roleId };
+    ok(res, { role, ...b });
+  });
+
+  app.post("/api/onet/baseline/:roleId/apply", requirePerm("skill:write"), (req, res) => {
+    if (!hasOnet()) return onetFail(res);
+    const parsed = z.object({ skillIds: z.array(z.string().min(1)).min(1).max(100) }).safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const roleId = req.params.roleId;
+    const b = roleBaseline(roleId, d);
+    if (!b) return fail(res, 400, "VALIDATION", "该岗位还没有 O*NET 映射");
+    const allowed = new Set(b.diffs.map((x) => x.skillId));
+    const bad = parsed.data.skillIds.filter((x) => !allowed.has(x));
+    if (bad.length) return fail(res, 400, "VALIDATION", `这些技能不在可合入差异里：${bad.join(", ")}`);
+    const out = applyBaseline(d.roleReqs[roleId] || [], b.diffs, parsed.data.skillIds);
+    d.roleReqs[roleId] = out.reqs;
+    const hitList = [...out.added, ...out.raised].map((x) => `${x.skillId} ${x.skill} L${x.to}`).join("、") || "无";
+    store.audit(req.actor, "onet.baseline.apply", roleId, `${roleId} 新增 ${out.added.length} / 提升 ${out.raised.length}：${hitList}`);
+    store.save();
+    ok(res, { added: out.added, raised: out.raised, skipped: out.skipped });
+  });
+
+  app.get("/api/onet/anchors", (req, res) => {
+    if (!hasOnet()) return onetFail(res);
+    const d = store.data;
+    const o = getOnet();
+    const names = new Map((d.skills || []).map((s) => [s.id, s.name]));
+    const confirmed = (d.onetAlign || []).map((a) => ({
+      ...a,
+      skill: names.get(a.skillId) || a.skillId,
+      title: (o.occupations.get(a.soc) || {}).title || "",
+    }));
+    const keys = new Set((d.onetAlign || []).map((a) => [a.skillId, a.soc, a.element, a.kind].join("|")));
+    const candidates = ruleAnchorCandidates(d.skills).filter((c) => !keys.has([c.skillId, c.soc, c.element, c.kind].join("|")));
+    ok(res, { confirmed, candidates });
+  });
+
+  app.post("/api/onet/anchors/confirm", requirePerm("skill:write"), (req, res) => {
+    if (!hasOnet()) return onetFail(res);
+    const parsed = z
+      .object({
+        skillId: z.string().min(1),
+        soc: z.string().min(1),
+        element: z.string().min(1),
+        kind: z.enum(["skill", "knowledge", "tech"]),
+        source: z.string().max(20).optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const { skillId, soc, element, kind } = parsed.data;
+    const d = store.data;
+    const skill = (d.skills || []).find((s) => s.id === skillId);
+    if (!skill) return fail(res, 400, "VALIDATION", `未知技能 ${skillId}`);
+    if (!Object.values(ROLE_SOC).includes(soc)) return fail(res, 400, "VALIDATION", `soc 不在 6 个岗位映射里：${soc}`);
+    const o = getOnet();
+    const bucket = kind === "skill" ? o.skills : kind === "knowledge" ? o.knowledge : null;
+    const exists = kind === "tech" ? (o.tech.get(soc) || []).some((t) => t.name === element) : !!(bucket && bucket.get(soc) && bucket.get(soc).has(element));
+    if (!exists) return fail(res, 400, "VALIDATION", `该 SOC 的 ${kind} 里没有要素：${element}`);
+    const key = [skillId, soc, element, kind].join("|");
+    const dup = (d.onetAlign || []).find((a) => [a.skillId, a.soc, a.element, a.kind].join("|") === key);
+    if (dup) return ok(res, { align: dup, ref: null });
+    const title = (o.occupations.get(soc) || {}).title || "";
+    const label = { skill: "Skills", knowledge: "Knowledge", tech: "Technology" }[kind];
+    const align = { skillId, soc, element, kind, source: parsed.data.source || "rule", by: req.actor, at: new Date().toISOString() };
+    const ref = {
+      t: "O*NET",
+      text: `${soc.replace(/\.00$/, "")} ${title} — ${label}: ${element}`,
+      url: `https://www.onetonline.org/link/summary/${soc}`,
+    };
+    d.onetAlign = [...(d.onetAlign || []), align];
+    skill.refs = [...(skill.refs || []), ref];
+    const zh = { skill: "技能", knowledge: "知识", tech: "技术" }[kind];
+    store.audit(req.actor, "onet.anchor.confirm", skillId, `${skillId} ${skill.name} ← ${soc} · ${zh}：${element}`);
+    store.save();
+    ok(res, { align, ref });
+  });
+
   // 我的采集凭据（per-person：每个人填自己的 git/jixiao/tengyun/wiki token；别人看不到）
   const credsSchema = z.object({
     gitToken: z.string().trim().max(1000).optional(),
@@ -1655,7 +1927,7 @@ export function createApp(store) {
     const person = d.people.find((p) => p.id === req.account.personId);
     if (!person) return fail(res, 400, "VALIDATION", "还没有个人档案：先完成初始化问卷");
     const out = await collectForPerson(d, person);
-    if (!out) return fail(res, 400, "VALIDATION", "还没有配置工时系统 / wiki 的 MCP 地址（我的档案 → 采集配置）");
+    if (!out) return fail(res, 400, "VALIDATION", "还没有配置任何采集凭据（我的档案 → 采集配置）");
     store.audit(req.actor, "me.collect", person.id, JSON.stringify(out).slice(0, 200));
     store.save();
     ok(res, out);
@@ -1742,6 +2014,45 @@ export function createApp(store) {
   });
 
   // ---------------- performance ----------------
+  // 绩效反馈与改进：领导（或 HR）在反馈阶段给成员写改进建议（可指向某技能与目标等级，对齐天赋树）
+  app.post("/api/performance/feedback", requirePerm("perf:write"), (req, res) => {
+    const parsed = z
+      .object({
+        to: z.string().trim().min(1),
+        text: z.string().trim().min(1).max(1000),
+        skill: z.string().trim().max(20).optional(),
+        targetLevel: z.number().int().min(0).max(5).optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+    const d = store.data;
+    const person = (d.people || []).find((x) => x.id === parsed.data.to);
+    if (!person) return fail(res, 404, "NOT_FOUND", "成员不存在");
+    const isLeader = ["manager", "hrbp", "coe", "admin"].includes(req.roleId);
+    if (!isLeader) return fail(res, 403, "FORBIDDEN", "只有主管 / HR / COE / 管理员可以写反馈");
+    const scope = managerOrgScope(req);
+    if (scope && !scope.has(person.id)) return fail(res, 403, "FORBIDDEN", "只能给自己组织下的成员写反馈");
+    if (parsed.data.skill && !d.skills.some((s) => s.id === parsed.data.skill)) return fail(res, 400, "VALIDATION", "技能不存在");
+    d.perf = d.perf || {};
+    d.perf.feedback = d.perf.feedback || [];
+    const item = {
+      id: `FB${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString().slice(0, 10),
+      by: req.actor,
+      to: person.id,
+      toName: person.name,
+      text: parsed.data.text,
+      ...(parsed.data.skill ? { skill: parsed.data.skill } : {}),
+      ...(parsed.data.targetLevel ? { targetLevel: parsed.data.targetLevel } : {}),
+    };
+    d.perf.feedback.unshift(item);
+    d.perf.feedback = d.perf.feedback.slice(0, 200);
+    const sk = parsed.data.skill ? d.skills.find((s) => s.id === parsed.data.skill) : null;
+    store.audit(req.actor, "perf.feedback.add", person.id, `${person.name}${sk ? " · " + sk.name : ""}：${parsed.data.text.slice(0, 60)}`);
+    store.save();
+    ok(res, item);
+  });
+
   app.post("/api/performance/suggestions/:id/confirm", requirePerm("suggest:confirm"), (req, res) => {
     const d = store.data;
     const s = d.perf.skillSuggestions.find((x) => x.id === req.params.id);

@@ -1,0 +1,5549 @@
+{
+  "meta": {
+    "id": "qianxin",
+    "name": "奇安信",
+    "org": "",
+    "unitShort": "",
+    "period": "",
+    "updated": "2026-12-29",
+    "note": "",
+    "version": "2.0.0",
+    "tenant": {
+      "id": "qianxin",
+      "name": "奇安信"
+    },
+    "evidenceSources": [],
+    "gradeBands": [
+      {
+        "band": "C",
+        "p": "P2",
+        "t": "T1–T5",
+        "level": 2
+      },
+      {
+        "band": "B",
+        "p": "P3",
+        "t": "T7",
+        "level": 3
+      },
+      {
+        "band": "A",
+        "p": "P4",
+        "t": "T9",
+        "level": 4
+      }
+    ],
+    "gradeNote": "按《安全任职资格与评级表》A/B/C ↔ P4/P3/P2；与 L1–L5 的映射为草案，需 COE 确认",
+    "gradeStandards": {
+      "sources": [
+        {
+          "name": "安全专业任职资格标准（2025年已更新）",
+          "pageId": 567911081,
+          "url": "https://wiki.qianxin-inc.cn/pages/viewpage.action?pageId=567911081"
+        },
+        {
+          "name": "项目管理类专业任职资格标准（2025年已更新）",
+          "pageId": 567911057,
+          "url": "https://wiki.qianxin-inc.cn/pages/viewpage.action?pageId=567911057"
+        },
+        {
+          "name": "产品类专业任职资格标准（2025年已更新）",
+          "pageId": 567911019,
+          "url": "https://wiki.qianxin-inc.cn/pages/viewpage.action?pageId=567911019"
+        },
+        {
+          "name": "1 专业任职资格评定规范",
+          "pageId": 70298853,
+          "url": "https://wiki.qianxin-inc.cn/pages/viewpage.action?pageId=70298853"
+        },
+        {
+          "name": "1- 专业任职资格体系简介",
+          "pageId": 567910139,
+          "url": "https://wiki.qianxin-inc.cn/pages/viewpage.action?pageId=567910139"
+        }
+      ],
+      "gradeBands": [
+        {
+          "band": "C",
+          "p": "P2",
+          "t": "T1–T5",
+          "level": 2,
+          "label": "中级（C）"
+        },
+        {
+          "band": "B",
+          "p": "P3",
+          "t": "T7",
+          "level": 3,
+          "label": "高级（B）"
+        },
+        {
+          "band": "A",
+          "p": "P4",
+          "t": "T9",
+          "level": 4,
+          "label": "专家级（A）"
+        }
+      ],
+      "note": "按《安全任职资格与评级表》A/B/C ↔ P4/P3/P2；与 L1–L5 的映射为草案，需 COE 确认",
+      "security": {
+        "directions": [
+          "安全研发（攻防平台）",
+          "安全研发（渗透工具）",
+          "安全研究",
+          "安全攻防",
+          "安全运营",
+          "安全漏洞"
+        ],
+        "standardPositions": [
+          "SSDL安全工程师",
+          "安全事件分析工程师",
+          "攻击检测工程师",
+          "渗透测试工程师",
+          "二进制安全工程师",
+          "漏洞挖掘与利用工程师",
+          "漏洞研判工程师",
+          "安全工具开发工程师",
+          "安全架构设计工程师",
+          "安全开发工程师",
+          "安全平台开发工程师",
+          "安全日志分析工程师",
+          "安全日志治理工程师",
+          "安全数据开发工程师",
+          "安全应用开发工程师",
+          "内核开发工程师",
+          "引擎开发工程师",
+          "安全研究员",
+          "安全防护工程师",
+          "安全合规工程师",
+          "安全数据运营工程师",
+          "安全运营工程师",
+          "数据安全工程师",
+          "威胁情报分析工程师",
+          "样本情报分析工程师",
+          "应用安全工程师"
+        ],
+        "abilityDims": [
+          {
+            "name": "专业能力",
+            "C": "领域内有丰富的经验，有相应领域的大型项目实施经验",
+            "B": "领域内的专家，攻坚项目发挥了关键作用",
+            "A": "在领域中有一定的话语权，指导大型攻坚项目的实施"
+          },
+          {
+            "name": "创新能力",
+            "C": "能对现有技术、流程、方案等进行调整与优化，达到最优效果或性能",
+            "B": "对现有技术、流程、方案等进行改进，效果、性能等核心指标有着大幅提升",
+            "A": "创造出新的安全技术、体系、解决方案；引领某一领域的发展方向"
+          },
+          {
+            "name": "应用实践",
+            "C": "技术或能力、方案在实际场景中稳定应用，达到预期效果",
+            "B": "技术或能力、方案在实际场景中完美实现，超出预期效果",
+            "A": "技术或能力、方案在特定领域实现远超出竞品的效果，具备核心竞争优势"
+          }
+        ],
+        "contributionDims": [
+          "安全能力提升",
+          "核心安全技术/产品/项目的支持",
+          "基础安全科研",
+          "技术资产",
+          "建设技术团队",
+          "影响力",
+          "跨领域工作"
+        ]
+      },
+      "pm": {
+        "grades": [
+          "P2",
+          "P2+",
+          "P3-",
+          "P3",
+          "P3+"
+        ],
+        "names": [
+          "中级项目经理",
+          "高级项目经理",
+          "资深项目经理"
+        ],
+        "note": "《项目经理专业任职资格标准》：硬性条件（工作合规 / 资格证书 / 工作经验 / 资历）+ 专业能力与贡献产出"
+      },
+      "product": {
+        "subseries": [
+          "产品设计",
+          "产品推广"
+        ],
+        "score": "1–5 分（5 卓越 / 4 优秀 / 3 独立完成…）；申请人从成果维度与能力维度各挑 3 项 + 个人影响力必选，共 7 项"
+      },
+      "roleSeriesMap": {
+        "backend": "研发序列-开发子序列",
+        "frontend": "研发序列-开发子序列",
+        "qa": "研发序列-测试子序列",
+        "sec": "安全序列（安全研究 / 安全攻防 / 安全开发）",
+        "ops": "研发序列-运维子序列",
+        "pm": "项目管理类 / 产品类"
+      }
+    }
+  },
+  "categories": [
+    "云安全",
+    "后端",
+    "前端",
+    "测试",
+    "运维交付",
+    "产品/项目管理",
+    "通用能力"
+  ],
+  "levels": [
+    {
+      "n": 1,
+      "name": "L1 了解",
+      "desc": "了解基本概念，能在指导下完成任务",
+      "min": 1,
+      "max": 19
+    },
+    {
+      "n": 2,
+      "name": "L2 熟练",
+      "desc": "能独立完成任务",
+      "min": 20,
+      "max": 39
+    },
+    {
+      "n": 3,
+      "name": "L3 精通",
+      "desc": "能负责模块设计、解决复杂问题",
+      "min": 40,
+      "max": 59
+    },
+    {
+      "n": 4,
+      "name": "L4 专家",
+      "desc": "能主导架构、技术攻关、带教他人",
+      "min": 60,
+      "max": 79
+    },
+    {
+      "n": 5,
+      "name": "L5 引领",
+      "desc": "公司 / 行业级影响力",
+      "min": 80,
+      "max": 100
+    }
+  ],
+  "skills": [
+    {
+      "id": "SK01",
+      "name": "PHP",
+      "cat": "后端",
+      "def": "PHP（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK02",
+      "name": "云安全与云原生安全架构",
+      "cat": "云安全",
+      "def": "云安全与云原生安全架构（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false,
+      "aliases": [
+        "云安全",
+        "云安全平台",
+        "云原生安全",
+        "云原生"
+      ]
+    },
+    {
+      "id": "SK03",
+      "name": "Golang",
+      "cat": "后端",
+      "def": "Golang（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false,
+      "aliases": [
+        "Go"
+      ]
+    },
+    {
+      "id": "SK04",
+      "name": "Rust",
+      "cat": "后端",
+      "def": "Rust（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK05",
+      "name": "MySQL",
+      "cat": "后端",
+      "def": "MySQL（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK06",
+      "name": "Docker/Kubernetes",
+      "cat": "云安全",
+      "def": "Docker/Kubernetes（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false,
+      "aliases": [
+        "Docker",
+        "Kubernetes"
+      ]
+    },
+    {
+      "id": "SK07",
+      "name": "云原生安全框架（Trivy/Custdion/Falco/Nuevector/P",
+      "cat": "云安全",
+      "def": "云原生安全框架（Trivy/Custdion/Falco/Nuevector/P（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK08",
+      "name": "PostgreSQL",
+      "cat": "后端",
+      "def": "PostgreSQL（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK09",
+      "name": "Redis",
+      "cat": "后端",
+      "def": "Redis（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK10",
+      "name": "Elasticsearch",
+      "cat": "后端",
+      "def": "Elasticsearch（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK11",
+      "name": "ClickHouse",
+      "cat": "后端",
+      "def": "ClickHouse（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK12",
+      "name": "Python/Vue",
+      "cat": "后端",
+      "def": "Python/Vue（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK13",
+      "name": "设计模式、微服务与大型重构",
+      "cat": "后端",
+      "def": "设计模式、微服务与大型重构（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false,
+      "aliases": [
+        "微服务"
+      ]
+    },
+    {
+      "id": "SK14",
+      "name": "Nginx与网络诊断（postman/tcpdump/wireshark/TCP",
+      "cat": "后端",
+      "def": "Nginx与网络诊断（postman/tcpdump/wireshark/TCP（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false,
+      "aliases": [
+        "网络"
+      ]
+    },
+    {
+      "id": "SK15",
+      "name": "CI/CD与自动化工具（Jenkins/Ansible/Helm/Compose",
+      "cat": "云安全",
+      "def": "CI/CD与自动化工具（Jenkins/Ansible/Helm/Compose（从简历提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "简历"
+      ],
+      "verified": false,
+      "aliases": [
+        "CI/CD"
+      ]
+    },
+    {
+      "id": "SK16",
+      "name": "CIEM",
+      "cat": "云安全",
+      "def": "CIEM（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK17",
+      "name": "K8s",
+      "cat": "云安全",
+      "def": "K8s（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK18",
+      "name": "容器",
+      "cat": "云安全",
+      "def": "容器（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK19",
+      "name": "Terraform",
+      "cat": "云安全",
+      "def": "Terraform（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK20",
+      "name": "gRPC",
+      "cat": "后端",
+      "def": "gRPC（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK21",
+      "name": "防火墙",
+      "cat": "云安全",
+      "def": "防火墙（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK22",
+      "name": "WAF",
+      "cat": "云安全",
+      "def": "WAF（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK23",
+      "name": "安全运营",
+      "cat": "云安全",
+      "def": "安全运营（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK24",
+      "name": "IAM",
+      "cat": "云安全",
+      "def": "IAM（从 工时系统 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "工时系统"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK25",
+      "name": "漏洞挖掘",
+      "cat": "云安全",
+      "def": "漏洞挖掘（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK26",
+      "name": "等保",
+      "cat": "云安全",
+      "def": "等保（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK27",
+      "name": "合规",
+      "cat": "云安全",
+      "def": "合规（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK28",
+      "name": "身份认证",
+      "cat": "云安全",
+      "def": "身份认证（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK29",
+      "name": "SOC",
+      "cat": "云安全",
+      "def": "SOC（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK30",
+      "name": "监控",
+      "cat": "运维交付",
+      "def": "监控（从 Jira 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Jira"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK31",
+      "name": "告警",
+      "cat": "运维交付",
+      "def": "告警（从 Jira 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Jira"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK32",
+      "name": "Linux",
+      "cat": "运维交付",
+      "def": "Linux（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK33",
+      "name": "零信任",
+      "cat": "云安全",
+      "def": "零信任（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK34",
+      "name": "SIEM",
+      "cat": "云安全",
+      "def": "SIEM（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK35",
+      "name": "SRE",
+      "cat": "运维交付",
+      "def": "SRE（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK36",
+      "name": "实施",
+      "cat": "运维交付",
+      "def": "实施（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK37",
+      "name": "需求分析",
+      "cat": "产品/项目管理",
+      "def": "需求分析（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK38",
+      "name": "自动化测试",
+      "cat": "测试",
+      "def": "自动化测试（从 GitLab 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "GitLab"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK39",
+      "name": "AI",
+      "cat": "通用能力",
+      "def": "AI（从 GitLab 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "GitLab"
+      ],
+      "verified": false
+    },
+    {
+      "id": "SK40",
+      "name": "性能测试",
+      "cat": "测试",
+      "def": "性能测试（从 Wiki 数据提取，待 COE 补充定义与 L1–L5）",
+      "src": [
+        "Wiki"
+      ],
+      "verified": false
+    }
+  ],
+  "roles": [
+    {
+      "id": "sec",
+      "name": "安全研究"
+    },
+    {
+      "id": "qa",
+      "name": "测试"
+    },
+    {
+      "id": "frontend",
+      "name": "前端开发"
+    },
+    {
+      "id": "backend",
+      "name": "后端开发"
+    },
+    {
+      "id": "ops",
+      "name": "运维/交付"
+    },
+    {
+      "id": "pm",
+      "name": "产品/项目管理"
+    }
+  ],
+  "roleReqs": {},
+  "people": [
+    {
+      "id": "p1",
+      "name": "袁兀",
+      "role": "backend",
+      "title": "后端开发",
+      "load": 60,
+      "gradeP": "P3",
+      "gradeT": "T7",
+      "unit": "云安全管理事业部",
+      "orgId": "ORG174",
+      "email": "yuanwu3898@gmail.com",
+      "repo": "",
+      "jixiaoAuth": "",
+      "skills": {
+        "SK01": {
+          "level": 5,
+          "resumeLevel": 5,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "TC委员会PHP语言组组长；承担100+个模块高层设计等全流程工作；编写规范10+篇"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《环境》命中：PHP"
+            }
+          ],
+          "score": 80,
+          "process": 80
+        },
+        "SK02": {
+          "level": 5,
+          "resumeLevel": 4,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "现任云安全架构师，承担CSMP、LMSP、CSPM、CNAPP等产品100+个模块高层设计"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：云安全"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：云安全"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：云安全平台"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：云原生安全"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：云原生"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira关键词：云安全"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "4.5h 技术方案设计：多云资产统一抽象、枚举归一化与暴露等级映射设计"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "fix(cfw)：阿里云CEN版VPC边界取云防火墙实例ID/名称，不再用云企业网实例"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "代码评审与质量门禁：评审多云SDK改动，处理AI评审问题并回归验证"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《12 原始事实与业务语义——这条线一破，多云产品必然漂移》"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《11 平台自身安全——做安全的，怎么保护自己》"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3935：华为云防火墙资产同步出两条相同防火墙记录"
+            }
+          ],
+          "score": 80,
+          "process": 80,
+          "collectLevel": 5
+        },
+        "SK03": {
+          "level": 4,
+          "resumeLevel": 4,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "CSPM2.0系统架构师/Owner，技术栈Rust+Go；通过gRPC双向流使性能提升3倍以上"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：Go"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：Go"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira关键词：Go"
+            }
+          ],
+          "score": 74.5,
+          "process": 74.5
+        },
+        "SK04": {
+          "level": 3,
+          "resumeLevel": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "CSPM2.0系统架构师/Owner，摘要：4人，250人日，Rust+Go；采用Rust加Golang"
+            }
+          ],
+          "score": 50,
+          "process": 50
+        },
+        "SK05": {
+          "level": 3,
+          "resumeLevel": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "精通MySQL，理解数据库及存储引擎原理，具有SQL优化、分库分表、索引优化实战经验"
+            }
+          ],
+          "score": 50,
+          "process": 50
+        },
+        "SK06": {
+          "level": 3,
+          "resumeLevel": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟悉Docker、Kubernetes；CSPM采用Operator、helm，授权平台容器化部署并集成CI/CD"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：Docker"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：Kubernetes"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：Docker"
+            }
+          ],
+          "score": 54.5,
+          "process": 54.5
+        },
+        "SK07": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟悉Trivy、Custdion、Falco、Nuevector、PrismaCloud、kube-bench等常用云原生框架"
+            }
+          ],
+          "score": 30,
+          "process": 30
+        },
+        "SK08": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用Postgres，理解数据库及存储引擎原理"
+            }
+          ],
+          "score": 30,
+          "process": 30
+        },
+        "SK09": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用Redis，具有集群搭建、数据备份等经验"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时/项目命中：Redis"
+            }
+          ],
+          "score": 32,
+          "process": 32
+        },
+        "SK10": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用ElastiSearch，具有集群搭建、数据备份等经验"
+            }
+          ],
+          "score": 30,
+          "process": 30
+        },
+        "SK11": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用ClickHouse，具有集群搭建、数据备份等经验"
+            }
+          ],
+          "score": 30,
+          "process": 30
+        },
+        "SK12": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用Rust、Go、PHP、Python、Vue等语言"
+            }
+          ],
+          "score": 30,
+          "process": 30
+        },
+        "SK13": {
+          "level": 3,
+          "resumeLevel": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用设计模式、微服务，多次大型项目重构经验；多个CSMP重构项目担任Owner"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "完成多云资产统一抽象、枚举归一化与暴露等级映射的技术方案设计"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《12 原始事实与业务语义——这条线一破，多云产品必然漂移》"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《13 枚举完整性的沉默故障——拉取失败和确证为空，分得清吗》"
+            }
+          ],
+          "score": 54.5,
+          "process": 54.5,
+          "collectLevel": 2
+        },
+        "SK14": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟练使用nginx、postman、tcpdump、wireshark等网络工具，熟悉计算机网络、TCP/IP协议"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：网络"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：网络"
+            }
+          ],
+          "score": 33.3,
+          "process": 33.3
+        },
+        "SK15": {
+          "level": 2,
+          "resumeLevel": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "简历",
+              "d": "2026-12-30",
+              "text": "熟悉Jenkins、Ansible、Helm、Composer、Makefile、rpm等CI/CD工具"
+            }
+          ],
+          "score": 30,
+          "process": 30
+        },
+        "SK16": {
+          "level": 4,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：CIEM"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM 3.2.0 提测记录》命中：CIEM"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "华为云IAM只读权限迁移及自定义策略作用范围混合问题修复"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "阿里云只读策略中cas/domain/sts无效项修正（CSPMPROD-3535）"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《08 有效权限是算出来的——CIEM的最小模型与它的三个假设》"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《09 权限收敛的证据链——怎么证明「90天没用的权限可以删」》"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《10 非人类身份治理——机器身份比人多十倍，谁在管》"
+            }
+          ],
+          "score": 61,
+          "process": 61,
+          "collectLevel": 3
+        },
+        "SK17": {
+          "level": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：K8s"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《06 基线是移动靶——它怎么跟上 K8s 十个版本》命中：K8s"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《07 托管集群的责任边界矩阵》：准入webhook锁死、Pod卡在Pending"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《06 基线是移动靶——它怎么跟上K8s十个版本》：涉及apiserver基线跟版"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《18 还有34个题没进正文（上）》内容涉及kubelet的10255与NetworkPolicy"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《19 还有34个题没进正文（下）》谈到镜像瘦身与kubelet"
+            }
+          ],
+          "score": 57,
+          "process": 57,
+          "collectLevel": 3
+        },
+        "SK18": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：容器"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM 3.2.0 提测记录》命中：容器"
+            }
+          ],
+          "score": 3.3,
+          "process": 3.3
+        },
+        "SK19": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：Terraform"
+            }
+          ],
+          "score": 2,
+          "process": 2
+        },
+        "SK20": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：gRPC"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM 3.2.0 资源管理单元： provider & BYD 资源组匹配度》命中：gRPC"
+            }
+          ],
+          "score": 3.3,
+          "process": 3.3
+        },
+        "SK21": {
+          "level": 5,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：防火墙"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《01 云安全产品，四次重构——每一次边界都不是我们划的》命中：防火墙"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira CSPMPROD-3935：【资产中心】华为云 防火墙资产，云上防护了互联网资产和vpc资产后，同步到两个相同的防火墙"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "云防火墙ACL边界同步联调：互联网/NAT/VPC三边界过滤与字段映射差异排查"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "fix(cfw)：腾讯云CFW实例报真实地域、互联网边界账号级化（CSPMPROD-3480）"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "fix(cfw)：阿里云CEN版VPC边界改用云防火墙实例ID/名称"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3935：华为云防火墙资产在互联网和VPC防护后同步重复"
+            }
+          ],
+          "score": 80,
+          "process": 80,
+          "collectLevel": 4
+        },
+        "SK22": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：WAF"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM 资源管理单元：各云资源类型清单（完整平铺）》命中：WAF"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "fix：[CSPMPROD-3503] 华为云WAF资产同步资源名称，独享引擎取实例名"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "4.5h条目含feat：云防火墙/云WAF新增状（后续原文截断）"
+            }
+          ],
+          "score": 37.3,
+          "process": 37.3,
+          "collectLevel": 2
+        },
+        "SK23": {
+          "level": 5,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "工时系统关键词：安全运营"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《13 全流水线之前：SOAR 留下的那 70%》命中：安全运营"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "长期投入主线版本云安全运营中心管理系统V2.0.2SP，覆盖资产、权限与漏洞问题"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "客户与实施侧问题支撑：资产采集缺失、权限配置核对与部署清单确认"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "chore：新增CSPM 3.2.0周报与结构化进度台账"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《17 治理的三段——评分、指标腐化、责任共担，安全投入怎么证明值得》"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSMPPROD-6809：集群环境下多个pipe服务限流count无法计数"
+            }
+          ],
+          "score": 80,
+          "process": 80,
+          "collectLevel": 4
+        },
+        "SK24": {
+          "level": 5,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM 3.2.0 资源管理单元设计 provider映射关系》命中：IAM"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "fix：华为云IAM只读权限迁至全局级策略，修复自定义策略作用范围混合"
+            },
+            {
+              "t": "工时系统",
+              "d": "2026-12-30",
+              "text": "fix：[CSPMPROD-3535] 修正阿里云只读策略中cas/domain/sts的无效项"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《09 权限收敛的证据链——怎么证明「90天没用的权限可以删」》"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《10 非人类身份治理——机器身份比人多十倍，谁在管》"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "ST-4104：租户管理员可以提权到系统管理员"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSMP203-36：组件操作及编辑详情权限拆分"
+            }
+          ],
+          "score": 80,
+          "process": 80,
+          "collectLevel": 4
+        },
+        "SK25": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：漏洞挖掘"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "ST-4096：LOGO设置中产品名称修改存在XSS"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "ST-4105：订单水平权限越权查看"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "ST-4104：租户管理员可以提权到系统管理员"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "ST-4113：组件列表可越权重试他人组件"
+            }
+          ],
+          "score": 36.3,
+          "process": 36.3,
+          "collectLevel": 2
+        },
+        "SK26": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：等保"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK27": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：合规"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《16 合规的四种语言与一条证据链》：涉及等保、ISO 27001与CIS基线"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《17 治理的三段》：以基线合规率96%和风险评分72→58衡量安全投入"
+            }
+          ],
+          "score": 33.8,
+          "process": 33.8,
+          "collectLevel": 2
+        },
+        "SK28": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：身份认证"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK30": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira关键词：监控"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK31": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira关键词：告警"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        }
+      },
+      "projects": [],
+      "scoreHistory": [
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK01",
+          "score": 80,
+          "level": 5,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK02",
+          "score": 70,
+          "level": 4,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK03",
+          "score": 70,
+          "level": 4,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK04",
+          "score": 50,
+          "level": 3,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK05",
+          "score": 50,
+          "level": 3,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK06",
+          "score": 50,
+          "level": 3,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK07",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK08",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK09",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK10",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK11",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK12",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK13",
+          "score": 50,
+          "level": 3,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK14",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:51:10.517Z",
+          "skillId": "SK15",
+          "score": 30,
+          "level": 2,
+          "source": "resume",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK02",
+          "score": 78.3,
+          "level": 4,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK03",
+          "score": 74.5,
+          "level": 4,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK06",
+          "score": 54.5,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK09",
+          "score": 32,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK14",
+          "score": 33.3,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK16",
+          "score": 3.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK17",
+          "score": 3.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK18",
+          "score": 3.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK19",
+          "score": 2,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK20",
+          "score": 3.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK21",
+          "score": 4.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK22",
+          "score": 3.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK23",
+          "score": 3.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK24",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK25",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK26",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK27",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK28",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK30",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:54:39.559Z",
+          "skillId": "SK31",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.228Z",
+          "skillId": "SK02",
+          "score": 80,
+          "level": 5,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK13",
+          "score": 54.5,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK16",
+          "score": 61,
+          "level": 4,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK17",
+          "score": 57,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK21",
+          "score": 80,
+          "level": 5,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK22",
+          "score": 37.3,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK23",
+          "score": 80,
+          "level": 5,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.229Z",
+          "skillId": "SK24",
+          "score": 80,
+          "level": 5,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.230Z",
+          "skillId": "SK25",
+          "score": 36.3,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T07:55:39.230Z",
+          "skillId": "SK27",
+          "score": 33.8,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        }
+      ],
+      "resume": {
+        "file": "袁兀的简历-2026-10.pdf",
+        "chars": 5847,
+        "skills": [
+          "SK01",
+          "SK02",
+          "SK03",
+          "SK04",
+          "SK05",
+          "SK06",
+          "SK07",
+          "SK08",
+          "SK09",
+          "SK10",
+          "SK11",
+          "SK12",
+          "SK13",
+          "SK14",
+          "SK15"
+        ],
+        "keywords": [
+          "PHP",
+          "云安全与云原生安全架构",
+          "Golang",
+          "Rust",
+          "MySQL",
+          "Docker/Kubernetes",
+          "云原生安全框架（Trivy/Custdion/Falco/Nuevector/P",
+          "PostgreSQL",
+          "Redis",
+          "Elasticsearch",
+          "ClickHouse",
+          "Python/Vue"
+        ],
+        "summary": "候选人现任奇安信云安全架构师，并自述担任TC委员会PHP语言组组长、扬帆计划导师，核心方向为PHP/Go/Rust研发与云原生安全架构。代表项目包括CSPM2.0.0云原生流量采集、CSMP授权与计量计费优化等，多个Owner项目具有明确量化成果。获得集团年度虎符之星、团队年度虎符之军等荣誉，并有第一作者核心专利1篇。",
+        "highlights": {
+          "positions": [
+            "奇安信集团 / 云安全架构师 / 2018-03 至今",
+            "当当网 / PHP高级工程师 / 2016-09 至 2018-03",
+            "北京大白到家科技有限公司 / 技术负责人 / 2015-08 至 2016-08",
+            "小说阅读网（阅文集团） / PHP工程师 / 2014-02 至 2015-07"
+          ],
+          "projects": [
+            "CSPM2.0.0云原生流量采集（系统架构师/Owner；Rust+Go；运营效率提高5倍以上、gRPC性能提升3倍以上、Bug率降低至千分之四）",
+            "云安全授权管理平台重构（Owner；3个月完成重构上线并新增50%功能，部署步骤从7步优化到2步）",
+            "CSMP项目（核心研发；监控告警、报表管理、权限管理重构、一体机与CSMP合并、CMP重构）",
+            "CSMP授权与计量计费优化（Owner；PHP+Golang；部署空间节约40倍以上、稳定性提高近100倍、开发时间降低7倍以上）",
+            "CSMP组件多版本控制设计（Owner；PHP；组件对接时间降低3倍、千行bug率降低4倍）",
+            "其他项目（Owner，2014-02至2017-12；直播答题、0元试读、长评论、我的订单性能优化、医护圈微信公众号设计）"
+          ],
+          "awards": [
+            "个人-年度虎符之星（集团）（2023-03）",
+            "团队-年度虎符之军（集团）（2024-03）",
+            "个人-年度优秀员工（BG）（2022-03）",
+            "团队-季度质量改进（质量委员会）（2022-01）",
+            "个人-季度质量之星（BU）（2020-09）",
+            "团队-季度最佳实践（质量委员会）（2020-03）",
+            "个人-季度质量之星（质量委员会）（2019-12）",
+            "团队-总裁认同奖（当当网）（2018-03）"
+          ],
+          "certs": [
+            "CCSK（2023-01，永久有效）",
+            "软件中级工程师（2023-01，永久有效）",
+            "CISD（2022-02，永久有效）",
+            "CET6（2012-11，永久有效）"
+          ],
+          "patents": [
+            "核心专利：第一作者1篇，第二作者1篇"
+          ]
+        },
+        "mode": "llm",
+        "model": "k2.6",
+        "at": "2026-12-30"
+      },
+      "creds": {
+        "gitToken": "S2EWNXJicNxNp71npoPB",
+        "jixiaoToken": "8YjaxsZTbUvPSI06wdHtH0enoOqyjmNuXCifGcfXOyt/wNHc+M7FmYibYbuFXR0zGS1hps0NvhNPQ7kYgb0q+Cwbxs0s6KZirwQWV5hY4VYn2tMWwQ923WKe54cL1uOf6SZGLBq2/KiBP+JkDf1cP1GDHCo540hTyuUXgDrGrg4jgRWhmAwwIMtLPHqb1pLLnJNF0WO7D9v8qf6W9SmfraDVSa7tgNIXs0nfQ5hvZ6M70eNy3tHiqhXSaxe4Ja3APX0Q/oNAEJ+qsmWkfTq0doNo7VaRpcAh1eSS0NLz1lErDugwf9u5qx6Fs3hsoBCfKtre2fVYFi+FEX7TqdUy88h0vLVGp0wNmTN6n+AZkhcbqfcVbo9CV521SguUN3fUtVYPKJdLuRILsQebU4IVt5ixxx9Mg4uuLMWh8g/eMEUmB9BQaSHZqtZaQFDi8wR+J7NSib8XRIVp5a/8M+fZmA==",
+        "tengyunMcpUrl": "https://mcpx.qianxin-inc.cn/tengyun/99834e093ad6451e842282971fc9c361",
+        "wikiMcpUrl": "https://mcpx.qianxin-inc.cn/wiki-qax/v1/e86566c7c9d7468c8b2a80eb5be55747",
+        "jiraMcpUrl": "https://mcpx.qianxin-inc.cn/jira-qax/v2/9997cf28600f40869237a2286f71d1ca"
+      },
+      "tengyun": {
+        "at": "2026-12-30T07:54:39.550Z",
+        "worklogs": 180,
+        "hours": 480,
+        "tasks": 1,
+        "projects": 0,
+        "topProjects": [
+          {
+            "name": "主线版本-云安全运营中心管理系统V2.0.2SP7-产品迭代项目",
+            "hours": 480
+          }
+        ]
+      },
+      "wiki": {
+        "at": "2026-12-30T07:54:39.557Z",
+        "pages": 50,
+        "top": [
+          "CSPM 3.2.0 提测记录",
+          "一个人（云）的TSC-2026",
+          "19 还有 34 个题没进正文（下）——17 篇路线图短评",
+          "18 还有 34 个题没进正文（上）——17 篇路线图短评",
+          "17 治理的三段——评分、指标腐化、责任共担，安全投入怎么证明值得"
+        ]
+      },
+      "jira": {
+        "at": "2026-12-30T07:54:39.559Z",
+        "total": 27,
+        "top": [
+          {
+            "key": "CSPMPROD-3935",
+            "summary": "【资产中心】华为云 防火墙资产，云上防护了互联网资产和vpc资产后，同步到两个相同的防火墙",
+            "status": "New"
+          },
+          {
+            "key": "CSMPPROD-8329",
+            "summary": "【无代理】对接8.0版本无代理后，CSMP和VSMS中的防护模块不一致",
+            "status": "Verified"
+          },
+          {
+            "key": "SHOUQUAN-386",
+            "summary": "【商机编号】CRM需要提供赢单+进行两种状态的商机编码给测试使用",
+            "status": "需求完成"
+          },
+          {
+            "key": "SHOUQUAN-264",
+            "summary": "【授权平台】创建统一服务器安全8.0授权时，不选择任何授权类型，结果依然可以提交，建议置灰提交按钮-SP3LaterBug-【后端加校验】",
+            "status": "Verified"
+          },
+          {
+            "key": "SHOUQUAN-304",
+            "summary": "【授权平台】批量制作授权，只有一个序列号为已校验，其余未教研，无法更新序列号-SP3LaterBug-【不修复】",
+            "status": "Verified"
+          }
+        ]
+      },
+      "collect": {
+        "summary": "工时180条、约480h，Wiki文章50篇，Jira issue 27个，未提供GitLab提交数据。工作高度集中在CSPM/云安全运营中心管理系统V2.0.2SP的多云资产、IAM权限、云防火墙/WAF及云原生安全治理。",
+        "summaryAt": "2026-12-30T07:55:39.230Z",
+        "model": "k2.6"
+      }
+    },
+    {
+      "id": "p2",
+      "name": "张伟",
+      "role": "sec",
+      "title": "安全研究",
+      "load": 60,
+      "gradeP": "P2+",
+      "gradeT": "T5",
+      "unit": "云安全管理事业部",
+      "orgId": "ORG174",
+      "email": "zhangwei@qianxin.com",
+      "repo": "",
+      "jixiaoAuth": "",
+      "skills": {
+        "SK05": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM规则 - 3.1.1》命中：MySQL"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK09": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《技术分享》命中：Redis"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK16": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《3.2.0版本新增检查项》命中：CIEM"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK17": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《云平台对接研发设计》命中：K8s"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK21": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《防火墙CSPM检查项》命中：防火墙"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira SHOUQUAN-1404：【授权管理】通用授权规格包含云防火墙时，用户制作授权给用户提示赠送的云防火墙引擎数-产品认为无需修改"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《防火墙CSPM检查项》收录62条 policy 规则"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SHOUQUAN-1404 处理通用授权含云防火墙时的赠送引擎数提示问题"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SHOUQUAN-1586 处理 vfw、csmp 清除基础版授权后的期限缩减"
+            }
+          ],
+          "score": 36.3,
+          "process": 36.3,
+          "collectLevel": 2
+        },
+        "SK22": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《防火墙CSPM检查项》命中：WAF"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira SHOUQUAN-1095：【授权管理】组件授权由防篡改更新为waf+防篡改，导入csmp后，两者时间不应一致"
+            }
+          ],
+          "score": 2.5,
+          "process": 2.5
+        },
+        "SK24": {
+          "level": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CIEM规则-3.1.1(s2)》命中：IAM"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab 提交命中：IAM"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "perf：并发拉取 AWS/阿里云 IAM 用户、用户组与角色详情"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "test(risks)：补充 IAM 过度授权用例预期与证据，并增加扫描兜底"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "fix(ali)：完善阿里云审计 trail 自动化与过度授权用例"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "feat：过度授权用例支持运行时临时创建并清理审计 trail"
+            }
+          ],
+          "score": 56.3,
+          "process": 56.3,
+          "collectLevel": 3
+        },
+        "SK27": {
+          "level": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《AI-SPM检查项》命中：合规"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira YAQGLPT-73：5.1[合规一体机-网络管理]一体机网络管理功能适配CentOS 8.x和KylinV10 SP1"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《华为云安全配置基线指南(v2.0)》整理54条安全策略"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《CIS (AWS)系列》37条，《CIS v2.0.0（阿里云）》42条"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《CIS v1.0.0（腾讯云）》整理腾讯云 CIS 策略与规则字段"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "test：完善 AWS S3 加密风险检查项自动化测试"
+            }
+          ],
+          "score": 57.5,
+          "process": 57.5,
+          "collectLevel": 3
+        },
+        "SK28": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSPM对接公有云》命中：身份认证"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK31": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《风险告警详细设计》命中：告警"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK02": {
+          "level": 5,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：云安全"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：云原生"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira关键词：云安全"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《3.2.0版本新增检查项》收录497条策略，《AI-SPM检查项》收录89条"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "多篇《CSPM 检查项实战》复盘 Rego 规则实现与线上修复"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "100次 push 中 cspm 项目占95次，覆盖 OSS、RDS、DDS 等检查项"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "fix(aispm)：自动获取 DSW 镜像并修复 EAS 审计调用"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3559 处理云资源配置风险多次扫描后进度不显示"
+            }
+          ],
+          "score": 80,
+          "process": 80,
+          "collectLevel": 4
+        },
+        "SK06": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：Kubernetes"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK03": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：Go"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab关键词：Go"
+            }
+          ],
+          "score": 2.5,
+          "process": 2.5
+        },
+        "SK13": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：微服务"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK32": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：Linux"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "YAQGLPT-73 一体机网络管理适配 CentOS 8.x 和 KylinV10 SP1"
+            }
+          ],
+          "score": 12.5,
+          "process": 12.5,
+          "collectLevel": 1
+        },
+        "SK14": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：网络"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira关键词：网络"
+            }
+          ],
+          "score": 2.5,
+          "process": 2.5
+        },
+        "SK33": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：零信任"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK34": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：SIEM"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK15": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：CI/CD"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK35": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：SRE"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK36": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：实施"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK19": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab 提交命中：Terraform"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "fix(ali-nosql)：vSwitch 改由 Terraform 创建并自动选择多可用区"
+            }
+          ],
+          "score": 12.5,
+          "process": 12.5,
+          "collectLevel": 1
+        },
+        "SK38": {
+          "level": 4,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab关键词：自动化测试"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "feat：新增检查项列表12条用例并补齐导出与统计支持"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "test：完善 AWS S3 加密风险检查项自动化测试"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "docs(skill)：新增 case-generation 用例生成与断言校验技能"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "test(reports)：报告内容与账号范围改为逐项断言"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "ST-11907 云安全授权管理平台-v1.2.6-全量测试"
+            }
+          ],
+          "score": 76.3,
+          "process": 76.3,
+          "collectLevel": 4
+        },
+        "SK39": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab关键词：AI"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK37": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《LMSP 2.3.1详细设计》标注 CSMP 2.0.6SP3 授权平台需求设计文档"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "详细设计关联“01 授权平台需求”Wiki 需求文档"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SHOUQUAN-1479 明确授权类型转换后需屏蔽不支持的组件授权"
+            }
+          ],
+          "collectLevel": 2,
+          "score": 33.8,
+          "process": 33.8
+        }
+      },
+      "projects": [],
+      "creds": {
+        "gitToken": "txYKlIdufukEErnemt3o6G86MQp1OjRyCA.01.0y07t0sgg",
+        "wikiMcpUrl": "https://mcpx.qianxin-inc.cn/wiki-qax/v1/cdeae54d2af2467094cd14896c7092f3",
+        "jiraMcpUrl": "https://mcpx.qianxin-inc.cn/jira-qax/v2/7f3bc351efa242baba8140cb2e2b605c"
+      },
+      "wiki": {
+        "at": "2026-12-30T08:24:43.748Z",
+        "pages": 50,
+        "top": [
+          "CSPM 检查项实战（Fabric 协作版）",
+          "CSPM 检查项实战（30 分钟分享版）",
+          "CSPM 检查项实战（简化版）",
+          "CSPM 检查项实战：写规则与修 bug",
+          "技术分享"
+        ]
+      },
+      "gitlab": {
+        "at": "2026-12-30T08:24:43.750Z",
+        "user": "zhangwei02",
+        "since": "2026-01-01",
+        "events": 100,
+        "pushes": 100,
+        "projects": [
+          {
+            "name": "cspm",
+            "count": 95
+          },
+          {
+            "name": "cspm-provider",
+            "count": 4
+          },
+          {
+            "name": "lmsp",
+            "count": 1
+          }
+        ]
+      },
+      "jira": {
+        "at": "2026-12-30T08:24:43.751Z",
+        "total": 33,
+        "top": [
+          {
+            "key": "SHOUQUAN-1586",
+            "summary": "【授权管理】多规格组件vfw，csmp 清除基础版授权，再次通过bin变更，缩减1个月，从上次累计的到期时间开始缩减",
+            "status": "New"
+          },
+          {
+            "key": "SHOUQUAN-1585",
+            "summary": "【授权管理】多规格组件uss，web 清除基础版授权后，再次通过bin文件变更授权，duration 需从新开始计算",
+            "status": "New"
+          },
+          {
+            "key": "SHOUQUAN-1583",
+            "summary": "【授权管理】多规格组件，csmp 清除授权后，再次通过bin文件变更授权，duration 从新开始计算",
+            "status": "New"
+          },
+          {
+            "key": "SHOUQUAN-1582",
+            "summary": "【授权管理】单规格组件，csmp 清除授权后，再次通过bin文件变更授权，duration 从新开始计算",
+            "status": "New"
+          },
+          {
+            "key": "CSPMPROD-3559",
+            "summary": "【云资源配置风险】扫描任务多次扫描后，进度长时间不显示进度。",
+            "status": "New"
+          }
+        ]
+      },
+      "scoreHistory": [
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK05",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK09",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK16",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK17",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK21",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK22",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK24",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK27",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK28",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK31",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK02",
+          "score": 3.8,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK06",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK03",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK13",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK32",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK14",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK33",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK34",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK15",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK35",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK36",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK19",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK38",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:24:43.751Z",
+          "skillId": "SK39",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK21",
+          "score": 36.3,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK24",
+          "score": 56.3,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK27",
+          "score": 57.5,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK02",
+          "score": 80,
+          "level": 5,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK32",
+          "score": 12.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK19",
+          "score": 12.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK38",
+          "score": 76.3,
+          "level": 4,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:25:11.597Z",
+          "skillId": "SK37",
+          "score": 33.8,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        }
+      ],
+      "collect": {
+        "summary": "工时数据未提供；Wiki 文章 50 篇、GitLab push 100 次（cspm 项目 95 次）、Jira issue 33 个。工作集中在 CSPM/AI-SPM 检查项、云安全合规和自动化测试，并涉及 IAM 过度授权与授权管理。",
+        "summaryAt": "2026-12-30T08:25:11.597Z",
+        "model": "k2.6"
+      }
+    },
+    {
+      "id": "p3",
+      "name": "郭贤",
+      "role": "qa",
+      "title": "测试",
+      "load": 60,
+      "gradeP": "P2+",
+      "gradeT": "T5",
+      "unit": "云安全管理事业部",
+      "orgId": "ORG174",
+      "email": "guoxian@qianxin.com",
+      "repo": "",
+      "jixiaoAuth": "",
+      "skills": {
+        "SK21": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《2026-10-08(3.2.0U3)》命中：防火墙"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira CSPMPROD-3725：【资产中心】OCI云，资产中心-云防火墙-详情，规则中无命中次数建议显示“-”。"
+            }
+          ],
+          "score": 2.5,
+          "process": 2.5
+        },
+        "SK22": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《2026-11-12(3.2.0U7)》命中：WAF"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira CSPMPROD-3937：【资产中心】华为云对接后，资产中心-云WAF未显示所属资源组。"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3937：华为云对接后，资产中心云WAF未显示所属资源组"
+            }
+          ],
+          "score": 13.8,
+          "process": 13.8,
+          "collectLevel": 1
+        },
+        "SK31": {
+          "level": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "文章《CSC 2.0.2SP7 企业微信通知测试方案》命中：告警"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira SSMP-8650：【企业微信通知】告警通知弹窗未默认显示标题。"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "企业微信通知测试方案：以群机器人为通道，按周期推送告警"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SSMP-8650：企业微信告警通知弹窗未默认显示标题"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SSMP-8665：编辑通知任务时，企业微信接受对象显示有误"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3948：病毒、漏洞、webshell告警详情缺少所属资源组"
+            }
+          ],
+          "score": 57.5,
+          "process": 57.5,
+          "collectLevel": 3
+        },
+        "SK40": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "Wiki关键词：性能测试"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK24": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab 提交命中：IAM"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira CSPMPROD-3900：【云身份权限配置】AWS云“AWS 用户附加了允许通过PassRole和Glue创建作业权限实现权限提升的IAM策略”检"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "test(assets)新增IAM角色、用户、权限策略列表筛选用例"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "IAM相关提交同时修复预热与台账截断问题"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "test(assets)新增IAM用户组资源名称筛选用例"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SSMP-8642：系统管理员操作告警通知，接口报“没有操作权限”"
+            }
+          ],
+          "score": 37.5,
+          "process": 37.5,
+          "collectLevel": 2
+        },
+        "SK14": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "GitLab关键词：网络"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK17": {
+          "level": 1,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira CSPMPROD-3932：【K8S集群配置风险】容器视角，导出中未包含资源组信息。"
+            }
+          ],
+          "score": 1.3,
+          "process": 1.3
+        },
+        "SK18": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "Jira CSPMPROD-3951：【主机/容器】检查项详情，主机列表应添加所属资源组信息、所属资源组搜索项。 "
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3951：主机/容器检查项详情需补充所属资源组信息"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3921：资产中心容器资产的所属资源组搜索不生效"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3943：主机/容器风险检查项视角列表资源组显示验证"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3945：主机/容器风险导出未显示所属资源组"
+            }
+          ],
+          "score": 35,
+          "process": 35,
+          "collectLevel": 2
+        },
+        "SK38": {
+          "level": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《2026-12-29(3.2.0U11)》记录CSPM3.2.0功能测试及回归测试策略"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《CSC 2.0.2SP7 企业微信通知测试方案》面向比亚迪定制项目"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "提交“test: 新增阿里云主机及网络资源组自动化用例”"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "提交test(assets)：对象存储/ACL/安全组/VPC用例及标签校验"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSMPQA-5476：CSC功能验证、CSPM功能验证与自动化用例"
+            }
+          ],
+          "collectLevel": 3,
+          "score": 56.3,
+          "process": 56.3
+        },
+        "SK02": {
+          "level": 3,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "《2026-12-25(3.2.0U10)》等日报持续记录CSPM3.2.0测试"
+            },
+            {
+              "t": "GitLab",
+              "d": "2026-12-30",
+              "text": "提交新增对象存储、ACL、安全组、VPC列表筛选用例"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3940：阿里云地域选择后，云资源配置风险搜索接口报错"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3941：云资源配置风险列表所属资源组搜索不生效"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3937：华为云对接后，资产中心云WAF未显示所属资源组"
+            }
+          ],
+          "collectLevel": 3,
+          "score": 56.3,
+          "process": 56.3
+        },
+        "SK23": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "企业微信通知方案围绕告警按周期推送及通知任务开展测试"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3948：风险告警详情中的资源组信息验证"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "CSPMPROD-3954：webshell列表导出未显示所属资源组"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SSMP-8642：告警通知操作涉及接口权限校验"
+            }
+          ],
+          "collectLevel": 2,
+          "score": 35,
+          "process": 35
+        },
+        "SK37": {
+          "level": 2,
+          "status": "pending",
+          "ev": [
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "测试方案引用《企业微信通知》需求章节，明确群机器人通知通道"
+            },
+            {
+              "t": "Wiki",
+              "d": "2026-12-30",
+              "text": "方案结合CSC 2.0.2SP7比亚迪定制项目编写通知测试范围"
+            },
+            {
+              "t": "Jira",
+              "d": "2026-12-30",
+              "text": "SSMP-8652、SSMP-8665涉及通知弹窗与接受对象的预期行为验证"
+            }
+          ],
+          "collectLevel": 2,
+          "score": 33.8,
+          "process": 33.8
+        }
+      },
+      "projects": [],
+      "creds": {
+        "gitToken": "mMxaCyzQzFF9s_PoF-UoGG86MQp1OmhlCA.01.0y1fxnf98",
+        "wikiMcpUrl": "https://mcpx.qianxin-inc.cn/wiki-qax/7ff742bbd8514b5598c0897c95444cf2",
+        "jiraMcpUrl": "https://mcpx.qianxin-inc.cn/jira-qax/645d2ef3d35b4a0f8508065f436ddc0d"
+      },
+      "wiki": {
+        "at": "2026-12-30T08:27:21.524Z",
+        "pages": 50,
+        "top": [
+          "2026-12-29(3.2.0U11)",
+          "2026-12-28(3.2.0U11)",
+          "2026-12-28(SP7U8)",
+          "2026-12-25(3.2.0U10)",
+          "2026-12-24(3.2.0U10)"
+        ]
+      },
+      "gitlab": {
+        "at": "2026-12-30T08:27:21.526Z",
+        "user": "guoxian",
+        "since": "2026-01-01",
+        "events": 13,
+        "pushes": 4,
+        "projects": [
+          {
+            "name": "cspm",
+            "count": 4
+          }
+        ]
+      },
+      "jira": {
+        "at": "2026-12-30T08:27:21.527Z",
+        "total": 6914,
+        "top": [
+          {
+            "key": "SSMP-8650",
+            "summary": "【企业微信通知】告警通知弹窗未默认显示标题。",
+            "status": "已解决"
+          },
+          {
+            "key": "CSPMPROD-3951",
+            "summary": "【主机/容器】检查项详情，主机列表应添加所属资源组信息、所属资源组搜索项。 ",
+            "status": "已解决"
+          },
+          {
+            "key": "CSPMPROD-3943",
+            "summary": "【主机/容器风险】主机/容器风险-检查项视角，列表不应显示资源组。",
+            "status": "已解决"
+          },
+          {
+            "key": "SSMP-8665",
+            "summary": "【企业微信通知】通用设置-企业微信通知，编辑通知任务接受对象显示有误。",
+            "status": "已解决"
+          },
+          {
+            "key": "CSPMPROD-3956",
+            "summary": "【风险告警】告警详情中最后行应存在空白间隔。",
+            "status": "已解决"
+          }
+        ]
+      },
+      "scoreHistory": [
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK21",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK22",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK31",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK40",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK24",
+          "score": 2.5,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK14",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK17",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:21.527Z",
+          "skillId": "SK18",
+          "score": 1.3,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.987Z",
+          "skillId": "SK22",
+          "score": 13.8,
+          "level": 1,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.987Z",
+          "skillId": "SK31",
+          "score": 57.5,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.987Z",
+          "skillId": "SK24",
+          "score": 37.5,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.988Z",
+          "skillId": "SK18",
+          "score": 35,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.988Z",
+          "skillId": "SK38",
+          "score": 56.3,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.988Z",
+          "skillId": "SK02",
+          "score": 56.3,
+          "level": 3,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.988Z",
+          "skillId": "SK23",
+          "score": 35,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        },
+        {
+          "at": "2026-12-30T08:27:57.988Z",
+          "skillId": "SK37",
+          "score": 33.8,
+          "level": 2,
+          "source": "collect",
+          "reason": ""
+        }
+      ],
+      "collect": {
+        "summary": "未提供工时与绩效数据；Wiki 共50篇，GitLab 共4次push（样例为4条提交），Jira 共6914个issue。数据集中在CSPM/CSC功能与回归测试、企业微信告警通知、云资源配置风险及资源组、IAM、容器资产相关验证。",
+        "summaryAt": "2026-12-30T08:27:57.988Z",
+        "model": "k2.6"
+      }
+    }
+  ],
+  "projects": [
+    {
+      "id": "P-NEW1",
+      "name": "CSPM 3.2.0",
+      "status": "进行中",
+      "description": "CSPM 3.2.0 项目描述 CSPM（Cloud Security Posture Management，云安全态势管理）平台是面向多云环境的云安全态势管理与云原生应用保护（CNAPP）系统，当前版本为 3.2.0。项目以 Go（1.26）monorepo 组织，包含 platform 平台后端、agentless 无代理扫描执行器、tools 工具集（featlib、cloudcli、cspm-init 等）和 configs 运行配置与 Rego 规则。平台通过 HTTP（Fiber）与 gRPC 对外提供接口，数据层使用 PostgreSQL、Redis、Neo4j，后台任务基于 River 队列与 cron，运行于 Kubernetes 环境。 平台对接 AWS、Azure、阿里云、华为云、腾讯云、GCP、OCI、火山引擎、天翼云等公有云，提供云资产统一采集与拓扑、配置风险（CSPM/KSPM/CIEM）、漏洞与威胁检测、合规基线（CIS、GB/T 31168 等）、无代理扫描、安全态势展示和北向接口等能力。架构上由 provider 统一承接各云 SDK 调用、platform 承担业务语义与权限管理，策略规则使用 OPA Rego 引擎。 按技能需求拆解，项目需要以下能力方向：Go 后端服务开发（分层架构、DAO、代码生成、TDD）；多云 API 与 SDK 对接及云安全领域知识（IAM、网络、存储、计算安全）；Kubernetes 与容器、无代理扫描；PostgreSQL、Neo4j 与 Redis 的数据建模、迁移和查询优化；HTTP/gRPC 接口与协议设计；安全合规基线与策略规则编写；CI/CD 与可观测性（GitLab CI、Jenkins、Git LFS）；分布式任务调度、多租户与权限安全等工程能力。工程规范方面强调 spec 契约先行、生成代码不可手改、lint 与单元测试门禁、代码评审，缺陷修复遵循 Jira 闭环，要求成员具备跨仓库协作和工程化交付能力。",
+      "need": [
+        {
+          "skill": "SK03",
+          "min": 4,
+          "count": 4
+        },
+        {
+          "skill": "SK02",
+          "min": 4,
+          "count": 3
+        },
+        {
+          "skill": "SK08",
+          "min": 4,
+          "count": 2
+        },
+        {
+          "skill": "SK20",
+          "min": 4,
+          "count": 2
+        },
+        {
+          "skill": "SK06",
+          "min": 4,
+          "count": 2
+        },
+        {
+          "skill": "SK24",
+          "min": 4,
+          "count": 2
+        },
+        {
+          "skill": "SK27",
+          "min": 4,
+          "count": 2
+        },
+        {
+          "skill": "SK15",
+          "min": 3,
+          "count": 2
+        }
+      ],
+      "team": [
+        "p1"
+      ],
+      "createdAt": "2026-12-30"
+    }
+  ],
+  "perf": {
+    "period": "",
+    "status": "未开始",
+    "superior": "",
+    "stages": [],
+    "superiorIndicators": [],
+    "myIndicators": [],
+    "checkins": [],
+    "workEvidence": [],
+    "skillSuggestions": [],
+    "gaps": [],
+    "nextGoals": [],
+    "retroNote": ""
+  },
+  "users": [
+    {
+      "id": "u1",
+      "username": "admin",
+      "role": "admin",
+      "personId": null,
+      "salt": "d1ff3ce611c9ff57",
+      "hash": "d8961ff100ede0c1a8e9ded400d28884accbe44b73e340911fd697433f0fd147"
+    },
+    {
+      "id": "u2",
+      "username": "yuanwu",
+      "role": "employee",
+      "salt": "d321d6e065123d43",
+      "hash": "a5c4252e745cd8829781493d79c86873591ac889ecb4399d2ede1be2e0b0a451",
+      "personId": "p1",
+      "createdAt": "2026-12-30T06:48:49.010Z"
+    },
+    {
+      "id": "u3",
+      "username": "zhangwei",
+      "role": "employee",
+      "salt": "8b8756ef4e241825",
+      "hash": "b150a376ab465523d626b7533e534633c15956b9dd53c3d40389579f9a3b3a60",
+      "personId": "p2",
+      "createdAt": "2026-12-30T08:22:51.643Z"
+    },
+    {
+      "id": "u4",
+      "username": "guoxian",
+      "role": "employee",
+      "salt": "03b571e45b4b963b",
+      "hash": "0547895ad2371617696f1cc8f3747fce156f4434988ec3ee019a8aa59469511f",
+      "personId": "p3",
+      "createdAt": "2026-12-30T08:25:57.966Z"
+    },
+    {
+      "id": "u5",
+      "username": "caoqinghua",
+      "role": "employee",
+      "salt": "1e9adda8f0db3fcf",
+      "hash": "eaee5b36e0089788e55f0aa9f6a2cc15aabf4ae9558dfaaf75e425a8b299ea82",
+      "personId": null,
+      "createdAt": "2026-12-30T08:28:51.940Z"
+    }
+  ],
+  "sessions": {
+    "da30b9c31c4ba2e2e119e16878ee3ebe0ea6f388dc45ef3c": {
+      "userId": "u1",
+      "at": "2026-12-30T06:25:33.807Z"
+    },
+    "a5bdb82e56a9b0ae54cbf28bcb704402a82a24dfffa1b858": {
+      "userId": "u1",
+      "at": "2026-12-30T06:25:38.656Z"
+    },
+    "60aa1014f7fece264f233b044741c3f919abecf2b43ab216": {
+      "userId": "u1",
+      "at": "2026-12-30T06:43:47.796Z"
+    },
+    "5e6fa8110a033233ae688663b14730929ee4431de157ddb3": {
+      "userId": "u1",
+      "at": "2026-12-30T06:44:09.074Z"
+    },
+    "128e852fe9ca069cb3d96af433848e0c9f33263abd6adf0d": {
+      "userId": "u1",
+      "at": "2026-12-30T06:44:14.345Z"
+    },
+    "2a01748278be045c1db569b40481e03da0021ff996f4a79c": {
+      "userId": "u2",
+      "at": "2026-12-30T06:48:49.010Z"
+    },
+    "21544040f58aa584d600972171e30f05962e9cfe706a93cf": {
+      "userId": "u1",
+      "at": "2026-12-30T06:57:51.283Z"
+    },
+    "ec1fbb3171b8c4fad34db3cc5990fc45f9752edef828ab77": {
+      "userId": "u1",
+      "at": "2026-12-30T07:12:58.755Z"
+    },
+    "7113ddb1c27c2b7af598285581a8f7f1abb5c66eace46707": {
+      "userId": "u2",
+      "at": "2026-12-30T07:17:46.503Z"
+    },
+    "2622cdbd105df88a9a82165cb0e6e8295b880e3aac9cc77f": {
+      "userId": "u1",
+      "at": "2026-12-30T08:02:00.628Z"
+    },
+    "7a253ad6394784e35b7341de5a814ddb08153cd9a6b3a07a": {
+      "userId": "u1",
+      "at": "2026-12-30T08:19:57.175Z"
+    },
+    "0e41ec208c6efa7b21c3ed00861714399833a7dc88da421c": {
+      "userId": "u5",
+      "at": "2026-12-30T08:28:51.940Z"
+    }
+  },
+  "pluginInstalled": [
+    "boss",
+    "git",
+    "jixiao",
+    "grade",
+    "neo4j",
+    "onet",
+    "tengyun",
+    "resume",
+    "wiki"
+  ],
+  "jds": [
+    {
+      "jobId": "f9021783bcc0f8b00nx70tm0FFZZ",
+      "title": "信安能力-AI 安全架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "10年以上",
+      "degree": "本科",
+      "skills": [],
+      "description": "岗位职责\n1、清晰设计信安 AI 顶层架构，覆盖模型、数据、应用与运行态的纵深防护分层，横向支撑数据、办公、网络三⼤安全⽅向；在技术路线与准⼊规范的关键决策上做出正确取舍，能独立解决高难度技术问题、输出⾼质量方案，并在方案评审中提出有价值的质疑与建议。\n2、以专业深度建立技术影响力，对各类AI 安全方案给出有理有据的评审意见与关键裁决建议；主导信安AI 标准制定，把零散AI 安全需求收敛为统一规范，在跨团队协同中高效推进。\n3、具备成本意识，以可度量指标论证技术选型与投入合理性；把安全能力沉淀为可复用资产，避免各安全域重复建设。\n4、持续保持 AI 安全前沿深度，通过方案评审、技术分享、结对攻关带教工程师成长，沉淀架构决策记录与最佳实践文档，支撑人才梯队建设。\n\n任职要求\n1、本科及以上学历，计算机/信息安全相关专业，；8 年以上安全架构经验，有大型AI 应用或安全体系架构设计与落地的完整案例。\n2、精通 LLM 安全风险与主流防护架构，能针对模型、数据、应用、运行态分层设计纵深防护方案；熟悉大模型与 Agent 全链路技术栈，能从架构层识别并收敛新型攻击面。\n3、具备跨团队技术影响力，能主导技术标准制定并推动多团队协同落地，面向业务方与管理层表达清晰；对数据安全、办公安全、网络安全至少一个方向有体系化理解，能把 AI 安全能力横向复用到多个安全域。",
+      "url": "https://www.zhipin.com/job_detail/f9021783bcc0f8b00nx70tm0FFZZ.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "52823a08205974dc0n1_0tS9FVVU",
+      "title": "系统软件架构师（工业）",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "10年以上",
+      "degree": "本科",
+      "skills": [],
+      "description": "岗位介绍\n       负责灵初智能工业线业务的端到端系统软件架构设计，面向工业具身机器⼈现场落地场景，串联软件⼯程与算法链路；能够基于业务⽬标做需求拆解、任务分配、进度与成果评估，协同软件、算法团队完成工业项目交付，识别技术风险、统⼀技术规范，支撑工业线产品持续迭代与现场规模化落地。\n\n岗位职责\n1、结合工业线业务场景、产线工艺与交付要求，完成工业机器人 / 具身智能项目整体系统软件架构设计，明确模块划分、数据流、接口规范、实时链路、异常与故障处理机制，输出架构方案、框图与评审材料。\n2、统筹软件与算法工作边界，对项目内软件工程师、算法工程师进行工作拆解、任务排期、目标设定、技术指导与成果评估；对齐交付标准，跟进算法方案工程化、落地效果、指标验收，协调解决算法与软件集成卡点。\n3、主导技术选型、架构评审、技术风险识别，制定工业线研发规范、编码规范、集成测试规范；保障系统满足工业现场实时性、稳定性、可运维、可复现、便于现场调试交付的要求。\n4、打通感知、规划、运动控制、任务调度、数据采集、设备通信、上位应用等链路，完成算法模型部署、推理调度、软硬协同方案设计，对接产线 MES、PLC、工业总线等外部系统。\n5、牵头解决项目中系统级疑难问题，参与样机验证、现场联调、问题复盘；沉淀可复用的平台组件、工具链，持续优化工业线技术底座，支撑多项目快速复用。\n6、对接产品、硬件、交付团队，输出技术可行性评估、方案权衡、工作量评估，同步技术进度与风险，支撑业务决策。\n\n任职要求\n1、本科及以上，计算机、自动化、机器人、控制工程等相关专业；8 年以上研发经验，其中 3 年以上工业线 / 工业机器人项目系统架构经验，有软件 + 算法协同交付项目经验。\n2、扎实的系统软件功底，熟练 C/C++、Python，熟悉多进程 / 多线程、实时系统、异步通信；熟悉 ROS2、DDS/gRPC、工业总线（EtherCAT、OPC UA 等）优先。\n3、具备算法基础，理解感知、运动规划、控制、模型推理等算法基本原理，能够看懂算法方案、评估算法落地可行性、设定可量化指标，独立判断算法与软件集成风险。\n4、具备跨角色技术统筹能力：能够给软件、算法人员拆分合理任务、定义验收标准、评估产出质量，有间接带领软件 + 算法混合团队落地工业项目经验。\n5、有工业现场项目交付意识，理解产线稳定性、确定性延迟、故障恢复、版本管理、现场运维等工程约束。\n\n加分项\n1、有具身智能、灵巧手、移动操作机器人、工业柔性工作站项目经验。\n2、熟悉边缘异构算力部署、模型推理优化、数据采集与评测体系。\n3、熟悉功能安全、工业软件质量体系，主导过从原型到量产交付的完整项目。",
+      "url": "https://www.zhipin.com/job_detail/52823a08205974dc0n1_0tS9FVVU.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "05fe501da58c77550n1-0tq0FVtU",
+      "title": "FDE架构师-云安全 （北/深/杭）",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "10年以上",
+      "degree": "本科",
+      "skills": [],
+      "description": "团队介绍：我们团队研发尖端云安全解决方案，为字节跳动及企业客户提供规模化安全防护。\n依托安全部门深厚的技术积累，以及对客户安全需求的深刻理解，我们借助领先技术与产品，通过全方位智能防御体系应对各类实际安全挑战。\n我们的工作确保云环境始终安全、可靠，为整个组织的创新实践提供有力⽀撑。\n\n1、交付体系治理：承接团队交付⽬标，持续滚动迭代⽅法论、标准动作与评审机制；对多项目并行的质量、进度、成本负责，早期识别并纠偏；\n2、场景架构决策：对客户场景做技术定调，判断 AI 应⽤形态、安全边界与风险面，输出端到端架构及多产品组合方案（LLMFW+AICC、AICC+智能体身份安全等），把关可交付性与可复制性；参与重点客户售前，具备方案定义权；\n3、现场攻坚：在金融、运营商、大型政企核心系统的复杂现场亲自交付，解决代码适配、接口集成、Agent定制与性能稳定性问题，承接团队升级上来的疑难问题；\n4、工具链平台化：把部署、升级、巡检、验证沉淀为平台能力（离线、多 OS、多架构、一键部署、可回滚、可验证），降低交付对人的依赖；\n5、资产与闭环：沉淀行业场景库、标准方案与可复用代码/评测资产，主导 POC 标准与评测体系，把一线共性问题转化为产品需求并推动落地；\n6、客户与保障：面向CIO/CTO/安全负责人汇报价值与进展，主导上线稳定性方案与重大事故复盘，在客户关系紧张或项目出现重大风险时作为第一接口人。\n职位要求\n1、经验：5年以上研发、SRE、解决方案或FDE，其中5年以上一线技术，有部分技术或团队管理；主导过 10个以上POC到规模化上线的完整交付，有大型政企、金融、运营商复杂现场经验；\n2、技术：精通Python、Go、Java至少一种，能独立完成接口集成、二次开发与问题排查，熟悉RESTful/gRPC；掌握LangChain、LangGraph等框架及MCP、工具调用、RAG 实践，能按业务定制并交付Agent；\n3、工程化：熟练Shell、Ansible、Helm，具备K8s、容器化、离线环境交付经验，熟悉Linux与国产 OS；有自动化部署工具或交付平台开发经验；\n4、安全：熟悉提示词注入、数据泄露、越权调用、内容合规等主流风险与 OWASP LLM Top10，具备威胁建模与评测设计能力；AI安全产品（大模型防火墙、模型网关、智能体身份与权限）的交付或研发背景优先；\n5、架构与决策：能把客户业务拆解为流程、数据流、应用形态与风险面，输出可交付、可复制、可度量的方案；有定标准、定流程、定指标的意识；在信息不全、时间紧、意见冲突时敢做判断并为结果负责；\n6、总结与表达能力：优秀的结构化表达与培训能力，能对客户讲价值、对团队讲方法；\n7、商业化思维：有商业意识，能在方案阶段判断交付成本、人力投入与报价边界。",
+      "url": "https://www.zhipin.com/job_detail/05fe501da58c77550n1-0tq0FVtU.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "2de22879a0a76dbd0n143N20E1NV",
+      "title": "行业云架构师-杭州/北京",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "base杭州/北京\n\n职位描述\n1.负责行业云平台上云产品的多芯片架构适配、性能优化、安全与稳定性等技术方案的架构设计与推动落地。\n2.基于各类CPU微架构特性，推动虚拟化与网络转发域（计算、⽹络、云安全等）的性能瓶颈定位、调优⽅案设计与验证，沉淀⾏业云的多芯架构技术标准。\n3.协同服务器、OS内核、基础软件及芯片厂商，完成相关云产品线性能验证与软硬件结合的优化⽅案落地。\n4.参与行业云的技术架构与风险治理，支持行业云上云产品的合规和稳定性治理。\n\n职位要求\n1.具备5年以上云计算基础设施研发/架构经验，CPU微架构、虚拟化、DPDK网络转发等其中一个领域有实战经验，能独立完成内核级/引擎级的技术判断与取舍。\n2.对行业云的多芯技术体系有了解，有各类CPU平台（海光、鲲鹏等）适配或性能优化经验者优先。\n3.具备较强的跨团队协同与推动能力，能够拉通产品研发、基础软件、硬件供应链等多方推进复杂技术方案落地；具备良好的沟通表达与结构化输出能力。有技术热情和好奇心，学习力强，结果导向。\n4.掌握AI基础知识，熟悉基础提示词工程，会使用Al专业工具支持架构设计工作，持有阿里云ACA/ACP/ACE认证证书者优先。",
+      "url": "https://www.zhipin.com/job_detail/2de22879a0a76dbd0n143N20E1NV.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "54d401f018c127690nF92Nu_FlBU",
+      "title": "云安全开发工程师，架构设计(A145093)",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "职位描述：\n1. 负责大装置AI云平台整体安全架构设计和实现，确保平台业务安全和数据安全。\n2. 对子产品做安全设计评审，满足安全合规要求和最佳安全实践。\n3. 建设零信任、反入侵等安全系统建设，及时发现安全风险和解决安全问题；提供⾯向租户的云安全产品。\n\n职位要求：\n1. 有5年以上⼯作经验，本科以上学历优先。\n2. 熟悉云服务安全体系、安全标准、安全攻防和数据安全整体技术⽅案。\n3. 精通 Golang / Java 等一门开发语言，有实际安全产品开发经验。\n4. 有团队管理经验，具备很强的组织协调、沟通和推动能⼒，恪守信息安全职业道德。",
+      "url": "https://www.zhipin.com/job_detail/54d401f018c127690nF92Nu_FlBU.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "8d2b6ada2f55b5990nx40968ElBY",
+      "title": "AI Native安全技术架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "岗位职责:\n1.设计团队级的顶层AINative架构，在安全场景的关键技术决策上\n做出正确取舍，能在专业领域解决高难度技术问题、输出高质量方案，并在方案评审中提出有价值的质疑与建议。\n2.以专业深度建⽴技术影响⼒，对安全各⽅向AI相关方案给出有理有据的评审意见与关键裁决建议，在跨团队协同中把各安全团队零散的AI需求收敛为统一的架构与规范。\n3.能有效评估AI应⽤的投入产出，以可度量指标论证技术选型与投入合理性，把AI能力沉淀为可复用资产、避免重复造轮子，并熟练编排AI应用带来可量化的提效收益。\n4.持续保持AI技术前沿深度，并对安全业务有足够理解深度，成为部门AI技术的\"问题终结者\"与最后防线;通过方案评审、技术分享沉淀架构决策记录与最佳实践文档，把个人能力转化为团队能力，支撑部门AI人才梯队建设。\n任职要求\n1.本科及以上学历，计算机/人工智能/信息安全相关专业，8年以上研发经验、5年以上架构设计经验，有体系级或平台级架构主导落地经验\n2.精通大模型应用架构，熟悉主流模型能力边界与选型逻辑，能在闭源/开源、SFT/儿oRA、推理优化之间权衡成本与延迟。\n3.具备AI应用工程化能力，有真实上线并产生业务价值的AI应用，能讲清架构决策逻辑与量化收益。\n4.理解安全业务场景，擅长跨团队协同、把零散AI需求收敛为统架构与规范，能把复杂AI 概念翻译成业务语言并面向不同层级表达;有成本意识与ROI思维，技术路线不确定时能快速决策并承担结果。",
+      "url": "https://www.zhipin.com/job_detail/8d2b6ada2f55b5990nx40968ElBY.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "bf38afbed67ab0b10nxy39S6FVZS",
+      "title": "安全网关资深技术架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "合肥也可\n# 安全网关资深技术架构师（NGFW/威胁引擎方向）\n岗位职责：\n1. 负责下一代防火墙、边界安全体系的顶层技术规划、架构⽅案设计、技术路线研判，输出架构⽩⽪书、技术选型规范、大型组网⽅案，支撑政企/金融/运营商等高等级安全项目落地。\n2. 深度研究NGFW核心能力：报文转发、协议解析、SSL解密、应用识别、IPS、病毒检测、威胁检测引擎、特征引擎、流量归一化、会话管理、硬件卸载（ASIC/FPGA/DPDK）等底层原理，主导引擎方案评估、性能调优、攻防验证、瓶颈定位。\n3. 对标华为、飞塔Fortinet、Palo Alto（PA）、Cisco等主流厂商产品能力差异，完成竞品拆解、技术测评、方案迁移、融合架构设计，输出对比分析报告与优化方案。\n4. 负责高可用、集群、跨中心、多云、SD-WAN、零信任融合场景下防火墙架构设计，解决大流量、低时延、策略规模化管理、日志审计、威胁联动等复杂架构难题。\n5. 主导安全技术预研、技术风险评审、方案评审、攻防测试，沉淀安全架构标准、最佳实践；支撑售前高阶技术交流、技术答辩、重大技术攻关。\n6. 跟踪攻防技术、威胁情报、下一代边界安全技术演进，持续迭代安全防护架构与检测能力。\n\n 任职要求：\n1. 本科及以上，计算机、网络、信息安全相关专业，**10年及以上网络安全/防火墙领域技术架构、产品研发或解决方案架构经验**；**优先华为、飞塔、Palo Alto、Cisco、迪普、山石等主流安全厂商背景，从事安全规划、架构研究、NGFW核心引擎相关工作经历**。\n2. 精通TCP/IP协议栈、路由交换（BGP/OSPF/VRRP等）、VPN、NAT、会话机制；**深入理解下一代防火墙架构、深度包检测DPI、威胁检测引擎、特征匹配、IPS/AV、沙箱联动底层实现原理**，能够独立做引擎能力评估、性能压测、根因分析。\n3. 对主流平台有深度实操与架构认知：华为USG、飞塔FortiOS、Palo Alto PANOS、Cisco FTD/ASA、迪普防火墙等，熟悉其集群、HA、集中管理、威胁组件机制，有跨平台迁移、混合组网架构落地经验。\n4. 具备大型数据中心、多分支机构、多云、高并发边界安全架构设计经验，熟悉防火墙性能、并发、会话、吞吐量、时延指标评估体系，懂硬件加速、转发面优化。\n5. 熟悉攻防原理、常见攻击链、威胁情报、ATT&CK框架，理解威胁检测引擎的误报/漏报优化思路；熟悉等保、密评、金融/央国企安全合规要求。\n6. 优秀的方案输出、技术汇报、跨团队技术推动能力，能够独立完成高阶技术交流、技术答辩、复杂问题攻坚；有PCNSE、NSE、HCIE-Security、CCIE等权威安全认证加分。\n7. 加分项：有防火墙引擎、安全固件、DPDK/ASIC转发开发或架构设计经历；大型安全SOC、威胁检测平台联动架构经验。",
+      "url": "https://www.zhipin.com/job_detail/bf38afbed67ab0b10nxy39S6FVZS.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "1f184e53705f64050n1_39-4E1JZ",
+      "title": "大模型解决方案架构师-广/深/京/杭/沪/湘..",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "您可能关心：1.某一线大厂的解决⽅案架构师岗位，欢迎⼤模型算法/多模态算法/AI Agent算法和⼯程准备转型的朋友加入，可保密面试，迂回和协调全流程事务；\n2.业务⼤量投入和高速扩张阶段，金融/汽车/政企/运营商等行业都有需求，有竞争力的薪资，可年后入职，具体后续详聊；\n3.异地福利：杭州/北京/深圳/上海/广州/成都/西安等地都有岗位空缺，去异地base的朋友，五险一金可以交在原工作地；\n4.本人多年HR和猎头经验，客户核心猎头，可放心合作。\n\n团队定位与核心职责：\n团队目标：支撑大模型商业化，核心目标是提升模型销售量并推动模型迭代优化。\n角色定位：承上启下，连接销售客户与产研团队，负责收集客户反馈、抽象需求、搭建Demo并推动产品改进。\n能力要求：需兼具技术视野和技术能力，能动手写Demo，具备商业化敏感度、客户需求抽象能力与动手实现能力，能独立完成解决方案演示。\n\n大模型产品解决方案架构师\n岗位描述\n1. 商机判断与深度技术交流\n1) 作为大模型产研代表，赋能前端销售/行业线，参与商业策略制定与高价值商机筛选；\n2) 针对复杂项目，协同售前、销售、产品及研发团队，与客户关键决策人开展深度技术对话，引导技术选型与合作方向；\n3) 结合行业趋势与技术演进，精准判断大模型应用场景的商业潜力，为商机转化和规模化结果负责。\n2. 解决方案设计与规模化推广\n1) 深入理解客户在功能性、非功能性（性能、稳定性、安全性、成本等）维度的核心诉求，基于通义大模型能力，设计具备技术竞争力与成本优势的端到端解决方案；\n2) 主导POC、Win back、招投标等关键环节的技术方案输出，包括产品选型、配置报价、控标项设计及Demo验证；\n3) 提炼客户场景中的关键技术指标，转化为可量化的产品能力项，形成差异化竞争优势；\n4) 推动文本、视频、图像、语音等大模态模型产品的商业化方案设计、问题解决与落地交付；\n5) 负责大模型服务的对客体验闭环：接收客户反馈，完成问题Triage、根因定位，并通过后训练、Prompt工程或产品调优等方式达成客户效果目标；\n6) 推动及协助大模型服务平台（如解决方案Demo中心、落地页、API网关等）的架构设计与开发，保障高可用、安全、可扩展的统一服务能力。\n3. 产品改进与技术反哺\n1) 深入一线客户场景，系统性调研并抽象共性需求与痛点，精准传递至产品研发团队；\n2) 参与大模型及智能化产品的重大功能设计、定价策略、用户体验优化，确保产品在垂直行业保持；\n3) 构建面向特定行业/场景的商业Benchmark，持续评估并推动模型能力边界拓展；\n4) 识别模型在真实场景中的能力短板，主动发掘高质量数据合作机会，推动闭源模型与数据飞轮的正向循环。\n4. 市场洞察与竞争分析\n1) 持续跟踪AI大模型市场动态、竞争格局、技术路线及定价策略，输出竞对分析报告；\n2) 快速捕捉行业热点与客户业务痛点，前瞻性挖掘高潜力应用场景，驱动新产品/新方案快速孵化与市场覆盖；\n3) 将市场洞察转化为可执行的产品与解决方案策略，影响产研与前线团队高效协同落地。\n5. 实践沉淀与生态赋能\n1) 在项目实践中总结标杆案例，沉淀可复用的解决方案模板、IaC（Infrastructure as Code）脚本、测试用例及标准化模块；\n2) 输出GTM（Go-to-Market）材料，包括技术白皮书、解决方案手册、演示Demo等；\n3) 联合生态伙伴共建联合解决方案，对销售团队、合作伙伴及开发者提供技术赋能与支持；\n岗位要求\n1) 本科及以上学历，计算机或相关专业，3年及以上工作经验\n2) 3年以上云计算、AI产品、企业级解决方案或售前架构经验，有大模型项目落地经验者优先；\n3) 熟悉主流大模型技术栈（如LLM、多模态模型、RAG、Agent、Fine-tuning、推理优化等）；\n4) 具备优秀的跨团队协作能力、客户沟通能力与商业思维；能与客户及产研高质量对话；\n5) 逻辑良好，能够在工作中挖掘方式方法优化的机会以及创新性思考方式，能反思复盘，主动思考，乐于分享；\n6) 能够独立主导复杂项目的技术方案设计，具备算法、编码或系统架构能力优先。",
+      "url": "https://www.zhipin.com/job_detail/1f184e53705f64050n1_39-4E1JZ.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "b7b868827bb439690n153N-7E1VR",
+      "title": "信创改造架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "10年以上",
+      "degree": "本科",
+      "skills": [],
+      "description": "一、岗位职责\n1、负责银行、保险等金融大型核⼼业务系统的信创整体改造架构设计与规划，结合⾦融⾏业监管要求、信创国产化标准，制定适配业务场景的整体信创改造方案、技术实施方案、迁移适配⽅案及落地细则，输出完整、可落地的技术文档。\n2、主导金融系统Java技术栈信创全栈改造工作，涵盖国产服务器、国产操作系统、国产数据库、中间件、国产化云平台等全生态适配，统筹架构迁移、技术替换、性能调优、兼容性改造等核心工作，保障系统改造后稳定、高效、合规运行。\n3、负责信创改造项目落地实施，全程指导研发工程师、开发团队解决改造过程中的各类技术难题，包括技术适配冲突、代码改造优化、兼容性问题、性能瓶颈、事务一致性、安全合规等各类技术问题，把控项目实施质量与进度。\n4、针对金融大型分布式系统、高并发核心业务系统的信创改造进行技术风险评估，提前预判改造隐患，制定应急预案，优化改造技术路线，规避系统故障、业务中断、数据异常等风险。\n5、梳理金融信创改造技术规范、编码标准、适配流程，搭建团队信创技术体系与标准库，沉淀信创改造落地经验，赋能团队整体技术能力提升。\n6、配合公司业务及招投标需求，参与信创技术交流、方案宣讲、技术答疑，支撑项目立项、验收等相关工作。\n二、任职要求\n1、本科及以上学历，计算机、软件工程等相关专业，8年以上Java后端开发架构经验，3年以上银行/保险大型金融系统信创改造实战经验，熟悉金融核心业务系统架构与业务流程。\n2、精通金融行业信创改造标准、监管政策及国产化技术生态，熟练掌握国产数据库（达梦、人大金仓、OceanBase、高斯等）、国产中间件（东方通、普元、宝兰德等）、国产操作系统（麒麟、统信）的适配改造与性能调优。\n3、具备独立撰写金融大型系统信创整体解决方案、技术改造方案、迁移适配方案的能力，方案具备极强的落地性，有完整的金融信创项目从方案设计、落地实施到验收上线的全流程经验。\n4、精通Java主流技术栈（SpringCloud、SpringBoot、微服务、分布式架构、高并发、分库分表等），熟悉大型金融分布式系统架构设计，能够独立解决信创改造中复杂的架构适配、代码迁移、性能优化、兼容性适配等技术问题。\n5、具备丰富的团队技术指导经验，能够精准定位改造过程中的各类技术难点，带领研发团队高效完成信创改造落地工作，把控项目技术质量。\n6、熟悉金融行业信息安全、等保合规要求，知晓金融系统信创改造的风险规范与验收标准，具备大型金融项目信创验收经验者优先。\n7、具备良好的逻辑思维、沟通协调能力、问题攻坚能力，抗压性强，能够独立统筹复杂信创改造项目的技术工作。\n三、优先条件\n1、有国有大行、股份制银行、头部保险公司核心系统信创改造主导经验者优先；\n2、持有信创相关认证、架构师专业认证，或有大型信创项目成功落地标杆案例者优先；",
+      "url": "https://www.zhipin.com/job_detail/b7b868827bb439690n153N-7E1VR.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "596d84655efcfe370n183t-6EFBT",
+      "title": "高级AI应用架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "职位描述\n【岗位定位】\n大型智能管控与调度平台核心研发项目，核心负责复杂业务抽象、AI与算法能⼒产品化落地及⾼可靠可视化作业台交付。\n【⼯作内容】\n1.系统规划：负责智能管控与调度平台核心模块设计，将高复杂度的实时业务与作业流程抽象为清晰、可落地的软件⽅案。\n2.算法落地：联合算法及研发团队，推进运筹优化、大模型/Agent在智能决策、辅助规划及风险预警等场景的真实落地，通过产品机制做好人机协同与边界兜底。\n3.交互打磨：主导复杂2D/3D可视化作业台的原型与交互设计，在强安全、强规则约束下，将高密度数据与专业操作打磨得直观顺手。\n4.工程交付：协同产研推进项目全周期落地，深入一线业务现场跟进真实作业反馈与核心指标，持续做减法与迭代。\n【任职要求】\n1.本科及以上，计算机/自动化/工业工程/数学等相关专业优先；5年以上复杂B端系统、工业软件、智能调度/云控平台或AI应用产品经验，至少独立主导过1-2个从0到1上线并真实跑通的标杆项目。\n2.懂技术边界，能与算法、前后端研发同频沟通，清楚大模型与运筹优化算法的适用场景及能力局限。\n3.具备消费级产品的交互审美与细节把控力，擅长将复杂规则、动态监控与可视化操作做成一线高频好用的工具。\n4.务实靠谱、逻辑极强，愿意扎进业务现场看真问题，不空谈概念，对最终交付的可用性负责。\n【加分项】\n有大型交通/物流调度、数字孪生/指挥系统、车路协同云控或高安全等级工业软件经验者优先。",
+      "url": "https://www.zhipin.com/job_detail/596d84655efcfe370n183t-6EFBT.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "4ccb30147f761f410n1y0tq4FFpZ",
+      "title": "架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "技术架构师（AI Native / 企业本体方向）\n团队在做什么\n我们在做面向大型企业核心业务【可替换为具体⾏业，如能源、交通等】的本体平台和 AI 原⽣应⽤。\n我们的本体更贴近 Palantir 那套路子——把业务里的实体对象、关联关系、规则约束和可执⾏动作（Action）建进系统里，做成一个能真正跑业务的动态模型层。大模型和 Agent 挂在这层模型上面干活：靠本体拿准确的上下文，靠规则卡住权限和边界，最后把决策安全地落回业务系统。\n\n你来了主要负责这些事\n1. 负责本体平台核心模块的架构设计与落地。包括底层的元模型（对象、属性、关系、Action）、Schema 校验、规则约束和版本演进怎么设计，让它既够灵活，又扛得住真实业务的读写。\n2. 解决底层存储配合和客户存量系统接入的问题。大客户现场都有现成的业务库和数据中台，不可能推倒重来。你需要设计怎么用比较轻的方式（比如 CDC 同步、数据映射或轻量连接器）把数据接进来，定好关系库（如 PostgreSQL）和图数据库之间的读写分工，以及业务动作执行后怎么安全回写。\n3. 设计“本体 + Agent”的应用架构。大模型在严肃业务里不能裸奔，你要解决怎么基于本体给 Agent 喂上下文（包括 GraphRAG、结构化查询）、怎么在执行动作前做硬规则拦截和人工确认，以及长耗时任务中途挂了怎么恢复。\n4. 盯住线上系统的稳定性和效果。把调用链日志、耗时、Token 成本监控和自动化评测（Eval）搭起来，线上出了问题能快速定位到底是数据脏了、本体定义不合理，还是模型推理出了偏差。\n5. 亲自写核心代码。这不是一个纯画架构图、天天开会的岗位，大概有近一半时间需要亲自上手写本体内核、规则校验或 Agent 运行时的关键代码，同时带着团队用好各类编程工具提效。\n6. 我们希望你\n- 计算机或相关理工科背景，4–8 年后端研发和架构经验，亲手扛过复杂系统从设计、编码到上线排坑的全过程。\n- 后端底子扎实，Python、Go、Java、TypeScript 里至少熟练两门（优先 Python 加一门强类型服务端语言）；对并发控制、事务一致性、异步消息、PostgreSQL 以及常见缓存/检索组件有实际生产经验。\n- 真懂动态业务本体或复杂的元数据驱动架构。做过知识图谱平台、企业级元数据引擎、复杂领域建模系统，或者深入拆解过 Palantir Foundry / AIP 的底层逻辑；用过图数据库（如 NebulaGraph、Neo4j 等）和 Schema/规则校验，清楚静态百科图谱和业务运行本体的区别。\n- 有真正上过生产的 LLM / Agent 项目经验（不只是用 Dify、Coze 拖过几个内部问答 Demo）。清楚主流开源框架的坑点，必要时能甩开重型黑盒框架，自己用代码和状态机把控 Agent 的执行循环和异常兜底。\n- 自己平时就是 AI 编程工具的重度用户，手不生，工程作风务实，不搞脱离业务的过度设计。\n\n加分项\n\n\n\n- 自己动手写过或深度改造过轻量级的本体内核、规则引擎或 Agent 运行时框架。\n\n- 接触过“本体模型 + 规则引擎 / 运筹求解器 / 仿真推演 + 大模型”配合落地的业务场景。\n\n- 做过消费制造、能源电力、交通运输等行业的复杂 ToB 项目，知道怎么在客户现有的 IT 环境里把新系统平顺接进去。",
+      "url": "https://www.zhipin.com/job_detail/4ccb30147f761f410n1y0tq4FFpZ.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "6c1ea8f8db42c77f0n150t21E1pQ",
+      "title": "超算互联网架构师（北京）(J14611)",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "工作职责:\n1.主导超算互联网部署/安全/网络/研发架构设计，包括网络层、数据层、服务层的整体技术框架与技术路线制定。\n2.结合业务需求与技术趋势，制定架构演进 roadmap，主导技术预研与⽅案迭代。制定超算互联⽹技术标准、接口规范与安全体系，确保架构的兼容性、可扩展性、⾼可用性与数据安全。\n3.主导超算互联网核⼼系统的架构设计、技术选型与核心模块开发。解决架构落地中的关键技术难题，如大规模并行通信、数据一致性、高并发低延迟、故障自愈等。\n4.主导系统性能优化、容量规划、成本治理，平衡性能、资源利用率与建设运维成本。\n5.带领架构、研发团队，制定技术方案、开发计划与质量标准，把控项目技术风险与交付质量。\n6.构建超算互联网技术生态，整合开源技术（K8s、Slurm、AI 编程等）与自研组件，推动技术标准化与复用。\n7.跟踪超算、算力网络、云原生、AI Infra 等领域技术趋势，输出技术洞察与创新方案。\n8.输出架构文档、技术白皮书、最佳实践，沉淀技术资产与方法论。\n\n任职资格:\n1. 8年以上软件研发经验，其中3年以上架构设计经验，有大型互联网平台（百万用户级或以上）的核心系统架构实战经验。\n2. 精通云原生技术栈，包括Kubernetes、Docker、微服务及Service Mesh，具备生产级容器化平台的架构与治理能力。\n3. 熟练掌握AI工具（如GitHub Copilot、OpenClaw），能将其系统化集成至研发流程，并具备AI应用架构设计能力。\n4. 出色的团队驱动与协调能力，能有效推动跨职能团队协作，保障复杂项目交付。\n5. 逻辑清晰，沟通表达能力强，具备开放合作的心态，能听取并整合多方意见。\n6. 深刻理解业务，能将业务战略转化为可演进的技术架构，并做出前瞻性技术规划。\n7. 结果导向，持续学习，关注技术实现的业务价值与效能提升。",
+      "url": "https://www.zhipin.com/job_detail/6c1ea8f8db42c77f0n150t21E1pQ.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "f1462f47308e545a03150t2_FFBV",
+      "title": "Java架构师（深圳）",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "大专",
+      "skills": [
+        "二次开发",
+        "中间件熟练"
+      ],
+      "description": "1、负责系统分析和架构设计、概要设计并指导技术团队实现；\n2、带领技术团队进行重点产品、项目研发，能够快速识别项目过程中的风险，主动参与项目团队过程跟踪，解决中间出现的技术问题；\n3、负责整个项⽬开发过程的迭代制定、任务拆分、进度控制、质量保证；\n4、定期制定团队⽬标和⼯作计划，保证目标达成；\n5、负责与运维团队一起进⾏，软件部署、故障分析、性能调优等；\n6、负责系统技术方案的选型和评估新技术的可行性评估。\"\n任职要求：\n\"1、本科及以上学历，计算机或相关专业，具有7年以上Java软件项目实施和开发经验，且具有3年以上系统架构经验，有物流、互联网金融百万流量以上经验优先考虑;\n2、精通微服务架构、精通设计模式和设计原则，掌握多线程及线程安全，能够熟练运用Spring Boot、Spring Cloud、Mybatis等开源框架;\n3、具有扎实的计算机基础，熟悉数据结构和算法，理解面向对象编程思想、熟悉常用设计模式;\n4、精通Mysql分库、分表和读写分离；精通数据库性能调优，有大型数据库设计、管理和海量数据性能优化者优先;\n5、有分布式存储或海量数据开发经验者优先;\n6、精通Redis、RabbitMQ、Kafka、Elasticsearch等其中一至两项技术;\n7、有高并发互联网开发经验，能够独立制定大型系统整体解决方案者优先;\n8、良好的职业道德，团队合作精神，学习能力强，对新技术敏感者优先。",
+      "url": "https://www.zhipin.com/job_detail/f1462f47308e545a03150t2_FFBV.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "900a5d7c0a86ecb60n1y2N2_EVBV",
+      "title": "资深后端架构师+外资+5点下班+P8+年龄放宽",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "10年以上",
+      "degree": "本科",
+      "skills": [],
+      "description": "岗位职责\n1. 站在公司整体视角，规划、设计 C 端支付 & 金融相关基础架构，主导金融中间件、支付财务公共组件的设计与研发，亲⾃参与核⼼代码开发、版本迭代、发布与回滚。\n2. 负责⽹关、RPC、分布式基础组件、交易平台等公共基础设施建设，推动全业务线技术规范与框架统一，支撑业务快速迭代。\n3. 保障⾼并发 C 端流量下系统稳定性，设计流量管控、资源隔离、容灾方案；独立定位复杂线上故障，通过压测、故障演练、监控体系验证架构改造效果。\n4. 负责支付、钱包、账务、清结算链路架构设计，搭建资金正确性校验、资金防损、风险防控体系；有游戏支付场景经验，实现游戏流量隔离、资金风险防护优先。\n5. 主导服务鉴权、访问隔离等安全架构改造，规划公有云网络、权限、密钥管理方案，搭建基础安全能力。\n6. 作为 CTO 技术顾问，输出架构方案、技术风险评估，对齐各业务团队，推动架构方案落地，持续优化成本、性能、可靠性。\n\n任职要求\n1. **框架与中间件**：亲自设计、开发过网关、RPC、分布式中间件、交易公共组件，具备核心编码、版本升级、发布回滚完整实战经验。\n2. **并发与稳定性**：独立排查复杂生产故障，熟悉限流、熔断、资源隔离，能够利用监控、故障演练验证架构改造效果。\n3. **资金正确性**：拥有支付、钱包、账务、清结算落地经验，有资金防损、风控防水相关实战成果。\n4. **安全架构**：主导过服务鉴权、访问隔离改造；熟悉公有云权限、网络、密钥管理相关方案。\n\n加分项\n- 拥有游戏支付业务经验，做过游戏流量隔离、资金风险防护。",
+      "url": "https://www.zhipin.com/job_detail/900a5d7c0a86ecb60n1y2N2_EVBV.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    },
+    {
+      "jobId": "3909fcc3004609ef0n1y09y_F1dV",
+      "title": "系统软件架构师",
+      "company": "",
+      "city": "北京",
+      "salary": "",
+      "experience": "5-10年",
+      "degree": "本科",
+      "skills": [],
+      "description": "岗位介绍\n       负责公司工业线业务的端到端系统软件架构设计，面向工业具身机器⼈现场落地场景，串联软件⼯程与算法链路；能够基于业务⽬标做需求拆解、任务分配、进度与成果评估，协同软件、算法团队完成工业项目交付，识别技术风险、统⼀技术规范，支撑工业线产品持续迭代与现场规模化落地。\n岗位职责\n结合工业线业务场景、产线工艺与交付要求，完成工业机器人 / 具身智能项目整体系统软件架构设计，明确模块划分、数据流、接口规范、实时链路、异常与故障处理机制，输出架构方案、框图与评审材料。\n统筹软件与算法工作边界，对项目内软件工程师、算法工程师进行工作拆解、任务排期、目标设定、技术指导与成果评估；对齐交付标准，跟进算法方案工程化、落地效果、指标验收，协调解决算法与软件集成卡点。\n主导技术选型、架构评审、技术风险识别，制定工业线研发规范、编码规范、集成测试规范；保障系统满足工业现场实时性、稳定性、可运维、可复现、便于现场调试交付的要求。\n打通感知、规划、运动控制、任务调度、数据采集、设备通信、上位应用等链路，完成算法模型部署、推理调度、软硬协同方案设计，对接产线 MES、PLC、工业总线等外部系统。\n牵头解决项目中系统级疑难问题，参与样机验证、现场联调、问题复盘；沉淀可复用的平台组件、工具链，持续优化工业线技术底座，支撑多项目快速复用。\n对接产品、硬件、交付团队，输出技术可行性评估、方案权衡、工作量评估，同步技术进度与风险，支撑业务决策。\n任职要求\n本科及以上，计算机、自动化、机器人、控制工程等相关专业；8 年以上研发经验，其中 3 年以上工业线 / 工业机器人项目系统架构经验，有软件 + 算法协同交付项目经验。\n扎实的系统软件功底，熟练 C/C++、Python，熟悉多进程 / 多线程、实时系统、异步通信；熟悉 ROS2、DDS/gRPC、工业总线（EtherCAT、OPC UA 等）优先。\n具备算法基础，理解感知、运动规划、控制、模型推理等算法基本原理，能够看懂算法方案、评估算法落地可行性、设定可量化指标，独立判断算法与软件集成风险。\n具备跨角色技术统筹能力：能够给软件、算法人员拆分合理任务、定义验收标准、评估产出质量，有间接带领软件 + 算法混合团队落地工业项目经验。\n有工业现场项目交付意识，理解产线稳定性、确定性延迟、故障恢复、版本管理、现场运维等工程约束。\n加分项\n有具身智能、灵巧手、移动操作机器人、工业柔性工作站项目经验。\n熟悉边缘异构算力部署、模型推理优化、数据采集与评测体系。\n熟悉功能安全、工业软件质量体系，主导过从原型到量产交付的完整项目。",
+      "url": "https://www.zhipin.com/job_detail/3909fcc3004609ef0n1y09y_F1dV.html",
+      "fetchedAt": "2026-12-30T07:43:36.038Z"
+    }
+  ],
+  "llm": {
+    "baseUrl": "https://api.kimi.com/coding",
+    "apiKey": "sk-kimi-OLHVPiebUELxNGj7i8pSUhAhI6ff82xAsPWPhgqzTFaFDsK1MY4aHK22t5enEKbJ",
+    "model": "k2.6"
+  },
+  "interestResult": null,
+  "audits": [
+    {
+      "id": "Amy9vielqw8ev",
+      "at": "2026-12-30T08:28:51.950Z",
+      "actor": "系统",
+      "action": "auth.register",
+      "target": "u5",
+      "detail": "caoqinghua"
+    },
+    {
+      "id": "Amy9vge2bx3cb",
+      "at": "2026-12-30T08:27:17.939Z",
+      "actor": "guoxian",
+      "action": "me.creds.update",
+      "target": "p3",
+      "detail": "gitToken, wikiMcpUrl, jiraMcpUrl"
+    },
+    {
+      "id": "Amy9vfmbz5dvu",
+      "at": "2026-12-30T08:26:42.000Z",
+      "actor": "guoxian",
+      "action": "onboarding",
+      "target": "p3",
+      "detail": "郭贤"
+    },
+    {
+      "id": "Amy9veoczzhsv",
+      "at": "2026-12-30T08:25:57.971Z",
+      "actor": "系统",
+      "action": "auth.register",
+      "target": "u4",
+      "detail": "guoxian"
+    },
+    {
+      "id": "Amy9vcyk774g8",
+      "at": "2026-12-30T08:24:37.879Z",
+      "actor": "zhangwei",
+      "action": "me.creds.update",
+      "target": "p2",
+      "detail": "gitToken, wikiMcpUrl, jiraMcpUrl"
+    },
+    {
+      "id": "Amy9vbhw997vm",
+      "at": "2026-12-30T08:23:29.625Z",
+      "actor": "zhangwei",
+      "action": "onboarding",
+      "target": "p2",
+      "detail": "张伟"
+    },
+    {
+      "id": "Amy9vaoldtc15",
+      "at": "2026-12-30T08:22:51.649Z",
+      "actor": "系统",
+      "action": "auth.register",
+      "target": "u3",
+      "detail": "zhangwei"
+    },
+    {
+      "id": "Amy9v6xz1ie4b",
+      "at": "2026-12-30T08:19:57.181Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9ut0e3v96c",
+      "at": "2026-12-30T08:09:07.131Z",
+      "actor": "admin",
+      "action": "skillCandidate.create",
+      "target": "SCmy9ut0e3",
+      "detail": "多云 API/SDK 对接"
+    },
+    {
+      "id": "Amy9uszj9hxnn",
+      "at": "2026-12-30T08:09:06.021Z",
+      "actor": "admin",
+      "action": "skillCandidate.create",
+      "target": "SCmy9uszj9",
+      "detail": "OPA/Rego 策略规则开发"
+    },
+    {
+      "id": "Amy9usyaabsfk",
+      "at": "2026-12-30T08:09:04.402Z",
+      "actor": "admin",
+      "action": "skillCandidate.create",
+      "target": "SCmy9usyaa",
+      "detail": "Neo4j"
+    },
+    {
+      "id": "Amy9upm3redrf",
+      "at": "2026-12-30T08:06:28.647Z",
+      "actor": "admin",
+      "action": "project.team.update",
+      "target": "P-NEW1",
+      "detail": "1 人"
+    },
+    {
+      "id": "Amy9up83kdlol",
+      "at": "2026-12-30T08:06:10.496Z",
+      "actor": "admin",
+      "action": "project.needs.update",
+      "target": "P-NEW1",
+      "detail": "8 条"
+    },
+    {
+      "id": "Amy9up6a0kj45",
+      "at": "2026-12-30T08:06:08.136Z",
+      "actor": "admin",
+      "action": "ai.suggest",
+      "target": "P-NEW1",
+      "detail": "llm · 8 条"
+    },
+    {
+      "id": "Amy9uoluocmuo",
+      "at": "2026-12-30T08:05:41.664Z",
+      "actor": "admin",
+      "action": "project.create",
+      "target": "P-NEW1",
+      "detail": "CSPM 3.2.0"
+    },
+    {
+      "id": "Amy9ujve70f3k",
+      "at": "2026-12-30T08:02:00.751Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "git",
+      "detail": "baseUrl"
+    },
+    {
+      "id": "Amy9ujvbb2m28",
+      "at": "2026-12-30T08:02:00.647Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9uijn7b1x1",
+      "at": "2026-12-30T08:00:58.867Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9uaa0gm9ny",
+      "at": "2026-12-30T07:54:33.136Z",
+      "actor": "yuanwu",
+      "action": "me.creds.update",
+      "target": "p1",
+      "detail": "gitToken, jixiaoToken, tengyunMcpUrl, wikiMcpUrl, jiraMcpUrl"
+    },
+    {
+      "id": "Amy9u5xo954fp",
+      "at": "2026-12-30T07:51:10.521Z",
+      "actor": "yuanwu",
+      "action": "onboarding",
+      "target": "p1",
+      "detail": "袁兀"
+    },
+    {
+      "id": "Amy9u5xo50q2x",
+      "at": "2026-12-30T07:51:10.517Z",
+      "actor": "yuanwu",
+      "action": "resume.import",
+      "target": "p1",
+      "detail": "袁兀的简历-2026-10.pdf → 15 项技能（含新建 15，llm）"
+    },
+    {
+      "id": "Amy9u3yrzj3iz",
+      "at": "2026-12-30T07:49:38.639Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u2",
+      "detail": "yuanwu"
+    },
+    {
+      "id": "Amy9tx2pnsein",
+      "at": "2026-12-30T07:44:17.147Z",
+      "actor": "admin",
+      "action": "jd.search",
+      "target": "安全架构师",
+      "detail": "+15 / ~0（共 15）"
+    },
+    {
+      "id": "Amy9tv6f7es8d",
+      "at": "2026-12-30T07:42:48.643Z",
+      "actor": "admin",
+      "action": "boss.login",
+      "target": "",
+      "detail": "cookies 10"
+    },
+    {
+      "id": "Amy9ttyx45tis",
+      "at": "2026-12-30T07:41:52.264Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9syzd8mxfn",
+      "at": "2026-12-30T07:17:46.508Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u2",
+      "detail": "yuanwu"
+    },
+    {
+      "id": "Amy9sstc8g2ui",
+      "at": "2026-12-30T07:12:58.760Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9ss8uwp4ac",
+      "at": "2026-12-30T07:12:32.216Z",
+      "actor": "admin",
+      "action": "org.sync",
+      "target": "",
+      "detail": "腾云部门 117 条路径，新增 178 个组织"
+    },
+    {
+      "id": "Amy9srkqyohld",
+      "at": "2026-12-30T07:12:00.970Z",
+      "actor": "admin",
+      "action": "llm.config",
+      "target": "",
+      "detail": "model=k2.6 baseUrl=set apiKey=set"
+    },
+    {
+      "id": "Amy9spundq2w4",
+      "at": "2026-12-30T07:10:40.489Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "wiki",
+      "detail": "mcpServer"
+    },
+    {
+      "id": "Amy9spjpdxjm8",
+      "at": "2026-12-30T07:10:26.305Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "jixiao",
+      "detail": "baseUrl"
+    },
+    {
+      "id": "Amy9so6cyk2p4",
+      "at": "2026-12-30T07:09:22.354Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "tengyun",
+      "detail": "mcpServer"
+    },
+    {
+      "id": "Amy9snglzqra5",
+      "at": "2026-12-30T07:08:48.983Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "wiki",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9snf8oeaob",
+      "at": "2026-12-30T07:08:47.208Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "resume",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9sndmdrf90",
+      "at": "2026-12-30T07:08:45.109Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "tengyun",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9sn9vwrjca",
+      "at": "2026-12-30T07:08:40.268Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "neo4j",
+      "detail": "uri, user, password, database"
+    },
+    {
+      "id": "Amy9sagftu4c2",
+      "at": "2026-12-30T06:58:42.233Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9s9e4zie18",
+      "at": "2026-12-30T06:57:52.595Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "onet",
+      "detail": "server/data/onet"
+    },
+    {
+      "id": "Amy9s9d4n4nme",
+      "at": "2026-12-30T06:57:51.287Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9rylkafiih",
+      "at": "2026-12-30T06:49:29.002Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9rxqphqfob",
+      "at": "2026-12-30T06:48:49.013Z",
+      "actor": "系统",
+      "action": "auth.register",
+      "target": "u2",
+      "detail": "yuanwu"
+    },
+    {
+      "id": "Amy9ruvy0c26d",
+      "at": "2026-12-30T06:46:35.832Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "neo4j",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9rrut0p9d9",
+      "at": "2026-12-30T06:44:14.388Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "jixiao",
+      "detail": "（清空）"
+    },
+    {
+      "id": "Amy9rruryo7yx",
+      "at": "2026-12-30T06:44:14.350Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9rrqr3ox0a",
+      "at": "2026-12-30T06:44:09.135Z",
+      "actor": "admin",
+      "action": "plugin.config",
+      "target": "jixiao",
+      "detail": "baseUrl"
+    },
+    {
+      "id": "Amy9rrqph88ec",
+      "at": "2026-12-30T06:44:09.077Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9rraaf1fet",
+      "at": "2026-12-30T06:43:47.799Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9rn8pggp7a",
+      "at": "2026-12-30T06:40:39.124Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "grade",
+      "detail": "已加载任职资格标准"
+    },
+    {
+      "id": "Amy9rn7787gbb",
+      "at": "2026-12-30T06:40:37.172Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "jixiao",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9rn63nfrl8",
+      "at": "2026-12-30T06:40:35.747Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "git",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9rn57j0zzq",
+      "at": "2026-12-30T06:40:34.591Z",
+      "actor": "admin",
+      "action": "plugin.install",
+      "target": "boss",
+      "detail": "启用"
+    },
+    {
+      "id": "Amy9rmt42bwp1",
+      "at": "2026-12-30T06:40:18.914Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9r3xwkc07t",
+      "at": "2026-12-30T06:25:38.660Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    },
+    {
+      "id": "Amy9r3u5vwhsg",
+      "at": "2026-12-30T06:25:33.811Z",
+      "actor": "系统",
+      "action": "auth.login",
+      "target": "u1",
+      "detail": "admin"
+    }
+  ],
+  "skillCandidates": [
+    {
+      "id": "SCmy9usyaa",
+      "name": "Neo4j",
+      "cat": "后端",
+      "reason": "项目数据层使用 Neo4j，且明确要求 Neo4j 的数据建模、迁移和查询优化能力。",
+      "source": "项目 AI 拆解：CSPM 3.2.0",
+      "status": "pending",
+      "createdAt": "2026-12-30"
+    },
+    {
+      "id": "SCmy9uszj9",
+      "name": "OPA/Rego 策略规则开发",
+      "cat": "云安全",
+      "reason": "平台策略规则使用 OPA Rego 引擎，并要求成员具备安全合规基线与策略规则编写能力。",
+      "source": "项目 AI 拆解：CSPM 3.2.0",
+      "status": "pending",
+      "createdAt": "2026-12-30"
+    },
+    {
+      "id": "SCmy9ut0e3",
+      "name": "多云 API/SDK 对接",
+      "cat": "云安全",
+      "reason": "provider 需统一承接 AWS、Azure 等多个公有云的 SDK 调用，项目明确要求多云 API 与 SDK 对接能力。",
+      "source": "项目 AI 拆解：CSPM 3.2.0",
+      "status": "pending",
+      "createdAt": "2026-12-30"
+    }
+  ],
+  "pluginConfig": {
+    "jixiao": {
+      "baseUrl": "https://jixiao.qianxin-inc.cn/"
+    },
+    "neo4j": {
+      "uri": "http://10.58.144.3:7474",
+      "user": "neo4j",
+      "password": "O1GUJCYHPDc3",
+      "database": "cspm"
+    },
+    "tengyun": {
+      "mcpServer": "https://mcpx.qianxin-inc.cn/tengyun/99834e093ad6451e842282971fc9c361"
+    },
+    "wiki": {
+      "mcpServer": "https://mcpx.qianxin-inc.cn/wiki-qax/v1/e86566c7c9d7468c8b2a80eb5be55747"
+    },
+    "git": {
+      "baseUrl": "https://git-biz.qianxin-inc.cn"
+    }
+  },
+  "xpEvents": [],
+  "companies": [],
+  "strategyPlans": [],
+  "orgs": [
+    {
+      "id": "ORG1",
+      "name": "产研中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG2",
+      "name": "产品市场一BG",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG3",
+      "name": "交付中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG4",
+      "name": "项目管理部",
+      "parentId": "ORG3",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG5",
+      "name": "项目运营一组",
+      "parentId": "ORG4",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG6",
+      "name": "集团营销中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG7",
+      "name": "JD事业部",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG8",
+      "name": "军工四部",
+      "parentId": "ORG7",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG9",
+      "name": "管理推进部",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG10",
+      "name": "项目管理部",
+      "parentId": "ORG9",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG11",
+      "name": "产研BG",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG12",
+      "name": "终端与办公网安全BU",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG13",
+      "name": "技术部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG14",
+      "name": "集团市场部",
+      "parentId": null,
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG15",
+      "name": "品牌管理部",
+      "parentId": "ORG14",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG16",
+      "name": "生态合作部",
+      "parentId": "ORG14",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG17",
+      "name": "经营管理部",
+      "parentId": "ORG16",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG18",
+      "name": "行政中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG19",
+      "name": "行政部",
+      "parentId": "ORG18",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG20",
+      "name": "基建部",
+      "parentId": "ORG19",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG21",
+      "name": "军工三部",
+      "parentId": "ORG7",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG22",
+      "name": "业务体系2",
+      "parentId": "ORG7",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG23",
+      "name": "网络安全测评实验室",
+      "parentId": "ORG22",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG24",
+      "name": "产研与服务中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG25",
+      "name": "大型研建工程部",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG26",
+      "name": "云与大数据安全BU",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG27",
+      "name": "数据安全事业部",
+      "parentId": "ORG26",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG28",
+      "name": "政府集团军",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG29",
+      "name": "46军团",
+      "parentId": "ORG28",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG30",
+      "name": "政府二部",
+      "parentId": "ORG29",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG31",
+      "name": "人工智能子公司",
+      "parentId": null,
+      "leaderId": null,
+      "order": 7
+    },
+    {
+      "id": "ORG32",
+      "name": "技术研究院",
+      "parentId": "ORG31",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG33",
+      "name": "研发部",
+      "parentId": "ORG22",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG34",
+      "name": "型号研制组",
+      "parentId": "ORG33",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG35",
+      "name": "安全空间产品部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG36",
+      "name": "产研BG",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG37",
+      "name": "通用技术研发部",
+      "parentId": "ORG36",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG38",
+      "name": "终端（办公网）安全BG",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG39",
+      "name": "天守产品部",
+      "parentId": "ORG38",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG40",
+      "name": "产研与服务PBG",
+      "parentId": null,
+      "leaderId": null,
+      "order": 8
+    },
+    {
+      "id": "ORG41",
+      "name": "数据安全专班",
+      "parentId": "ORG40",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG42",
+      "name": "移动安全事业部",
+      "parentId": "ORG41",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG43",
+      "name": "天眼事业部",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG44",
+      "name": "市场中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 9
+    },
+    {
+      "id": "ORG45",
+      "name": "品牌及营销中心",
+      "parentId": "ORG44",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG46",
+      "name": "天擎事业部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG47",
+      "name": "安全监管事业部",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG48",
+      "name": "江苏特区",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG49",
+      "name": "天狗产品部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG50",
+      "name": "南部CBU",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG51",
+      "name": "云与大数据安全BG",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG52",
+      "name": "产品部",
+      "parentId": "ORG51",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG53",
+      "name": "数据安全产品市场部",
+      "parentId": "ORG52",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG54",
+      "name": "产品组",
+      "parentId": "ORG27",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG55",
+      "name": "数据安全事业部",
+      "parentId": "ORG51",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG56",
+      "name": "研发部",
+      "parentId": "ORG55",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG57",
+      "name": "数管平台组",
+      "parentId": "ORG56",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG58",
+      "name": "战规部",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG59",
+      "name": "咨询规划部",
+      "parentId": "ORG58",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG60",
+      "name": "行业研究及品牌运营组",
+      "parentId": "ORG45",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG61",
+      "name": "原变发",
+      "parentId": "ORG14",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG62",
+      "name": "体系与质量效能部",
+      "parentId": "ORG40",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG63",
+      "name": "系统研发部",
+      "parentId": "ORG62",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG64",
+      "name": "安全监管BU",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG65",
+      "name": "态势感知第一事业部",
+      "parentId": "ORG64",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG66",
+      "name": "网络安全实验室",
+      "parentId": "ORG32",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG67",
+      "name": "研发管理委员会",
+      "parentId": null,
+      "leaderId": null,
+      "order": 10
+    },
+    {
+      "id": "ORG68",
+      "name": "网络安全部",
+      "parentId": "ORG67",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG69",
+      "name": "应用科学研究院",
+      "parentId": null,
+      "leaderId": null,
+      "order": 11
+    },
+    {
+      "id": "ORG70",
+      "name": "行政体系",
+      "parentId": "ORG69",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG71",
+      "name": "综合管理办公室",
+      "parentId": "ORG70",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG72",
+      "name": "IT组",
+      "parentId": "ORG71",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG73",
+      "name": "品牌市场部",
+      "parentId": "ORG14",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG74",
+      "name": "品牌组",
+      "parentId": "ORG73",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG75",
+      "name": "产品总体部",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG76",
+      "name": "产品市场三BG",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG77",
+      "name": "研发部",
+      "parentId": "ORG76",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG78",
+      "name": "产品市场二BG",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG79",
+      "name": "研发部",
+      "parentId": "ORG78",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG80",
+      "name": "工业互联网安全BU",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG81",
+      "name": "产品市场四BG",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 7
+    },
+    {
+      "id": "ORG82",
+      "name": "市场部",
+      "parentId": "ORG81",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG83",
+      "name": "保密产品部",
+      "parentId": "ORG47",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG84",
+      "name": "盘古事业部",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 7
+    },
+    {
+      "id": "ORG85",
+      "name": "盘古产研部",
+      "parentId": "ORG84",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG86",
+      "name": "盘古平台产品部",
+      "parentId": "ORG85",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG87",
+      "name": "前端与可视化平台研发部",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG88",
+      "name": "东部CBU",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG89",
+      "name": "苏沪群",
+      "parentId": "ORG88",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG90",
+      "name": "盘古事业部",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG91",
+      "name": "盘古产研部",
+      "parentId": "ORG90",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG92",
+      "name": "电话销售部",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 7
+    },
+    {
+      "id": "ORG93",
+      "name": "电话销售部",
+      "parentId": "ORG92",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG94",
+      "name": "电话销售二处",
+      "parentId": "ORG93",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG95",
+      "name": "准入合规事业部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG96",
+      "name": "信风事业部",
+      "parentId": null,
+      "leaderId": null,
+      "order": 12
+    },
+    {
+      "id": "ORG97",
+      "name": "质量总体部",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 8
+    },
+    {
+      "id": "ORG98",
+      "name": "云与大数据安全BU",
+      "parentId": "ORG36",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG99",
+      "name": "产品部",
+      "parentId": "ORG98",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG100",
+      "name": "云与服务器产品市场部",
+      "parentId": "ORG99",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG101",
+      "name": "业务体系1",
+      "parentId": "ORG7",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG102",
+      "name": "JD项目部",
+      "parentId": "ORG101",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG103",
+      "name": "JD项目组",
+      "parentId": "ORG102",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG104",
+      "name": "研发部",
+      "parentId": "ORG2",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG105",
+      "name": "研发运营组",
+      "parentId": "ORG104",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG106",
+      "name": "网络安全BU",
+      "parentId": "ORG11",
+      "leaderId": null,
+      "order": 7
+    },
+    {
+      "id": "ORG107",
+      "name": "产品市场部",
+      "parentId": "ORG106",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG108",
+      "name": "零信任事业部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG109",
+      "name": "智能安全网关事业部",
+      "parentId": "ORG106",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG110",
+      "name": "网络空间安全研究中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 13
+    },
+    {
+      "id": "ORG111",
+      "name": "天广汇通事业部",
+      "parentId": "ORG110",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG112",
+      "name": "天广咨询组",
+      "parentId": "ORG111",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG113",
+      "name": "SOC事业部",
+      "parentId": "ORG31",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG114",
+      "name": "信息安全测评组",
+      "parentId": "ORG23",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG115",
+      "name": "行为安全事业部",
+      "parentId": "ORG51",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG116",
+      "name": "科研管理部",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 9
+    },
+    {
+      "id": "ORG117",
+      "name": "科技发展部",
+      "parentId": "ORG116",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG118",
+      "name": "资产安全产品部",
+      "parentId": "ORG31",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG119",
+      "name": "财务部",
+      "parentId": null,
+      "leaderId": null,
+      "order": 14
+    },
+    {
+      "id": "ORG120",
+      "name": "财务报告部",
+      "parentId": "ORG119",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG121",
+      "name": "保密办",
+      "parentId": null,
+      "leaderId": null,
+      "order": 15
+    },
+    {
+      "id": "ORG122",
+      "name": "应用技术创新中心",
+      "parentId": "ORG24",
+      "leaderId": null,
+      "order": 8
+    },
+    {
+      "id": "ORG123",
+      "name": "前端与可视化平台研发部",
+      "parentId": "ORG36",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG124",
+      "name": "前端二部",
+      "parentId": "ORG123",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG125",
+      "name": "西安与成都组",
+      "parentId": "ORG124",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG126",
+      "name": "创新工程事业部",
+      "parentId": "ORG110",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG127",
+      "name": "数据挖掘部",
+      "parentId": "ORG126",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG128",
+      "name": "网络安全与IT技术支持部",
+      "parentId": "ORG67",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG129",
+      "name": "数据安全与合规组",
+      "parentId": "ORG128",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG130",
+      "name": "其他部门",
+      "parentId": null,
+      "leaderId": null,
+      "order": 16
+    },
+    {
+      "id": "ORG131",
+      "name": "人力资源部",
+      "parentId": null,
+      "leaderId": null,
+      "order": 17
+    },
+    {
+      "id": "ORG132",
+      "name": "人力资源共享服务中心",
+      "parentId": "ORG131",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG133",
+      "name": "安全运营BU",
+      "parentId": "ORG36",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG134",
+      "name": "产品市场部",
+      "parentId": "ORG133",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG135",
+      "name": "行业咨询组",
+      "parentId": "ORG134",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG136",
+      "name": "云安全管理事业部",
+      "parentId": "ORG51",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG137",
+      "name": "SASE产品部",
+      "parentId": "ORG136",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG138",
+      "name": "人力资源部",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 8
+    },
+    {
+      "id": "ORG139",
+      "name": "军团人力资源部",
+      "parentId": "ORG138",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG140",
+      "name": "天府分院",
+      "parentId": "ORG69",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG141",
+      "name": "反病毒运营部",
+      "parentId": "ORG12",
+      "leaderId": null,
+      "order": 7
+    },
+    {
+      "id": "ORG142",
+      "name": "代码安全事业部",
+      "parentId": "ORG31",
+      "leaderId": null,
+      "order": 4
+    },
+    {
+      "id": "ORG143",
+      "name": "威胁情报部",
+      "parentId": "ORG31",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG144",
+      "name": "补天事业部",
+      "parentId": "ORG143",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG145",
+      "name": "品牌与传播部",
+      "parentId": "ORG14",
+      "leaderId": null,
+      "order": 5
+    },
+    {
+      "id": "ORG146",
+      "name": "军团市场部",
+      "parentId": "ORG145",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG147",
+      "name": "BCS组",
+      "parentId": "ORG45",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG148",
+      "name": "北部CBU",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 9
+    },
+    {
+      "id": "ORG149",
+      "name": "军团CBG",
+      "parentId": null,
+      "leaderId": null,
+      "order": 18
+    },
+    {
+      "id": "ORG150",
+      "name": "军团人力资源部",
+      "parentId": "ORG149",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG151",
+      "name": "军团委人力资源部",
+      "parentId": "ORG150",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG152",
+      "name": "央企集团军",
+      "parentId": "ORG6",
+      "leaderId": null,
+      "order": 10
+    },
+    {
+      "id": "ORG153",
+      "name": "16军团",
+      "parentId": "ORG152",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG154",
+      "name": "16军团大客户二处",
+      "parentId": "ORG153",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG155",
+      "name": "数据安全治理部",
+      "parentId": "ORG2",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG156",
+      "name": "安全服务中心",
+      "parentId": null,
+      "leaderId": null,
+      "order": 19
+    },
+    {
+      "id": "ORG157",
+      "name": "MSS及驻场业务部",
+      "parentId": "ORG156",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG158",
+      "name": "解决方案总体部",
+      "parentId": "ORG47",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG159",
+      "name": "保密事业三部",
+      "parentId": "ORG110",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG160",
+      "name": "数据安全总体部",
+      "parentId": "ORG58",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG161",
+      "name": "产品管理委员会",
+      "parentId": null,
+      "leaderId": null,
+      "order": 20
+    },
+    {
+      "id": "ORG162",
+      "name": "创新BG",
+      "parentId": "ORG161",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG163",
+      "name": "身份安全事业部",
+      "parentId": "ORG162",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG164",
+      "name": "访问安全业务部",
+      "parentId": "ORG163",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG165",
+      "name": "JD事业部",
+      "parentId": null,
+      "leaderId": null,
+      "order": 21
+    },
+    {
+      "id": "ORG166",
+      "name": "市场体系",
+      "parentId": "ORG165",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG167",
+      "name": "工控安全实验室",
+      "parentId": "ORG31",
+      "leaderId": null,
+      "order": 6
+    },
+    {
+      "id": "ORG168",
+      "name": "态势感知第三事业部",
+      "parentId": "ORG64",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG169",
+      "name": "信息系统运维与IT管理服务中心",
+      "parentId": "ORG67",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG170",
+      "name": "身份安全业务部",
+      "parentId": "ORG163",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG171",
+      "name": "数据安全PBU",
+      "parentId": "ORG40",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG172",
+      "name": "反金融犯罪产品部",
+      "parentId": "ORG171",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG173",
+      "name": "CAASM产品组",
+      "parentId": "ORG118",
+      "leaderId": null,
+      "order": 1
+    },
+    {
+      "id": "ORG174",
+      "name": "云安全管理事业部",
+      "parentId": "ORG26",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG175",
+      "name": "奇安优服",
+      "parentId": "ORG1",
+      "leaderId": null,
+      "order": 10
+    },
+    {
+      "id": "ORG176",
+      "name": "服务器安全事业部",
+      "parentId": "ORG26",
+      "leaderId": null,
+      "order": 3
+    },
+    {
+      "id": "ORG177",
+      "name": "盛华安事业部",
+      "parentId": "ORG133",
+      "leaderId": null,
+      "order": 2
+    },
+    {
+      "id": "ORG178",
+      "name": "711工程部",
+      "parentId": "ORG101",
+      "leaderId": null,
+      "order": 2
+    }
+  ],
+  "bossSession": {
+    "cookies": [
+      {
+        "name": "isOHPC",
+        "value": "1",
+        "domain": "www.zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": -1
+      },
+      {
+        "name": "ab_guid",
+        "value": "6f1f6dbd-5acf-4bf6-8fb7-f8537fca8149",
+        "domain": "www.zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": -1
+      },
+      {
+        "name": "wt2",
+        "value": "DT-gsYZD7QVomafvHik5v7wdhL2yiXMtpIP0mZl28JC_uzjfRWE2Il4BofBCT4r0Fjwsnm_xSZHKc61vxt6CxfA~~",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": true,
+        "expires": -1
+      },
+      {
+        "name": "__a",
+        "value": "74046796.1798616546..1798616546.1.1.1.1",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": -1
+      },
+      {
+        "name": "wbg",
+        "value": "0",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": true,
+        "expires": -1
+      },
+      {
+        "name": "__c",
+        "value": "1798616546",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": -1
+      },
+      {
+        "name": "__g",
+        "value": "-",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": -1
+      },
+      {
+        "name": "zp_at",
+        "value": "lkv7fvm1tyIwHaaz1x4YHce6BwosRtTicXa_8Py9HqQ~",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": true,
+        "expires": -1
+      },
+      {
+        "name": "__l",
+        "value": "l=%2Fwww.zhipin.com%2Fweb%2Fuser%2F&r=&g=&s=3&friend_source=0",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": -1
+      },
+      {
+        "name": "__zp_stoken__",
+        "value": "f330gw5%2FEl8O4LFN7JyggKWNtw5Z4worDg2bDnnPDhnzDgXFuwpBmfHJjesOEYcODw5HChMKmw5XCp3%2FDgsOMw4TDgGnDlsK5w4LCrmXCo8ORw5vCvsKzxLXEgnrEtWpkw5PCrFBKw4%2FEk8WRxZbFk8WQw7TEkcWWxZPFkMOUxZHFlsWTw7zElMOpxZbFk8WQxZXFkcWWxZPFkFBaUFJVXkJdw4RvT0RXWsOTwqPDlcKJw5DCn8OQwo7DnsOUw5Mrw5nDlcOQJ1gzNSQoLSguKyotdm8kJCskKHIpbyMffiRweCsgKiAmICt0Q0HDkMKvQcORXSHDkSIfw5PEkEPDlsSbQcOldyPCrX%2FDknM6QlTCvVRVW8OSxZZUVVNTVVRaUjBbUVZcU1BcVlJAT8ORw6rDo30hwq7CgsOQbjNZV1NSVVRDwoFTUFpUUlNQWFZTP1BcS0RYw5HDrsOWWlNQ",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": 1798847053
+      },
+      {
+        "name": "bst",
+        "value": "V2QNgvEuf_3FdgXdJgxhgaKCmw7D7XwQ~~|QNgvEuf_3FdgXdJgxhgaKCmw7DLQxA~~",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": true,
+        "httpOnly": false,
+        "expires": 1799521200.673065
+      },
+      {
+        "name": "lastCity",
+        "value": "101010100",
+        "domain": ".zhipin.com",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false,
+        "expires": 1830152654.121323
+      }
+    ],
+    "token": "XG96JOhSwt9O31O",
+    "at": "2026-12-30T07:42:48.643Z",
+    "by": "admin"
+  }
+}

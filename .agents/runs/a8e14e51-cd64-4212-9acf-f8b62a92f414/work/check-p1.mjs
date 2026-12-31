@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const d = JSON.parse(fs.readFileSync("D:/work/skill-graph/server/data/db.json", "utf8"));
+const p1 = d.people.find((p) => p.id === "p1");
+console.log(Object.keys(p1));
+console.log("collect:", JSON.stringify(p1.collect || null).slice(0, 300));
+console.log("tengyun:", JSON.stringify(p1.tengyun || null).slice(0, 200));
+console.log("wiki:", JSON.stringify(p1.wiki || null).slice(0, 200));
+console.log("jira:", JSON.stringify(p1.jira || null).slice(0, 200));
+console.log("gitlab:", JSON.stringify(p1.gitlab || null).slice(0, 200));
+console.log("jixiao:", JSON.stringify(p1.jixiao || null).slice(0, 200));

@@ -1,0 +1,186 @@
+STDERR:
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..
+InvalidOperation: 
+Line |
+  51 |  … .Contains($c)){ "{0} | line {1} | p.{2}" -f $c,$i+1,$linePage[$i+1] }
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Error formatting a string: Index (zero based) must be greater than or equal to zero and less than the size of the argument list..

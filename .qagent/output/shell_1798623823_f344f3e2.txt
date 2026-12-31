@@ -1,0 +1,289 @@
+STDOUT:
+import { skillOf, CAT_COLOR } from "./helpers.js";
+
+export function buildGraph(D, mode, personId) {
+  const map = new Map();
+  const links = [];
+  const add = (id, label, type, extra) => {
+    if (!map.has(id)) map.set(id, Object.assign({ id, label, type }, extra || {}));
+    return id;
+  };
+  const addSkill = (sid) => {
+    const sk = skillOf(D, sid);
+    add("s:" + sid, sk.name, "skill", { cat: sk.cat, sid });
+    return "s:" + sid;
+  };
+  const link = (a, b) => links.push({ a, b });
+
+  if (mode === "mine") {
+    const p = D.people.find((x) => x.id === personId) || D.people[0];
+    add("p:" + p.id, p.name, "person", { pid: p.id });
+    Object.keys(p.skills || {}).forEach((sid) => {
+      addSkill(sid);
+      link("p:" + p.id, "s:" + sid);
+    });
+    (p.projects || []).forEach((pid) => {
+      const pr = D.projects.find((x) => x.id === pid);
+      if (!pr) return;
+      add("j:" + pid, pr.name, "project", { pid });
+      link("p:" + p.id, "j:" + pid);
+      (pr.need || []).forEach((n) => {
+        if (p.skills && p.skills[n.skill]) {
+          addSkill(n.skill);
+          link("j:" + pid, "s:" + n.skill);
+        }
+      });
+    });
+  } else {
+    D.people.forEach((p) => {
+      add("p:" + p.id, p.name, "person", { pid: p.id });
+      Object.keys(p.skills || {}).forEach((sid) => {
+        addSkill(sid);
+        link("p:" + p.id, "s:" + sid);
+      });
+    });
+    D.projects.forEach((pr) => {
+      add("j:" + pr.id, pr.name, "project", { pid: pr.id });
+      (pr.need || []).forEach((n) => {
+        addSkill(n.skill);
+        link("j:" + pr.id, "s:" + n.skill);
+      });
+    });
+  }
+  return { nodes: [...map.values()], links };
+}
+
+export function layoutGraph(g, W = 980, H = 560) {
+  const nodes = g.nodes;
+  const byId = {};
+  nodes.forEach((n) => (byId[n.id] = n));
+  let seed = 20261228;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  nodes.forEach((n, i) => {
+    const a = (i / nodes.length) * Math.PI * 2;
+    n.x = W / 2 + Math.cos(a) * W * 0.3 * (0.6 + 0.4 * rnd());
+    n.y = H / 2 + Math.sin(a) * H * 0.3 * (0.6 + 0.4 * rnd());
+  });
+  for (let it = 0; it < 240; it++) {
+    const k = 1 - (it / 240) * 0.85;
+    for (let i = 0; i < nodes.length; i++)
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        let dx = a.x - b.x, dy = a.y - b.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1) {
+          dx = rnd() - 0.5;
+          dy = rnd() - 0.5;
+          d2 = 1;
+        }
+        const d = Math.sqrt(d2);
+        const f = 12000 / d2;
+        a.x += (dx / d) * f * 0.01 * k;
+        a.y += (dy / d) * f * 0.01 * k;
+        b.x -= (dx / d) * f * 0.01 * k;
+        b.y -= (dy / d) * f * 0.01 * k;
+      }
+    for (const l of g.links) {
+      const a = byId[l.a], b = byId[l.b];
+      if (!a || !b) continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const f = (d - 105) * 0.004 * k;
+      a.x += (dx / d) * f;
+      a.y += (dy / d) * f;
+      b.x -= (dx / d) * f;
+      b.y -= (dy / d) * f;
+    }
+    for (const n of nodes) {
+      n.x += (W / 2 - n.x) * 0.0025 * k;
+      n.y += (H / 2 - n.y) * 0.0025 * k;
+    }
+  }
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  nodes.forEach((n) => {
+    minx = Math.min(minx, n.x);
+    maxx = Math.max(maxx, n.x);
+    miny = Math.min(miny, n.y);
+    maxy = Math.max(maxy, n.y);
+  });
+  const pad = 44;
+  const s = Math.min((W - pad * 2) / (maxx - minx || 1), (H - pad * 2) / (maxy - miny || 1));
+  nodes.forEach((n) => {
+    n.x = pad + (n.x - minx) * s;
+    n.y = pad + (n.y - miny) * s;
+  });
+  return g;
+}
+
+export function nodeStyle(n, mode) {
+  if (n.type === "person") return { r: mode === "mine" ? 20 : 13, fill: "#4f46e5" };
+  if (n.type === "project") return { r: mode === "mine" ? 14 : 10, fill: "#f59e0b" };
+  return { r: mode === "mine" ? 9 : 6, fill: CAT_COLOR[n.cat] || "#10b981" };
+}
+--- Graph.vue ---
+<script setup>
+import { computed, ref, watch } from "vue";
+import { useAppStore } from "../store.js";
+import { skillOf, levelOf, roleName } from "../helpers.js";
+import { buildGraph, layoutGraph, nodeStyle } from "../graph.js";
+
+const store = useAppStore();
+const D = computed(() => store.data);
+
+const mode = ref("mine");
+const selected = ref(null);
+const qa = ref("");
+const qb = ref("");
+// 默认取当前词典的前两个技能（不再写死 SEC04/SEC01 这类旧 id）
+watch(
+  () => D.value.skills,
+  (list) => {
+    if (!list || !list.length) return;
+    if (!list.some((s) => s.id === qa.value)) qa.value = list[0].id;
+    if (!list.some((s) => s.id === qb.value)) qb.value = (list[1] || list[0]).id;
+  },
+  { immediate: true }
+);
+const maxLoad = ref(80);
+
+const meId = computed(() => (D.value.me && D.value.me.personId) || "");
+const graph = computed(() => {
+  if (!D.value.people.length) return { nodes: [], links: [] };
+  const pid = meId.value || D.value.people[0].id;
+  return layoutGraph(buildGraph(D.value, mode.value, pid), 980, 560);
+});
+const byId = computed(() => Object.fromEntries(graph.value.nodes.map((n) => [n.id, n])));
+
+const linksSvg = computed(() =>
+  graph.value.links
+    .map((l) => {
+      const a = byId.value[l.a];
+      const b = byId.value[l.b];
+      if (!a || !b) return null;
+      const hl = selected.value && (l.a === selected.value || l.b === selected.value) ? " hl" : "";
+      return { key: l.a + ">" + l.b, cls: "glink" + hl, x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1) };
+    })
+    .filter(Boolean)
+);
+
+const side = computed(() => {
+  const n = selected.value ? byId.value[selected.value] : null;
+  if (!n) return null;
+  if (n.type === "person") {
+    const p = D.value.people.find((x) => x.id === n.pid);
+    return { type: "person", p };
+  }
+  if (n.type === "skill") {
+    const sk = skillOf(D.value, n.sid);
+    const owners = D.value.people.filter((p) => levelOf(p, n.sid) > 0).sort((a, b) => levelOf(b, n.sid) - levelOf(a, n.sid));
+    return { type: "skill", sk, owners };
+  }
+  const pr = D.value.projects.find((x) => x.id === n.pid);
+  return { type: "project", pr };
+});
+
+const hit = computed(() => D.value.people.filter((p) => levelOf(p, qa.value) > 0 && levelOf(p, qb.value) > 0 && (p.load == null || p.load <= maxLoad.value)));
+
+function switchMode(m) {
+  mode.value = m;
+  selected.value = null;
+}
+</script>
+
+<template>
+  <div>
+    <div class="page-head">
+      <div><h1>技能图谱</h1></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="seg">
+          <button :class="{ on: mode === 'mine' }" @click="switchMode('mine')">我的图谱</button>
+          <button :class="{ on: mode === 'global' }" @click="switchMode('global')">全局图谱</button>
+        </div>
+        <span class="small muted">节点 {{ graph.nodes.length }} · 关系 {{ graph.links.length }} · 点击节点看详情</span>
+        <span class="spacer"></span>
+        <span class="legend">人 <i style="background: #4f46e5"></i> 技能 <i style="background: #10b981"></i> 项目 <i style="background: #f59e0b"></i></span>
+      </div>
+      <div class="graph-wrap">
+        <svg class="graph-svg" viewBox="0 0 980 560">
+          <line v-for="l in linksSvg" :key="l.key" :class="l.cls" :x1="l.x1" :y1="l.y1" :x2="l.x2" :y2="l.y2" />
+          <g
+            v-for="n in graph.nodes"
+            :key="n.id"
+            class="gnode"
+            :class="{ sel: selected === n.id }"
+            @click="selected = n.id"
+          >
+            <title>{{ n.label }}</title>
+            <circle :cx="n.x" :cy="n.y" :r="nodeStyle(n, mode).r" :fill="nodeStyle(n, mode).fill" />
+            <text :x="n.x" :y="n.y + nodeStyle(n, mode).r + 11" text-anchor="middle">{{ n.label }}</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="grid-2 even mt14">
+      <div class="card graph-side">
+        <template v-if="!side">
+          <p class="empty">点击图中的节点查看详情（人 / 技能 / 项目）</p>
+        </template>
+        <template v-else-if="side.type === 'person'">
+          <h3>人物 · {{ side.p.name }}</h3>
+          <div class="kv"><span>角色</span><b>{{ roleName(D, side.p.role) }}</b></div>
+          <div class="kv"><span>当前负荷</span><b>{{ side.p.load != null ? side.p.load + "%" : "—" }}</b></div>
+          <div class="kv"><span>技能数</span><b>{{ Object.keys(side.p.skills || {}).length }}</b></div>
+          <div class="mt14"><RouterLink class="btn primary small" to="/profile">查看技能档案 →</RouterLink></div>
+        </template>
+        <template v-else-if="side.type === 'skill'">
+          <h3>技能 · {{ side.sk.name }}</h3>
+          <div class="kv"><span>类别</span><b>{{ side.sk.cat }}</b></div>
+          <div class="small muted" style="margin: 4px 0 8px">{{ side.sk.def }}</div>
+          <div class="kv"><span>拥有者</span><b>{{ side.owners.length }} 人</b></div>
+          <div style="margin-top: 6px">
+            <span v-for="p in side.owners.slice(0, 6)" :key="p.id" class="tag" style="margin: 2px 3px 2px 0">{{ p.name }} L{{ levelOf(p, side.sk.id) }}</span>
+          </div>
+        </template>
+        <template v-else>
+          <h3>项目 · {{ side.pr.name }}</h3>
+          <div class="kv"><span>状态</span><b>{{ side.pr.status }}</b></div>
+          <div class="small muted" style="margin-top: 4px">技能需求：</div>
+          <div>
+            <span v-for="x in side.pr.need" :key="x.skill" class="tag" style="margin: 2px 3px 2px 0">
+              {{ skillOf(D, x.skill).name }} ≥ L{{ x.min }} × {{ x.count }}
+            </span>
+          </div>
+        </template>
+      </div>
+
+      <div class="card">
+        <h3>多跳查询</h3>
+        <div class="query-row">
+          <select v-model="qa">
+            <option v-for="s in D.skills" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+          <span class="muted">且</span>
+          <select v-model="qb">
+            <option v-for="s in D.skills" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+          <span class="muted">负荷 ≤ <b>{{ maxLoad }}%</b></span>
+          <input v-model.number="maxLoad" type="range" min="50" max="100" step="5" />
+        </div>
+        <div class="query-res">
+          <b>{{ hit.length }}</b> 人命中：
+          <template v-if="hit.length">
+            <span v-for="p in hit" :key="p.id" class="qm">
+              {{ p.name }}
+              <small>{{ skillOf(D, qa).name }} L{{ levelOf(p, qa) }} · {{ skillOf(D, qb).name }} L{{ levelOf(p, qb) }} · 负荷 {{ p.load != null ? p.load + "%" : "—" }}</small>
+            </span>
+          </template>
+          <span v-else class="muted">没有命中（试试放宽负荷阈值）</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

@@ -676,6 +676,14 @@ test("游戏化：自评 10 + 领导评 10、HRBP 战略、Boss 击杀", async (
   assert.equal(l1.json.data.leader, 9);
   assert.ok(l1.json.data.score >= 16);
 
+  // 评分超出 0–10 → 400 + 中文校验提示
+  const tooBig = await req("POST", "/api/people/p1/skills/SEC01/rate", { leader: 11 }, "manager");
+  assert.equal(tooBig.status, 400);
+  assert.ok(String(tooBig.json.error.message).includes("领导评不能大于 10"), tooBig.json.error.message);
+  const tooSmall = await req("POST", "/api/people/p1/skills/SEC01/rate", { self: -1 }, "employee");
+  assert.equal(tooSmall.status, 400);
+  assert.ok(String(tooSmall.json.error.message).includes("自评不能小于 0"), tooSmall.json.error.message);
+
   // HRBP 战略视角
   const strat = await req("GET", "/api/team/strategy", undefined, "hrbp");
   assert.equal(strat.status, 200);
@@ -1100,4 +1108,103 @@ test("JD 公司对标：公司 JD 技能要求 vs 岗位技能矩阵（add / rai
     store.data.roleReqs = JSON.parse(origReqs);
     store.data.jds = store.data.jds.filter((x) => !String(x.jobId).startsWith("J-BM-"));
   }
+});
+
+test("skill 创建/改名/候选：拒绝括号、斜杠、逗号、顿号、与 拼接的技能名和超长名（单个短技能名放行）", async () => {
+  for (const name of ["Docker/Kubernetes", "云原生部署（K8s/Helm）", "设计模式、微服务", "Jenkins, Ansible", "数据库与 SQL 优化", "这是一个非常非常长的技能名称已经超过二十个字了"]) {
+    const bad = await req("POST", "/api/skills", { name, cat: "通用能力", def: "测试" });
+    assert.equal(bad.status, 400, `新增应拒绝：${name}`);
+    assert.equal(bad.json.error.code, "VALIDATION");
+  }
+  const okSkill = await req("POST", "/api/skills", { name: "C++", cat: "通用能力", def: "C++ 语言" });
+  assert.equal(okSkill.status, 200, "C++ 这类单个短技能名放行");
+  const badRename = await req("PUT", `/api/skills/${okSkill.json.data.id}`, { name: "Jenkins/Ansible" });
+  assert.equal(badRename.status, 400, "改名同样校验");
+  const del = await req("DELETE", `/api/skills/${okSkill.json.data.id}`);
+  assert.equal(del.status, 200);
+
+  const badCand = await req("POST", "/api/skill-candidates", { name: "云原生部署（K8s/Helm）" }, "manager");
+  assert.equal(badCand.status, 400, "候选技能名同样校验");
+});
+
+test("绩效闭环：当前账号本人采集的 jixiao 数据同步到 bootstrap.perf（考核期 / 指标 / 上级 / stages）", async () => {
+  const p = store.data.people.find((x) => x.id === "p1"); // demo 租户 employee 绑定 p1
+  const prev = p.jixiao;
+  try {
+    p.jixiao = {
+      period: 83,
+      periodName: "2026年度H2绩效考核",
+      status: "SelfReview",
+      statusLabel: "自评中",
+      unit: "平台研发组",
+      superior: "李四",
+      indicators: [{ title: "CSPM 3.2 开发", proportion: 30 }],
+      myIndicators: [{ title: "CSPM 3.2 开发", content: "负责资产台账", proportion: 30 }],
+      superiorIndicators: [{ title: "按时交付", content: "按计划交付", proportion: 20 }],
+      superiorCount: 1,
+      teamTotal: 5,
+    };
+    const boot = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+    assert.equal(boot.perf.period, "2026年度H2绩效考核");
+    assert.equal(boot.perf.status, "自评中");
+    assert.equal(boot.perf.superior, "李四");
+    assert.equal(boot.perf.myIndicators.length, 1);
+    assert.equal(boot.perf.myIndicators[0].weight, 30, "proportion → weight（页面按 % 显示）");
+    assert.equal(boot.perf.myIndicators[0].content, "负责资产台账");
+    assert.equal(boot.perf.superiorIndicators[0].title, "按时交付");
+    assert.ok(boot.perf.stages.some((s) => s.k === "goal" && s.status === "done"), "目标制定已完成（有指标）");
+    // 未绑定成员 / 未采 jixiao 的账号仍读租户 perf（demo 样例），不受影响
+    const adm = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
+    assert.equal(adm.perf.period, "2026年度Q4绩效考核");
+  } finally {
+    if (prev === undefined) delete p.jixiao;
+    else p.jixiao = prev;
+  }
+});
+
+test("天赋树：员工给自己设成长目标、领导也能给成员设；越权与非法目标被拒", async () => {
+  const boot = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  const p1 = boot.people.find((p) => p.id === "p1");
+  const sid = Object.keys(p1.skills).find((k) => (p1.skills[k].level || 0) < 5);
+  const cur = p1.skills[sid].level || 0;
+
+  const self = await req("POST", "/api/people/p1/aspirations", { skill: sid, targetLevel: cur + 1 }, "employee");
+  assert.equal(self.status, 200);
+  assert.equal(self.json.data.aspiration.targetLevel, cur + 1);
+  assert.equal(self.json.data.aspiration.by, "self");
+
+  // 目标等级必须高于当前等级
+  const bad = await req("POST", "/api/people/p1/aspirations", { skill: sid, targetLevel: cur }, "employee");
+  assert.equal(bad.status, 400);
+
+  // 普通员工不能给他人设目标
+  const deny = await req("POST", "/api/people/p2/aspirations", { skill: sid, targetLevel: 5 }, "employee");
+  assert.equal(deny.status, 403);
+
+  // 领导给成员设（by=leader）
+  const lead = await req("POST", "/api/people/p1/aspirations", { skill: sid, targetLevel: Math.min(5, cur + 2) }, "manager");
+  assert.equal(lead.status, 200);
+  assert.equal(lead.json.data.aspiration.by, "leader");
+
+  // targetLevel=0 → 取消目标
+  const clear = await req("POST", "/api/people/p1/aspirations", { skill: sid, targetLevel: 0 }, "employee");
+  assert.equal(clear.status, 200);
+  assert.equal(clear.json.data.aspiration, null);
+});
+
+test("绩效反馈：领导给成员写改进建议（可指向技能与目标等级），员工只看到给自己的", async () => {
+  const boot = (await req("GET", "/api/bootstrap", undefined, "admin")).json.data;
+  const sk = boot.skills[0].id;
+  const r = await req("POST", "/api/performance/feedback", { to: "p1", text: "下季度补齐基线检查规则", skill: sk, targetLevel: 4 }, "manager");
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.to, "p1");
+  assert.equal(r.json.data.skill, sk);
+  assert.equal(r.json.data.targetLevel, 4);
+
+  const empDenied = await req("POST", "/api/performance/feedback", { to: "p1", text: "x" }, "employee");
+  assert.equal(empDenied.status, 403);
+
+  const empBoot = (await req("GET", "/api/bootstrap", undefined, "employee")).json.data;
+  assert.ok(empBoot.perf.feedback.some((f) => f.text.includes("补齐基线检查规则")));
+  assert.ok(empBoot.perf.feedback.every((f) => f.to === "p1"));
 });

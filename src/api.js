@@ -71,6 +71,7 @@ export const api = {
   saveInterest: (body) => request("POST", "/api/interest/result", body),
   updatePersonSkill: (pid, sid, body) => request("PUT", `/api/people/${pid}/skills/${sid}`, body),
   rateSkill: (pid, sid, body) => request("POST", `/api/people/${pid}/skills/${sid}/rate`, body),
+  saveAspiration: (pid, sid, body) => request("POST", `/api/people/${encodeURIComponent(pid)}/aspirations`, { skill: sid, ...body }),
   confirmSkill: (pid, sid) => request("POST", `/api/people/${pid}/skills/${sid}/confirm`),
   rejectSkill: (pid, sid) => request("POST", `/api/people/${pid}/skills/${sid}/reject`),
   pendingReviews: () => request("GET", "/api/reviews/pending"),
@@ -102,6 +103,7 @@ export const api = {
   rejectSuggestion: (id) => request("POST", `/api/performance/suggestions/${id}/reject`),
   addCheckin: (body) => request("POST", "/api/performance/checkins", body),
   saveRetro: (note) => request("PUT", "/api/performance/retro", { note }),
+  addPerfFeedback: (body) => request("POST", "/api/performance/feedback", body),
   // plugins
   setPlugins: (installed) => request("PUT", "/api/plugins", { installed }),
   installPlugin: (id) => request("POST", `/api/plugins/${encodeURIComponent(id)}/install`),
@@ -112,6 +114,12 @@ export const api = {
   analyzeJd: () => request("POST", "/api/jd/analyze"),
   applyJd: (analysis) => request("POST", "/api/jd/apply", analysis ? { analysis } : {}),
   jdBenchmark: (body) => request("POST", "/api/jd/benchmark", body),
+  // O*NET 基准（V2：岗位基线 + 技能锚点）
+  onetOverview: () => request("GET", "/api/onet/overview"),
+  onetBaseline: (roleId) => request("GET", `/api/onet/baseline/${encodeURIComponent(roleId)}`),
+  onetApplyBaseline: (roleId, skillIds) => request("POST", `/api/onet/baseline/${encodeURIComponent(roleId)}/apply`, { skillIds }),
+  onetAnchors: () => request("GET", "/api/onet/anchors"),
+  onetConfirmAnchor: (body) => request("POST", "/api/onet/anchors/confirm", body),
   // 我的采集凭据（每人填自己的 token）
   saveCreds: (body) => request("PUT", "/api/me/creds", body),
   // BOSS 扫码登录

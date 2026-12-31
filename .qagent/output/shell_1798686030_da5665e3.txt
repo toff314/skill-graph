@@ -1,0 +1,301 @@
+STDOUT:
+def invariant_ids(text: str) -> set[str]:
+    return {match.group(0).upper() for match in INV_RE.finditer(text)}
+
+
+def dfx_ids(text: str) -> set[str]:
+    return {match.group(0).upper() for match in DFX_RE.finditer(text)}
+
+
+def heading_titles(text: str) -> list[str]:
+    return [match.group(2).strip() for match in HEADING_RE.finditer(text)]
+
+
+def section_text(text: str, title_fragment: str) -> str:
+    headings = list(HEADING_RE.finditer(text))
+    for index, heading in enumerate(headings):
+        if title_fragment in heading.group(2):
+            start = heading.end()
+            level = len(heading.group(1))
+            end = len(text)
+            for next_heading in headings[index + 1 :]:
+                if len(next_heading.group(1)) <= level:
+                    end = next_heading.start()
+                    break
+            return text[start:end]
+    return ""
+
+
+def frontmatter_text(text: str) -> str | None:
+    if not text.startswith("---"):
+        return None
+    end = text.find("\n---", 3)
+    if end == -1:
+        return None
+    return text[3:end]
+
+
+def unquote_yaml_scalar(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+        return value[1:-1]
+    return value
+
+
+def frontmatter_scalar(text: str, field_name: str) -> str | None:
+    frontmatter = frontmatter_text(text)
+    if frontmatter is None:
+        return None
+    match = re.search(rf"^{re.escape(field_name)}:\s*(.*?)\s*$", frontmatter, re.MULTILINE)
+    return unquote_yaml_scalar(match.group(1)) if match else None
+
+
+def frontmatter_list(text: str, field_name: str) -> list[str] | None:
+    frontmatter = frontmatter_text(text)
+    if frontmatter is None:
+        return None
+    lines = frontmatter.splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(rf"^{re.escape(field_name)}:\s*(.*?)\s*$", line)
+        if not match:
+            continue
+        inline_value = match.group(1).strip()
+        if inline_value:
+            if inline_value == "[]":
+                return []
+            if inline_value.startswith("[") and inline_value.endswith("]"):
+                items = inline_value[1:-1].strip()
+                if not items:
+                    return []
+                return [unquote_yaml_scalar(item) for item in items.split(",")]
+            return [unquote_yaml_scalar(inline_value)]
+
+        values: list[str] = []
+        for child in lines[index + 1 :]:
+            if child and not child.startswith((" ", "\t")):
+                break
+            stripped = child.strip()
+            if stripped.startswith("- "):
+                values.append(unquote_yaml_scalar(stripped[2:]))
+        return values
+    return None
+
+
+def frontmatter_status(text: str) -> str | None:
+    return frontmatter_scalar(text, "status")
+
+
+def unresolved_placeholders(text: str) -> list[str]:
+    cleaned = strip_comments(text)
+    return sorted({match.group(0) for match in PLACEHOLDER_RE.finditer(cleaned)})
+
+
+def parse_markdown_tables(text: str) -> list[list[dict[str, str]]]:
+    tables: list[list[dict[str, str]]] = []
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines) - 1:
+        header = lines[index].strip()
+        separator = lines[index + 1].strip()
+        if not (header.startswith("|") and separator.startswith("|")):
+            index += 1
+            continue
+        separator_cells = [cell.strip() for cell in separator.strip("|").split("|")]
+        if not separator_cells or not all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator_cells):
+            index += 1
+            continue
+
+        headers = [cell.strip() for cell in header.strip("|").split("|")]
+        rows: list[dict[str, str]] = []
+        index += 2
+        while index < len(lines) and lines[index].strip().startswith("|"):
+            cells = [cell.strip() for cell in lines[index].strip().strip("|").split("|")]
+            row = {header_name: cells[offset] if offset < len(cells) else "" for offset, header_name in enumerate(headers)}
+            rows.append(row)
+            index += 1
+        tables.append(rows)
+    return tables
+
+
+def find_table_with_column(text: str, column: str) -> list[dict[str, str]] | None:
+    for table in parse_markdown_tables(text):
+        if table and column in table[0]:
+            return table
+    return None
+
+
+def field_value(section: str, field_name: str) -> str | None:
+    match = re.search(rf"^\*\*{re.escape(field_name)}：\*\*[ \t]*(.*)$", section, re.MULTILINE)
+    return match.group(1).strip() if match else None
+
+
+def has_blocking_pending_items(text: str) -> bool:
+    pending_items = section_text(text, "待确认、依赖与决策")
+    table = find_table_with_column(pending_items, "是否阻塞")
+    return bool(table and any(row.get("是否阻塞", "").strip() == "是" for row in table))
+
+
+def has_pending_confirmed_decisions(text: str) -> bool:
+    decisions = section_text(text, "决策确认表")
+    table = find_table_with_column(decisions, "状态")
+    return bool(table and any(row.get("状态", "").strip() == "待确认" for row in table))
+
+
+def append_ac_format_errors(errors: list[str], text: str, label: str) -> None:
+    invalid_tokens = non_canonical_ac_tokens(text)
+    if invalid_tokens:
+        errors.append(f"{label} 中存在非三位 AC 编号；必须使用 AC-001 / TestAC001 格式：" + ", ".join(invalid_tokens[:8]))
+
+
+def document_root_for_artifact(path: Path) -> str:
+    parts = path.resolve().parts
+    roots = [name for name in (".project", "docs") if name in parts]
+    return roots[0] if len(roots) == 1 else ".project"
+
+
+def append_document_root_errors(errors: list[str], paths: list[str], document_root: str, label: str) -> None:
+    for value in paths:
+        candidate = Path(value)
+        if candidate.is_absolute():
+            errors.append(f"{label} 必须是项目根相对路径")
+        elif not candidate.parts or candidate.parts[0] != document_root:
+            errors.append(f"{label} 必须与当前产物使用同一文档根目录 {document_root}/：{value}")
+
+
+def spec_lint(path: Path) -> GateResult:
+    if not path.is_file():
+        return GateResult([f"规格文件不存在：{path}"], [])
+    text = read_text(path)
+    errors: list[str] = []
+    warnings: list[str] = []
+    document_root = document_root_for_artifact(path)
+    titles = heading_titles(text)
+    body = strip_comments(text)
+
+    required_fragments = [
+        "Review 摘要",
+        "事实源与范围",
+        "设计总览",
+        "设计落点",
+        "详细设计",
+        "约束与红线",
+        "需求覆盖映射",
+        "设计完成与免除记录",
+        "决策确认表",
+        "设计评审与基线",
+    ]
+    for fragment in required_fragments:
+        if not any(fragment in title for title in titles):
+            errors.append(f"缺少必需章节：{fragment}")
+
+    placeholders = unresolved_placeholders(text)
+    if placeholders:
+        errors.append("存在未替换占位符：" + ", ".join(placeholders[:8]))
+
+    append_ac_format_errors(errors, body, "spec")
+
+    ids = ac_ids(body)
+    if not ids:
+        errors.append("未找到任何 AC 编号；验收项必须使用 AC-001 格式")
+
+    detailed_design_section = section_text(body, "详细设计")
+    if detailed_design_section:
+        detailed_titles = heading_titles(detailed_design_section)
+        for subsection in DETAILED_DESIGN_SUBSECTIONS:
+            if not any(subsection in title for title in detailed_titles):
+                errors.append(f"详细设计缺少固定子章节：{subsection}")
+        if "```" in detailed_design_section:
+            errors.append("详细设计不得包含代码块；代码片段应进入 plan.md")
+        if re.search(r"^\s*-\s*\[[ xX]\]", detailed_design_section, re.MULTILINE):
+            errors.append("详细设计不得包含 checkbox 或执行任务清单；任务步骤应进入 plan.md")
+
+    invariant_section = section_text(body, "约束与红线")
+    if invariant_section and "不涉及" not in invariant_section and not invariant_ids(invariant_section):
+        errors.append("约束与红线章节缺少 INV-x 或 CON-x 编号")
+
+    diagram_section = section_text(body, "关键图")
+    if diagram_section:
+        mermaid_count = len(re.findall(r"```mermaid", diagram_section))
+        if "不涉及" not in diagram_section and mermaid_count == 0:
+            errors.append("关键图章节既没有 mermaid 图，也没有说明“不涉及”")
+        if mermaid_count > 2:
+            errors.append("关键图超过 2 张；只保留最能暴露风险的最小模型")
+
+    status = frontmatter_status(text)
+    if status not in {"draft", "confirmed"}:
+        errors.append("frontmatter status 只能是 draft 或 confirmed")
+
+    feature_selection = frontmatter_scalar(text, "feature_selection")
+    spec_slug = frontmatter_scalar(text, "spec_slug")
+    source_prd_slug = frontmatter_scalar(text, "source_prd_slug")
+    source_prd_path = frontmatter_scalar(text, "source_prd_path")
+    source_feature_paths = frontmatter_list(text, "source_feature_paths")
+    source_prototype_slug = frontmatter_scalar(text, "source_prototype_slug")
+    source_prototype_path = frontmatter_scalar(text, "source_prototype_path")
+    design_exit_status = frontmatter_scalar(text, "design_exit_status")
+    design_baseline = frontmatter_scalar(text, "design_baseline")
+    review_record = frontmatter_scalar(text, "review_record")
+    if feature_selection not in {"all", "selected"}:
+        errors.append("frontmatter feature_selection 只能是 all 或 selected")
+    if design_exit_status not in {"pending", "passed"}:
+        errors.append("frontmatter design_exit_status 只能是 pending 或 passed")
+    if design_exit_status == "passed" and (not design_baseline or not review_record):
+        errors.append("design_exit_status 为 passed 时必须提供 design_baseline 和 review_record")
+    if not spec_slug:
+        errors.append("frontmatter 缺少 spec_slug")
+    if not source_prd_slug:
+        errors.append("frontmatter 缺少 source_prd_slug")
+    if not source_prd_path:
+        errors.append("frontmatter 缺少 source_prd_path")
+    else:
+        append_document_root_errors(errors, [source_prd_path], document_root, "frontmatter source_prd_path")
+        if source_prd_slug:
+            expected_prd_path = f"{document_root}/prds/{source_prd_slug}/prd.md"
+            if source_prd_path != expected_prd_path:
+                errors.append(f"frontmatter source_prd_path 必须指向 {expected_prd_path}")
+    if not source_feature_paths:
+        errors.append("frontmatter source_feature_paths 至少包含一个 feature 路径")
+    else:
+        append_document_root_errors(errors, source_feature_paths, document_root, "frontmatter source_feature_paths")
+    if source_prototype_slug is None:
+        errors.append("frontmatter 缺少 source_prototype_slug")
+    if source_prototype_path is None:
+        errors.append("frontmatter 缺少 source_prototype_path")
+    if source_prototype_slug is not None and source_prototype_path is not None:
+        if bool(source_prototype_slug) != bool(source_prototype_path):
+            errors.append("frontmatter source_prototype_slug 和 source_prototype_path 必须同时为空或同时非空")
+        if source_prototype_path:
+            expected_path = f"{document_root}/prototypes/{source_prototype_slug}/prototype.md"
+            if Path(source_prototype_path).is_absolute():
+                errors.append("frontmatter source_prototype_path 必须是项目根相对路径")
+            elif source_prototype_path != expected_path:
+                errors.append(f"frontmatter source_prototype_path 必须指向 {expected_path}")
+    if feature_selection == "selected" and spec_slug and source_prd_slug and spec_slug == source_prd_slug:
+        errors.append("feature_selection 为 selected 时 spec_slug 不得等于 source_prd_slug")
+
+    if has_blocking_pending_items(body):
+        errors.append("待确认、依赖与决策仍包含阻塞项")
+
+    pending_section = section_text(body, "待确认、依赖与决策")
+    if pending_section and find_table_with_column(pending_section, "是否阻塞") is None:
+        errors.append("待确认、依赖与决策表缺少“是否阻塞”列")
+
+    decision_section = section_text(body, "决策确认表")
+    if decision_section and find_table_with_column(decision_section, "状态") is None:
+        errors.append("决策确认表缺少“状态”列")
+
+    if status == "confirmed" and has_pending_confirmed_decisions(body):
+        errors.append("confirmed 规格仍包含待确认决策")
+
+    if status == "draft":
+        warnings.append("规格仍为 draft；用户确认前不能进入正式计划")
+    if design_exit_status == "passed":
+        warnings.append("design_exit_status 已为 passed；应同时运行 design-exit 严格门禁")
+
+    return GateResult(errors, warnings)
+
+
+def task_sections(text: str) -> list[str]:
+    matches = list(re.finditer(r"^###\s+任务\s+\S+.*$", text, re.MULTILINE))
+    sections: list[str] = []
+    for index, match in enumerate(matches):

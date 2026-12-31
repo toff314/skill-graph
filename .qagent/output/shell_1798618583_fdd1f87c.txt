@@ -1,0 +1,246 @@
+STDOUT:
+  for (const kw of kws) {
+    const low = String(kw).toLowerCase();
+    if (covered.has(low)) continue;
+    let sk = findSkillByName(d.skills, kw);
+    if (!sk) {
+      const sim = findSimilarSkill(d, kw); // sgrep 语义 + 关键词混合搜相似
+      if (sim) {
+        rememberAlias(sim.skill, kw);
+        sk = sim.skill;
+      }
+    }
+    if (!sk) {
+      let n = d.skills.length + 1;
+      while (d.skills.some((s) => s.id === `SK${String(n).padStart(2, "0")}`)) n++;
+      const cat = categoryOfKeyword(kw);
+      ensureCategory(d, cat);
+      sk = {
+        id: `SK${String(n).padStart(2, "0")}`,
+        name: kw,
+        cat,
+        def: `${kw}（从 ${tag} 数据提取，待 COE 补充定义与 L1–L5）`,
+        src: [tag],
+        verified: false,
+      };
+      d.skills.push(sk);
+    }
+    if (added.length >= 12) break;
+    added.push(sk.id);
+    addEv(person, sk.id, { t: tag, d: day, text: `${tag}关键词：${kw}` });
+    covered.add(low);
+  }
+  return added;
+}
+
+/** 文本 → 命中技能（名称 + KEYWORD_HINTS） */
+function matchSkills(d, text) {
+  const low = String(text || "").toLowerCase();
+  const out = [];
+  for (const sk of d.skills || []) {
+    if (!sk || !sk.id || !sk.name) continue;
+    const words = [sk.name, ...(KEYWORD_HINTS[sk.id] || [])].filter(Boolean);
+    const hits = words.filter((w) => low.includes(String(w).toLowerCase()));
+    if (hits.length) out.push({ sid: sk.id, hits });
+  }
+  return out;
+}
+
+/** 把采集结果写入个人档案：摘要 + 技能证据 */
+export function applyCollected(d, person, { tengyun, wiki, gitlab, jira }) {
+  const day = today();
+  const out = {};
+
+  if (tengyun) {
+    const { worklogs = [], tasks = [], projects = [] } = tengyun;
+    const totalHours = Math.round(worklogs.reduce((s, w) => s + (Number(w.hours) || 0), 0) * 10) / 10;
+    const byPrj = {};
+    for (const w of worklogs) {
+      const n = w.projectName || w.project;
+      if (n) byPrj[n] = (byPrj[n] || 0) + (Number(w.hours) || 0);
+    }
+    const topProjects = Object.entries(byPrj)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, hours]) => ({ name, hours: Math.round(hours * 10) / 10 }));
+
+    const text = [
+      ...worklogs.map((w) => `${w.content || ""} ${w.projectName || ""}`),
+      ...tasks.map((t) => (t && (t.title || t.name)) || ""),
+      ...projects.map((p) => (p && (p.name || p.projectName)) || ""),
+    ].join("\n");
+    const matches = matchSkills(d, text);
+    const covered = new Set();
+    for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
+      addEv(person, m.sid, { t: "工时系统", d: day, text: `工时/项目命中：${m.hits.join("、")}` });
+    }
+    const addKw = autoKeywordSkills(d, person, text, "工时系统", day, covered);
+    person.tengyun = { at: new Date().toISOString(), worklogs: worklogs.length, hours: totalHours, tasks: tasks.length, projects: projects.length, topProjects };
+    out.tengyun = { worklogs: worklogs.length, hours: totalHours, projects: projects.length, matched: matches.length, newSkills: addKw.length };
+  }
+
+  if (wiki) {
+    const pages = wiki.pages || [];
+    const text = pages.map((p) => `${p.title} ${p.content || ""}`).join("\n");
+    const matches = matchSkills(d, text);
+    const covered = new Set();
+    for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
+      const page = pages.find((p) => {
+        const low = `${p.title} ${p.content || ""}`.toLowerCase();
+        return m.hits.some((h) => low.includes(String(h).toLowerCase()));
+      });
+      addEv(person, m.sid, { t: "Wiki", d: day, text: `文章《${(page && page.title) || "—"}》命中：${m.hits.join("、")}` });
+    }
+    const addKw = autoKeywordSkills(d, person, text, "Wiki", day, covered);
+    person.wiki = { at: new Date().toISOString(), pages: pages.length, top: pages.slice(0, 5).map((p) => p.title) };
+    out.wiki = { pages: pages.length, matched: matches.length, newSkills: addKw.length };
+  }
+
+  if (gitlab) {
+    const txt = [...(gitlab.commits || []), ...(gitlab.projects || []).map((p) => p.name)].join("\n");
+    const matches = matchSkills(d, txt);
+    const covered = new Set();
+    for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
+      addEv(person, m.sid, { t: "GitLab", d: day, text: `GitLab 提交命中：${m.hits.join("、")}` });
+    }
+    const addKw = autoKeywordSkills(d, person, txt, "GitLab", day, covered);
+    person.gitlab = {
+      at: new Date().toISOString(),
+      user: gitlab.user,
+      since: gitlab.since,
+      events: gitlab.events,
+      pushes: gitlab.pushes,
+      projects: gitlab.projects,
+    };
+    out.gitlab = { pushes: gitlab.pushes, projects: gitlab.projects.length, matched: matches.length };
+  }
+
+  if (jira) {
+    const issues = jira.issues || [];
+    const txt = issues.map((x) => `${(x && x.summary) || ""}`).join("\n");
+    const matches = matchSkills(d, txt);
+    const covered = new Set();
+    for (const m of matches) {
+      for (const h of m.hits) covered.add(String(h).toLowerCase());
+      const it = issues.find((x) => String((x && x.summary) || "").toLowerCase().includes(String(m.hits[0]).toLowerCase())) || issues[0] || {};
+      addEv(person, m.sid, { t: "Jira", d: day, text: `Jira ${it.key || ""}：${String(it.summary || "").slice(0, 60)}` });
+    }
+    const addKw = autoKeywordSkills(d, person, txt, "Jira", day, covered);
+    person.jira = {
+      at: new Date().toISOString(),
+      total: jira.total,
+      top: issues.slice(0, 5).map((x) => ({ key: x.key, summary: x.summary, status: x.status && (x.status.name || x.status) })),
+    };
+    out.jira = { total: jira.total, matched: matches.length };
+  }
+
+  recalcPerson(person, { source: "collect" }); // 技能分随采集结果重算
+  return out;
+}
+
+
+// ---------------- 采集数据 AI 分析（同简历思路：详细证据 + 等级） ----------------
+
+function compact(s, n) {
+  return String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+}
+
+export function buildCollectedPrompt({ tengyun, wiki, gitlab, jira } = {}, { skills = [] } = {}) {
+  const dict = (skills || []).map((s) => `${s.id} | ${s.name}`).slice(0, 120).join("；");
+  const parts = [];
+  if (tengyun) {
+    const wl = tengyun.worklogs || [];
+    const ws = wl
+      .slice(0, 20)
+      .map((w) => `${w.date || w.startTime || ""} ${w.hours || ""}h ${compact(w.projectName || w.project, 24)}: ${compact(w.content, 50)}`)
+      .join("\n");
+    const projects = (tengyun.projects || []).map((p) => compact(p && (p.name || p.projectName), 40)).filter(Boolean).slice(0, 15);
+    parts.push(`【工时】共 ${wl.length} 条，合计约 ${Math.round(wl.reduce((s, w) => s + (Number(w.hours) || 0), 0))}h；项目：${projects.join("、") || "—"}；样例：\n${ws}`);
+  }
+  if (wiki) {
+    const pages = wiki.pages || [];
+    parts.push(`【Wiki 文章】共 ${pages.length} 篇；样例：\n${pages.slice(0, 14).map((p) => `《${compact(p.title, 36)}》${compact(p.content, 60)}`).join("\n")}`);
+  }
+  if (gitlab) {
+    parts.push(`【GitLab】共 ${gitlab.pushes || 0} 次 push；项目：${(gitlab.projects || []).map((p) => `${p.name}×${p.count}`).join("、") || "—"}；提交：\n${(gitlab.commits || []).slice(0, 30).map((c) => compact(c, 60)).join("\n")}`);
+  }
+  if (jira) {
+    const items = jira.issues || jira.top || [];
+    parts.push(`【Jira】共 ${jira.total || items.length} 个 issue；样例：\n${items.slice(0, 25).map((i) => `${i.key || ""} ${compact(i.summary, 60)}`).join("\n")}`);
+  }
+  return `你是企业人力资源技能分析助手。下面是某位员工通过数据采集得到的真实工作数据（工时 / Wiki 文章 / GitLab 提交 / Jira issue）。请据此为该员工的技能档案补充**详细证据**并评估等级。
+
+技能词典（id | 名称）：
+${dict}
+
+只输出 JSON，不要解释。固定结构：
+{"summary":"2-3 句数据画像（工时多少 h、文章多少篇、提交多少、issue 多少，集中在哪些技能）",
+ "skills":[{"id":"SK03","level":4,"evidence":[{"t":"工时系统","text":"…"},{"t":"Wiki","text":"…"},{"t":"GitLab","text":"…"},{"t":"Jira","text":"…"}]}]}
+
+要求：
+1. 只选数据里真正有依据的技能（8-20 个），按重要度排序；id 用词典里的 id（词典没有的填技能名）。
+2. evidence 每条要具体：引用具体的工时内容/项目名、文章标题、提交信息、issue KEY，不要写「命中：XX」这种泛泛文字；每条 ≤60 字。
+3. level 1-5：按数据量级与深度（主导/长期/大量 → L4-L5；持续参与 → L3；少量 → L1-L2）。
+4. 每个技能按来源（t = 工时系统 / Wiki / GitLab / Jira）分别给证据，最多 6 条。
+5. 不要编造数据里没有的内容。
+
+=== 数据 ===
+${parts.join("\n\n")}`;
+}
+
+/** 校验采集 AI 分析结果：{summary, skills:[{id, level, evidence:[{t, text}]}]} */
+export function sanitizeCollectedAnalysis(parsed) {
+  const list = parsed && Array.isArray(parsed.skills) ? parsed.skills : [];
+  const out = [];
+  const seen = new Set();
+  for (const raw of list) {
+    if (!raw || typeof raw !== "object") continue;
+    const id = String(raw.id || raw.skill || "").trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const lv = Number(raw.level);
+    const level = Number.isFinite(lv) && lv > 0 ? Math.max(1, Math.min(5, Math.round(lv))) : 0;
+    const evidence = (Array.isArray(raw.evidence) ? raw.evidence : [])
+      .map((e) => ({ t: String((e && e.t) || "").trim().slice(0, 12), text: String((e && e.text) || "").trim().slice(0, 160) }))
+      .filter((e) => e.t && e.text)
+      .slice(0, 6);
+    if (!evidence.length) continue;
+    out.push({ id, level, evidence });
+    if (out.length >= 25) break;
+  }
+  return out;
+}
+
+/** LLM 分析采集数据（失败/未配 → 返回空 skills，调用方保留规则结果） */
+export async function analyzeCollectedWithLlm(collected, { skills = [], llm } = {}) {
+  try {
+    const res = await callLlm(llm, buildCollectedPrompt(collected, { skills }), { maxTokens: 16000, timeoutMs: 180000 }); // k2.x 思考也占 max_tokens
+    if (!res || !res.text) return { mode: "rule", skills: [], summary: "", error: "LLM 无文本返回（max_tokens 可能被 thinking 用尽）" };
+    const parsed = parseJsonLoose(res.text);
+    const list = sanitizeCollectedAnalysis(parsed);
+    if (!list.length) throw new Error("LLM 返回格式不符合要求");
+    return { mode: "llm", model: res.model, skills: list, summary: String((parsed && parsed.summary) || "").trim().slice(0, 300) };
+  } catch (e) {
+    return { mode: "rule", skills: [], summary: "", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+/** 把采集 AI 分析写入个人档案：追加详细证据 + collectLevel（参与过程分基准） */
+export function applyCollectedAnalysis(d, person, analysis) {
+  const day = today();
+  let added = 0;
+  const matched = [];
+  for (const sk of analysis.skills || []) {
+    const key = String(sk.id || "").trim();
+    if (!key) continue;
+    const skill =
+      (d.skills || []).find((s) => s.id === key) ||
+      (d.skills || []).find((s) => String(s.name).toLowerCase() === key.toLowerCase());
+    if (!skill) continue;
+    person.skills = person.skills || {};
+    const entry = person.skills[skill.id] || (person.skills[skill.id] = { level: 1, status: "pending", ev: [] });
+    if (sk.level > 0) entry.collectLevel = Math.max(Number(entry.collectLevel) || 0, sk.level);
+    entry.ev = entry.ev || [];

@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import { buildRelations } from "file:///D:/work/skill-graph/server/neo4j.js";
+const d = JSON.parse(fs.readFileSync("D:/work/skill-graph/server/data/db.json", "utf8"));
+const r = buildRelations(d);
+const byType = {};
+for (const n of r.nodes) byType[n.type] = (byType[n.type] || 0) + 1;
+console.log("nodes", r.nodes.length, byType);
+console.log("teams sample:", r.nodes.filter((n) => n.type === "team").slice(0, 6).map((n) => n.label));
+const lt = {};
+for (const l of r.links) lt[l.type] = (lt[l.type] || 0) + 1;
+console.log("links", r.links.length, lt);
+console.log("people:", (d.people||[]).map(p=>p.id+':'+p.name+' unit='+(p.unit||'').slice(-20)).join(' | '));

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useAppStore } from "../store.js";
 import { api } from "../api.js";
 
@@ -8,9 +8,15 @@ const D = computed(() => store.data);
 const perf = computed(() => D.value.perf);
 const worklogName = computed(() => ((D.value.meta.evidenceSources || []).find((s) => s.id === "tengyun") || {}).name || "工时");
 
-const tab = ref("process");
+// 默认看「目标制定」（绩效系统采到的考核期指标）；过程管理/复盘靠人工记录，没记录时会是空的
+const tab = ref("goal");
 const retroNote = ref("");
 const newCheckin = ref({ date: new Date().toISOString().slice(0, 10), stage: "过程管理", text: "" });
+
+// 进入页面重新拉一次 bootstrap：SPA 的 store.data 只在首次加载时拉，绩效刚采集完时不刷新还是旧数据
+onMounted(() => {
+  if (store.token) store.load();
+});
 
 watch(
   () => D.value.perf.retroNote,
@@ -26,6 +32,32 @@ const confirmedSug = computed(() => perf.value.skillSuggestions.filter((s) => s.
 
 const stageCls = (st) => (st === "done" ? "ok" : st === "doing" ? "warn" : "muted");
 const stageTxt = (st) => (st === "done" ? "已完成" : st === "doing" ? "进行中" : "未开始");
+
+// 考核阶段：自评 / 上级评 / 360 环评的状态与评分（来自 perf.review）
+const review = computed(() => perf.value.review || null);
+const rvState = (s) => (s === "done" ? "ok" : s === "doing" ? "warn" : "muted");
+const rvTxt = (s) => (s === "done" ? "已完成" : s === "doing" ? "进行中" : "未开始");
+
+// 反馈与改进：领导（或 HR）写反馈，员工看到给自己的反馈；可指向技能与目标等级，对齐天赋树
+const canFeedback = computed(() => ["manager", "hrbp", "coe", "admin"].includes(store.role));
+const fbForm = ref({ to: "", text: "", skill: "", targetLevel: 0 });
+const feedbacks = computed(() => perf.value.feedback || []);
+const fbSkillName = (sid) => ((D.value.skills || []).find((s) => s.id === sid) || {}).name || sid;
+const fbTargetAspir = computed(() => {
+  const p = (D.value.people || []).find((x) => x.id === fbForm.value.to);
+  if (!p || !p.aspirations) return [];
+  return Object.entries(p.aspirations).map(([sid, a]) => ({ sid, name: fbSkillName(sid), ...a }));
+});
+async function addFeedback() {
+  const f = fbForm.value;
+  if (!f.to) return store.toast("请选择成员", "error");
+  if (!f.text.trim()) return store.toast("请填写反馈内容", "error");
+  const body = { to: f.to, text: f.text.trim() };
+  if (f.skill) body.skill = f.skill;
+  if (f.targetLevel) body.targetLevel = Number(f.targetLevel);
+  const out = await store.run(() => api.addPerfFeedback(body), "反馈已提交");
+  if (out) fbForm.value = { to: "", text: "", skill: "", targetLevel: 0 };
+}
 
 async function confirmSug(id) {
   await store.run(() => api.confirmSuggestion(id), "已确认");
@@ -150,16 +182,20 @@ async function saveRetro() {
         <div class="grid-2 even">
           <div>
             <h3>考核方式与状态</h3>
-            <div class="kv-row"><span class="k">自评</span><span class="v"><span class="badge muted">未开始</span>　{{ perf.myIndicators.length }} 条指标</span></div>
-            <div class="kv-row"><span class="k">上级评</span><span class="v"><span class="badge muted">未开始</span>　上级：{{ perf.superior }}</span></div>
-            <div class="kv-row"><span class="k">360 环评</span><span class="v"><span class="badge muted">未开始</span>　未邀请协作方</span></div>
-            <div class="kv-row"><span class="k">绩效结果</span><span class="v">—（系统仅「目标 → 考核」两步）</span></div>
+            <div class="kv-row"><span class="k">自评</span><span class="v"><span class="badge" :class="rvState(review && review.self && review.self.state)">{{ rvTxt(review && review.self && review.self.state) }}</span>　{{ perf.myIndicators.length }} 条指标<template v-if="review && review.self && review.self.score != null"> · {{ review.self.score }} 分</template></span></div>
+            <div class="kv-row"><span class="k">上级评</span><span class="v"><span class="badge" :class="rvState(review && review.leader && review.leader.state)">{{ rvTxt(review && review.leader && review.leader.state) }}</span>　上级：{{ perf.superior }}<template v-if="review && review.leader && review.leader.score != null"> · {{ review.leader.score }} 分</template></span></div>
+            <div class="kv-row"><span class="k">360 环评</span><span class="v"><span class="badge" :class="rvState(review && review.peers && review.peers.state)">{{ rvTxt(review && review.peers && review.peers.state) }}</span>　<template v-if="review && review.peers && review.peers.invited">{{ review.peers.invited }} 位协作方</template><template v-else>未邀请协作方</template></span></div>
+            <div class="kv-row"><span class="k">绩效结果</span><span class="v">{{ review && review.result ? review.result : "—" }}</span></div>
+            <div v-if="review && review.self && review.self.text" class="small" style="margin-top: 6px"><b>自评要点：</b>{{ review.self.text }}</div>
+            <div v-if="review && review.leader && review.leader.text" class="small" style="margin-top: 4px"><b>上级评语：</b>{{ review.leader.text }}</div>
           </div>
           <div>
             <h3>我的指标（待评分）</h3>
             <div v-for="(x, i) in perf.myIndicators" :key="i" class="ind">
               <div class="ind-head"><b>{{ x.title }}</b><span class="weight">{{ x.weight }}%</span></div>
-              <div class="small muted" style="margin-top: 4px">自评：— · 上级评：—</div>
+              <div class="small muted" style="margin-top: 4px">
+                自评：{{ review && review.itemScores && review.itemScores[i] ? review.itemScores[i].self : "—" }} · 上级评：{{ review && review.itemScores && review.itemScores[i] ? review.itemScores[i].leader : "—" }}
+              </div>
             </div>
           </div>
         </div>
@@ -187,6 +223,38 @@ async function saveRetro() {
               <span class="s-text">{{ g }}</span>
             </div>
             <p class="small muted" style="margin-top: 8px">已确认 AI 技能证据 {{ confirmedSug }} 条 → 复盘后回流技能档案。</p>
+          </div>
+        </div>
+
+        <div class="mt14">
+          <h3>领导反馈与改进建议 <span class="hint">{{ feedbacks.length }} 条</span></h3>
+          <div v-for="f in feedbacks" :key="f.id" class="ev-row">
+            <span class="ev-tag">{{ f.at }}</span>
+            <span>
+              <b>{{ f.toName || f.to }}</b> ← {{ f.by }}：{{ f.text }}
+              <span v-if="f.skill" class="small muted">（{{ fbSkillName(f.skill) }}<template v-if="f.targetLevel"> → L{{ f.targetLevel }}</template>）</span>
+            </span>
+          </div>
+          <p v-if="!feedbacks.length" class="small muted">还没有反馈记录。</p>
+          <div v-if="canFeedback" class="mt14" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start">
+            <select v-model="fbForm.to">
+              <option value="" disabled>选择成员</option>
+              <option v-for="p in D.people" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+            <select v-model="fbForm.skill">
+              <option value="">（不指定技能）</option>
+              <option v-for="s in D.skills" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </select>
+            <select v-model.number="fbForm.targetLevel">
+              <option :value="0">目标等级（可选）</option>
+              <option v-for="l in 5" :key="l" :value="l">L{{ l }}</option>
+            </select>
+            <textarea v-model="fbForm.text" rows="2" placeholder="写一条改进建议（对齐员工天赋树的目标）…" style="flex: 1; min-width: 240px"></textarea>
+            <button class="btn primary small" :disabled="store.busy" @click="addFeedback">提交反馈</button>
+          </div>
+          <div v-if="canFeedback && fbTargetAspir.length" class="small muted" style="margin-top: 6px">
+            该成员的成长目标：
+            <span v-for="a in fbTargetAspir" :key="a.sid" style="margin-right: 8px">🎯 {{ a.name }} → L{{ a.targetLevel }}（{{ a.by === "self" ? "本人自选" : "领导推荐" }}）</span>
           </div>
         </div>
       </template>

@@ -1,0 +1,111 @@
+STDOUT:
+## 4. 插件边界（谁拉什么、什么时候、给谁用）
+
+### 4.1 总表
+
+| 插件 | kind | 能力 (capabilities) | 必采 | 可选 | 产物 | 用在哪一步 | 谁触发 / 谁用 | 实现 |
+|---|---|---|---|---|---|---|---|---|
+| `tengyun` | collector | worklogs / tasks / projects | 近 90 天工时、任务、项目 | — | 工时数、项目 TOP、证据 | 技能证据 → XP（工时公式）、项目参与 | 本人（采集配置）/ 系统 | 程序（MCP） |
+| `wiki` | collector | wiki | 我创建的文章 | — | 文章数、标题、证据 | 技能证据 → XP | 本人 | 程序（MCP） |
+| `git` | collector | commits | 我的 GitLab 提交 | — | 推送数、项目、证据 | 技能证据 → XP | 本人 | 程序（GitLab API） |
+| `jixiao` | collector | perf | 当前考核期指标 / 自评 | 过程记录、复盘（可选） | 绩效摘要 | 绩效闭环 + XP（绩效分） | 本人（token）/ 主管 | 程序（需零信任） |
+| `resume` | collector | resume | 简历文本（上传时） | 无简历则跳过 | 技能 + 等级 + 证据 | onboarding 初始技能分 | 本人 / COE | 程序(文本提取) + **AI**(技能等级) |
+| `boss` | jd | **jobs（搜索职位）** / **companies（搜索公司）** | 搜索职位（`jobs`） | 搜索公司（`companies`，可选） | JD 列表 / 公司列表 | 技能词典、岗位、岗位技能矩阵 | COE / 管理员（JD 洞察） | 程序(BOSS 接口 + 网关浏览器) + **AI**(JD 分析) |
+| `onet` | reference | occupations / skills / interest | 离线基准（安装时下载） | — | O*NET 31.1 CSV | ①技能标准锚点 `refs` ②RIASEC 兴趣测评 ③岗位→O*NET 匹配 | 全员（基准） | 程序（离线 CSV） |
+| `grade`（新） | reference | grade-standards | 职位评级标准（任职资格） | — | `grade-standards.json` | 职级 P/T ↔ 能力等级、安全序列能力项、`gradeExpect` 期望等级 | HRBP / COE 查看；系统读 | 程序（插件数据文件） |
+| `neo4j`（新，可选） | graph | graph | — | 图数据库连接（可选安装） | 图投影 / Cypher | HRBP 关系分析、技能成长历程图 | HRBP / 管理员 | 程序（Cypher / 内存图降级） |
+
+### 4.2 逐插件说明
+
+#### `tengyun`（工时系统）
+- 拉：`get_work_log_query`（近 90 天工时）、`get_tasks_recently_used`（最近任务）、`get_project_list_v2`（项目）
+- 必采：工时 + 任务 + 项目（一次抓完，不做开关）
+- 用于：①匹配技能 → 写「工时系统」证据；②XP 公式（工时）；③项目/人员关联
+- 配置：`tengyunMcpUrl`（个人 creds）；全局只有 `mcpServer`（可选）
+
+#### `wiki`（知识库）
+- 拉：`confluence_search` `creator = currentUser()`，近 50 篇
+- 用于：技能证据（标题 + 摘要命中）、XP（写作）
+- 配置：`wikiMcpUrl`（个人 creds）
+
+#### `git`（GitLab）
+- 拉：个人 commits / pushes / 项目
+- 用于：技能证据、XP（提交）
+- 配置：`gitToken`（个人 creds）
+
+#### `jixiao`（绩效）
+- 拉：考核期指标、团队、自评
+- 用于：绩效闭环页；XP（绩效分）
+- 配置：`baseUrl`（全局，租户级）+ `jixiaoToken`（个人 creds）
+
+#### `resume`（简历）
+- 触发：onboarding / 「我的档案 → 上传 / 重新分析简历」
+- 流程：程序提取文本（pdf/docx/txt/md）→ **AI** 分析技能与等级（固定 JSON：`{skills:[{name,level,evidence}]}`）→ 失败降级规则
+- 用于：初始技能分（简历公式）、`refs` 证据
+
+#### `boss`（BOSS 直聘）· JD 技能拆解（2026-12-29 加）
+- `POST /api/jd/analyze` 现在分两步：① 先 `extractJdSkillsWithLlm` 给**每条 JD** 拆 6-15 个技能（AI 固定 JSON `{jobs:[{jobId,skills}]}`，失败降级规则关键词），写回 `j.skills`；② 再 `analyzeJdsWithLlm` 汇总技能频次 / 岗位要求
+- 修了两个坑：`suggestProjectSkills` / `analyzeJdsWithLlm` 的 `max_tokens` 太小（k2.6 思考吃光 → 无文本 → 静默降级）；`ruleSuggest` 的 `KEYWORD_HINTS` 还是 demo 旧 id（SEC01…），对 qianxin 的 SK## 词典永远返回空 → 改为按词典技能名 / 别名匹配
+- `normalizeSuggestions` 兼容 LLM 返回技能名称（自动映射到 id）
+
+#### `boss`（BOSS 直聘）—— 两块数据
+| 能力 | 接口 | 必选/可选 | 产物 | 用途 |
+|---|---|---|---|---|
+| `jobs` 搜索职位 | `/wapi/zpgeek/search/joblist.json` + `detail.json` | **必选**（核心） | JD 列表 | 技能词典、岗位、岗位技能矩阵 |
+| `companies` 搜索公司 | `/wapi/zpgeek/autocomplete/company.json`（BOSS 联想接口，复用同一登录态 + code=37 网关校验） | **可选** | 公司列表 `{code, name}` → `store.data.companies` | 公司列表 / 公司画像（`POST /api/boss/company/search`，JD 洞察页「搜索公司」） |
+
+- 登录：扫码或手机号验证码（COE/管理员，登录态全局 `bossSession`）
+- 反爬：code=37 → `solveBossGateway` 浏览器解 `__zp_stoken__` 后重放
+- AI 分析：`POST /api/jd/analyze` → LLM 输出 `{skills, roles}`（固定 JSON），失败降级规则
+- 配置：无全局配置（登录态在服务端）
+
+#### `onet`（O*NET 31.1 离线基准）
+用于三处：
+1. 技能词典的 **`refs` 锚点**（每条技能挂 1 个 O*NET 职业/Skills，如 `15-1212 Information Security Analysts`）
+2. **RIASEC 职业兴趣测评**（30 题 + 兴趣码 + 方向匹配）
+3. **岗位 → O*NET 职业匹配**（SOC 码 + 要素匹配）
+不采集个人数据，`kind: reference`。
+
+#### `grade`（职位评级 / 任职资格标准）—— 新增插件
+- 数据：`plugins/grade/grade-standards.json`（《示例职级标准》摘录：`gradeBands` 职级 P/T ↔ L、`security` 能力项/贡献项、`pm`、`product`、`roleSeriesMap`）
+- 装插件即加载到 `store.data.meta.gradeStandards` / `gradeBands` / `gradeNote`
+- 用于：`gradeExpect`（职级 → 期望技能等级）、评级标准页
+
+#### `neo4j`（可选图分析插件）
+- 不装也能用主流程；装了可把 `人—技能—项目—团队` 投影成图，跑关系分析（见 §6.7）
+- 配置：`uri`（http://host:7474）/ `user` / `password` / `database`（默认 neo4j；同库有业务数据时填业务库名，如 `cloudsec`）
+- 节点统一 `SGPerson/SGSkill/SGProject/SGTeam` + `sg:true`，同步只删 `sg:true` 的节点，不动同库其它业务数据（如 cloudsec 的 CloudPolicy）
+
+### 4.3 AI vs 程序 边界
+
+| 步骤 | 谁 | 说明 | 失败降级 |
+|---|---|---|---|
+| 简历文本提取 | 程序 | `pdftotext` / docx xml 解析 | 报错 |
+| 简历技能 + 等级 | **AI** | LLM 固定 JSON | 规则（关键词命中 → L2/L3） |
+| JD 拉取 | 程序 | BOSS 接口 + 网关校验 | — |
+| JD 分析（技能/岗位需求） | **AI** | LLM 固定 JSON | 规则 `analyzeJds` |
+| 技能标准补全（def/levels/aliases） | **AI** | LLM 固定 JSON | 不覆盖，保持占位 |
+| 项目 → 技能需求 | **AI** | `suggestProjectSkills` | 规则 `ruleSuggest` |
+| 采集 → 命中技能 | 程序 | 名称 + `KEYWORD_HINTS` 匹配 | — |
+| 技能打分 / 等级 / 战力 / Boss HP | 程序 | 公式（§6），确定性 | — |
+| RIASEC 测评 | 程序 | O*NET 离线题库 | — |
+| 职业/岗位匹配 | 程序 | 加权匹配 | — |
+
+### 4.4 插件驱动界面（装了/配了才显示）
+
+| 条件 | 前端表现 |
+|---|---|
+| 未装 `boss` | 「职位与技能 → JD 洞察」隐藏 |
+| 未装 `onet` | 「我的档案 → 职业兴趣测评」隐藏 |
+| 未装 `tengyun` | 采集配置里不显示「工时 MCP 地址」 |
+| 未装 `wiki` | 不显示「Wiki MCP 地址」 |
+| 未装 `git` | 不显示「Git Token」 |
+| 未装 `jixiao` | 不显示「绩效 Token」、不显示绩效闭环入口 |
+| 未装 `resume` | onboarding / 我的档案不显示「上传简历」 |
+| 未装 `grade` | 「职位与技能 → 任职资格标准」隐藏 |
+| 未装 `neo4j` | HRBP 关系图用内置 SVG 降级 |
+| 装了插件但没配（缺 token/MCP） | 显示「未配置」提示 + 跳系统插件配置 |
+
+### 4.5 采集时机
+- **触发**：用户保存采集配置（`PUT /api/me/creds`）自动采集；手动「重新采集」；管理员可设周期（预留）
+- **不自动轮询**（避免风控）；BOSS 只在管理员「拉取 JD」时请求

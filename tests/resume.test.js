@@ -39,6 +39,27 @@ test("resume AI: sanitize 校验固定结构（去重、等级收敛 1-5、空�
   assert.equal(sanitizeResumeLlm({ nope: 1 }).length, 0);
 });
 
+test("resume AI: sanitize 把「CI/CD与自动化工具（Jenkins/...）」这类拼接/超长技能名拆成单个短技能", () => {
+  const out = sanitizeResumeLlm({
+    skills: [
+      { name: "CI/CD与自动化工具（Jenkins/Ansible/Helm/Compose）", level: 3, evidence: "熟悉Jenkins、Ansible、Helm等CI/CD工具" },
+      { name: "Docker/Kubernetes", level: 4, evidence: "熟悉Docker、Kubernetes" },
+      { name: "云原生安全框架（Trivy/Custdion/Falco/NeuVector/Policy）", level: 2, evidence: "..." },
+    ],
+  });
+  const names = out.map((s) => s.name);
+  for (const want of ["CI/CD", "Jenkins", "Ansible", "Helm", "Compose", "Docker", "Kubernetes", "Trivy", "Falco"]) {
+    assert.ok(names.includes(want), `应拆出：${want}`);
+  }
+  assert.ok(names.every((n) => !/[（）()、，,]/.test(n)), `技能名不应带括号/顿号/逗号：${names.join("|")}`);
+  assert.ok(names.every((n) => n === "CI/CD" || !n.includes("/")), `除 CI/CD 这类固定缩写外不应带斜杠：${names.join("|")}`);
+  assert.ok(names.every((n) => n.length <= 20), "技能名 ≤ 20 字");
+  assert.equal(names.length, new Set(names.map((n) => n.toLowerCase())).size, "拆分后去重");
+  const jenkins = out.find((s) => s.name === "Jenkins");
+  assert.equal(jenkins.level, 3, "拆分出的技能继承原等级/证据");
+  assert.equal(jenkins.evidence, "熟悉Jenkins、Ansible、Helm等CI/CD工具");
+});
+
 test("resume AI: 调 LLM 解析固定结构；LLM 失败降级规则", async () => {
   const origFetch = globalThis.fetch;
   try {

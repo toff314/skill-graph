@@ -1,0 +1,103 @@
+STDOUT:
+archify :: "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML
+book-to-skill :: "Converts books and documents into structured agent skills from local files (PDF, EPUB, DOCX, HTML, Markdown, TXT, RTF, MOBI/AZW) or remote MCP book search (`/b
+brainstorming :: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, require
+caveman :: >
+clone-website :: Rebuild existing web pages as working local code, matching their real content, assets, responsive layout, and interactions. Use for website cloning, replication
+codebase-pipeline :: >
+coder-retro :: >
+coding-harness :: >
+dead-code-sweeper :: 检测和分类死代码、废弃兼容逻辑、AI编码残留物（console.log/TODO/注释代码块），提供安全等级评估和结构化清除流程。触发词：死代码检测、清除废弃代码、AI编码债务清理、unused code、legacy compat removal、LLM mess cleanup。
+digest-book :: >
+digest-course :: >
+digest-paper :: |
+executing-plans :: Use when you have a written implementation plan to execute in a separate session with review checkpoints
+experience-capture :: >
+find-skill :: "Invoked when the user is stuck on a problem and wants a skill recommendation. First summarizes the current blocker (from conversation context, project state, a
+form-audio :: "将文本转换为高质量语音，支持多语言、多种音色，可调节语速、音调和音量，并生成字幕，输出MP3音频文件。支持长文本自动分段合并（超过2000字符），Markdown格式自动清理。当你需要朗读文本（比如文章、消息）、为视频或演示文稿生成配音，或直接提到TTS、文字转语音、配音、朗读时，就会使用这个技能。超长内容请指定 -
+form-chart :: "Generate PNG charts from ECharts option JSON with full ECharts compatibility (bar, line, pie, scatter, radar, gauge, funnel, heatmap, sankey, tree, map, and ot
+form-docx :: "Create and edit Word documents (.docx) — C# + OpenXML SDK for creation, WIR engine for editing/comments/tracked changes (preflight with scripts/doctor.py). md2
+form-image :: "使用豆包 AI 生成图片。根据用户提供的标题/描述自动生成图片，默认只下载第一张保存为 cover.jpeg。触发词：豆包生图、doubao 生图、生成插画、AI 画图、doubao image、生成封面图、文章配图。"
+form-mermaid :: Create polished, professional Mermaid diagrams with strong information hierarchy and consistent visual semantics. Use this skill whenever the user asks for Merm
+form-music :: "End-to-end Suno AI music creation workflow: generate a song from style tags and lyrics, poll until ready, download the MP3, extract timed LRC lyrics, and verif
+form-ppt :: >
+form-video :: Best practices for Remotion - Video creation in React
+form-zip :: |
+github-cli :: GitHub CLI (gh) workflow automation with bundled Linux binary. Use when the user needs to use gh, authenticate with GitHub, or perform GitHub operations from th
+grill-me :: A relentless interview to sharpen a plan or design. Use when the user wants to stress-test their thinking before implementation, or uses any 'grill' / 'grill-me
+grilling :: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+intended-vs-implemented :: "The method for finding the gap between what a system is supposed to do and what the code actually does — the class of bug generic scanners miss because they ha
+interaction-discipline :: >
+karpathy-skills :: "Behavioral guidelines derived from Andrej Karpathy's observations on LLM coding pitfalls. Think before coding, simplicity first, surgical changes, goal-driven 
+memory-governance :: >
+memory-save :: >
+paper-assets :: >
+paper-format :: >
+paper-polish :: "学术论文英文润色助手，按学术写作标准逐段审查语法、用词、语态与逻辑衔接，输出修改建议与润色后的文本。当用户请求论文润色、语法检查、或提交英文论文片段寻求改进，例如说“帮我润色这段英文”、“这段论文语法有没有问题”、“改成学术英语”，或提及paper polishing、academic writing、manuscr
+paper-structure :: "按 CVPR、ICCV、NeurIPS、ICML、ACL、ICLR 等顶级会议惯例撰写、排版与呈现科研论文的结构化指南。覆盖全流程：分章节起草、图表设计、LaTeX 排版、叙事逻辑与投稿前打磨。适用于撰写、修改或将手稿排版成 camera-ready 或预印本 PDF。"
+paper-topic-select :: |
+pdf :: "专业PDF解决方案。使用HTML+Paged.js创建PDF（学术论文、报告、文档）。使用Python处理现有PDF（读取、提取、合并、拆分、填写表单）。支持KaTeX数学公式、Mermaid图表、三线表、引用等学术元素。也适用于用户明确请求LaTeX（.tex）或原生LaTeX编译时使用。"
+pdf-translate :: |
+plan-code-column :: >
+plan-column :: |
+plan-inspire :: |
+plan-ppt :: >
+pproenca-clean-code-ts-react :: 在编写、审查或重构 TypeScript 或 React 代码以追求工匠精神时使用——涵盖命名、函数和组件形态、错误处理、数据建模、测试和抽象。将 Robert C. Martin 的 Clean Code 原则转化为现代 TS+React 语法（TS 5.x、React 19），提供一等公民级别的"何时不应应用"指导
+pproenca-drizzle-sqlite :: 编写、审查或重构针对SQLite的Drizzle ORM代码时使用此技能（better-sqlite3、libsql/Turso、bun:sqlite、Cloudflare D1、expo-sqlite、op-sqlite）。涵盖Schema定义（列模式、主键、外键、索引）、drizzle-kit迁移（generate
+pproenca-react-refactor :: React应用架构重构指南，涵盖组件架构、状态架构、Hook模式、组件拆分、耦合与内聚、数据流和重构安全。用于重构React代码库、审查PR的架构问题、拆分过大组件或改善模块边界。不覆盖React 19 API用法（见react技能）或性能优化（见react-optimise技能）。
+pproenca-refactor :: 基于 Martin Fowler 重构目录和 Clean Code 原则的代码重构最佳实践。适用于重构现有代码、改善代码结构、降低复杂度、消除代码臭味、或审查代码可维护性。触发关键词：提取方法、重命名、分解条件、降低耦合、提升可读性、重构、代码臭味。
+pproenca-same-results-less-code :: 在审查、重构或简化代码时使用此技能，目标是用更少、更清晰的代码行产生相同的行为——覆盖 linter 无法捕捉的判断盲区（重新发明、错误抽象框架、隐藏重复、派生状态、过程式重建、投机性泛化、过度防御、类型系统利用不足）。即使用户没有明确要求"简化"，但在审查代码、重构或问"有没有更短的写法？"时也应触发——此技能补充 
+pproenca-tdd :: 测试驱动开发（TDD）方法论和红-绿-重构工作流。适用于实践 TDD、先写测试再写代码、在实现前设计测试、或审查测试先行方法。触发关键词："先写测试"、"测试先行代码"、"红绿重构"、"测试驱动开发"、"TDD"。本技能不覆盖 Vitest 框架细节（请使用 vitest 技能）或 MSW API 模拟（请使用 msw
+pproenca-typescript-refactor :: TypeScript重构与现代化指南，来自高级专家视角。用于重构、审查或现代化TypeScript代码时确保类型安全、编译器性能和惯用模式。触发于涉及TypeScript类型架构、类型收窄、泛型、错误处理或迁移到现代TypeScript特性的任务。
+procedural-degradation-detector :: 检测面向过程退化模式：顺序式状态变异、裸数据+散落操作（Data Clumps）、模块间隐式状态依赖、缺少封装的批量操作、过长函数、重复代码块/组件克隆。识别 AI编码从面向对象/函数式退化为面向过程的典型迹象。触发词：面向过程退化、procedural degradation、数据类贫血模型、sequential m
+publish-zhihu :: |
+refactoring-harness :: web-system 系统性重构多Agent流水线。场景1诊断+生成重构文档(tech-debt-auditor+dead-code-sweeper+procedural-degradation-detector+schema-analyzer→Assessor产出refactoring-plan.md)→场景2执行重
+research-book :: 当对话中提到某本具体的书（书名、作者、观点出处待核实、"哪本书说过"、需要引用原文或书评观点）时触发。使用 douban-cli 查豆瓣书籍详情/评分/短评/书评，使用 weread 本地书库查已下载书籍的全文，做"原文+评论"的交叉核实。也用于验证"某观点是否出自某书"的考据任务。触发词：提到书名、查书、这本书讲了什
+research-kit :: |
+research-web :: |
+research-wechat :: Fetch and convert WeChat public account articles to clean Markdown. Use this skill when the user wants to save, clip, or convert WeChat articles (mp.weixin.qq.c
+research-zhihu-to-md :: Convert zhihu-creator articles detail JSON output to formatted Markdown files. Use this skill when the user mentions "zhihu-creator", "知乎文章转换", "导出知乎", "转换文章为md
+retro :: "Facilitate a structured sprint retrospective — what went well, what didn't, and prioritized action items with owners and deadlines. Use when running a retrospe
+review-grammar :: "Identify grammar, logical, and flow errors in text and suggest targeted fixes without rewriting the entire text. Use when proofreading content, checking writin
+review-humanize :: 去除文本中的 AI 生成痕迹，让文本读起来更自然、更像真人书写，同时严格保留事实、数据、归因与作者声音。检测并修复：夸大的象征与意义拔高、宣传性语言、模糊归因、破折号与粗体滥用、三段式、AI 高频词、否定式排比、客服腔与谄媚语气，以及中文特有的"的"字层叠、"进行+动词"、被字句堆叠、四字词排比、"随着……的发展"开头
+review-mermaid :: |
+review-paper :: "Evidence-grounded academic peer review across Originality, Methodology, Results, and Writing. Produces location-based issues, statistical checks, explicit evid
+review-quality-loop :: |
+review-refresh :: |
+schema-analyzer :: |
+shipping-artifacts :: "The durable documentation set that makes an AI-built (vibe-coded) app reviewable before shipping. A small core every app needs — architecture, user/permission 
+skill-creator :: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an e
+skill-eval :: 技能对比评测流水线。标准轮次固定选取 5 个 WorkBuddy 市场技能、1 个 GitHub skill、1 个 find-skill 推荐技能，并追加 1 个本地挑战者；统一场景实测、产物实证、judge 盲评、加权排名，产出 result.json + report.md 并渲染。触发词：技能评测、skill 
+skill-translator :: |
+skill-validator :: |
+soul-sync :: |
+spinoff :: >
+summarize-interview :: "Summarize a customer interview transcript into a structured template with JTBD, satisfaction signals, and action items. Use when processing interview recording
+systematic-debugging :: 必须在修复任何bug时使用该技能。无论是生产环境bug、测试失败、意外行为、性能问题、构建失败，还是用户报告的任何错误，都必须先加载此技能再开始修复。不要跳过此流程直接写修复代码——必须先找到根因再动手修复。触发关键词：修bug、debug、fix bug、修复、排障、故障排查、test failure、product
+tech-debt-auditor :: 通过 git 历史分析和代码信号扫描，量化技术债务的 ROI、识别需求变动热点、标注补丁来源、扫描 `as` 强转和 raw SQL 绕过。用于重构前的诊断阶段，回答"该重构什么、为什么、优先重构哪个"。触发词：技术债务分析、tech debt audit、git churn、需求变动热点、重构ROI、补丁追踪、as强
+token-auditor :: "审计最近的 agent 会话和 Magpie 用量，定位重复读取、失败循环、冗余上下文和提示词浪费；只生成待人工审核的 token 优化报告，不修改代码、技能、配置或任务状态。"
+universal-translator :: |
+web-clone :: >
+web-reverse-engineering :: |
+worker-cli-consumer :: |
+write-arch-doc :: Design scalable, pragmatic software systems and produce implementation-ready architecture documents. Use this skill whenever the user asks for system design, ar
+write-course-column :: >
+write-lecture :: >
+write-lecture-notes :: >
+write-meeting-notes :: >
+write-movie-commentary :: >
+write-movie-review :: >
+write-paper :: >
+write-popular-science :: |
+write-pro-review :: >
+write-read-notes :: >
+write-speech :: >
+write-tech-tutorial :: |
+write-travel-primer :: >
+write-wechat-culture :: >
+write-wechat-viral :: "微信公众号文章写作助手，帮你写出高打开率、高转发率的爆款文章。掌握标题党技巧、排版规范、引流CTA设计，并适配专业、情感、干货、娱乐等不同公众号调性。当用户提到写公众号、微信推文、公众号标题、公众号排版、引流文案、爆款文章、10万+，或直接说“帮我写一篇推文”、“公众号怎么写能火”、“帮我起个标题”时触发。"
+write-wiki-doc :: |
+write-zhihu-answer :: |
+write-zhihu-tech :: >
+writing-plans :: Use when you have a spec or requirements for a multi-step task, before touching code
+zhihu-cli :: Install and configure zhihu-creator-cli tool from GitHub. Use this skill when the user mentions "安装zhihu-creator", "zhihu-creator安装", "配置zhihu-cli", "初始化zhihu工具

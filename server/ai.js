@@ -4,6 +4,8 @@
  * 未配置或调用失败时降级为确定性关键词规则（mode=rule）。
  */
 
+import { splitSkillName } from "./skillname.js";
+
 export const KEYWORD_HINTS = {
   SEC01: ["云安全架构", "整体框架", "架构设计", "技术选型"],
   SEC02: ["云安全平台", "云安全态势", "检查项", "基线", "合规"],
@@ -72,7 +74,8 @@ ${dict}
 2. suggestions 里的 skill 必须是上面词典里的 id（形如 SK02 / BE01，不要填技能名称）；min 取 1-5；count 取 1-5；给出 3-8 条建议，按相关度从高到低排序。
 3. reason 用一句话说明为什么需要这个技能（引用项目描述中的依据）。
 4. 只输出项目真正需要的技能，不要凑数。
-5. 如果项目确实需要词典里没有的能力，放到 newSkills（最多 3 条）：name 为新技能名，cat 为类别，reason 说明依据；不要与词典已有技能重复，拿不准就留空数组。`;
+5. 如果项目确实需要词典里没有的能力，放到 newSkills（最多 3 条）：name 为新技能名，cat 为类别，reason 说明依据；不要与词典已有技能重复，拿不准就留空数组。
+6. 技能名只写一个具体技能、≤20 字：不要用括号、斜杠、逗号、顿号、分号、与/和 把多个技能拼在一起（如「Docker/Kubernetes」「云原生部署（K8s/Helm）」）；多项请拆成多条。CI/CD、C++ 这类固定写法除外。`;
 }
 
 function extractText(payload) {
@@ -134,12 +137,15 @@ export function normalizeNewSkills(parsed, skills) {
   const seen = new Set();
   for (const raw of list) {
     if (!raw || typeof raw !== "object") continue;
-    const name = String(raw.name || "").trim().slice(0, 40);
-    if (!name) continue;
-    const low = name.toLowerCase();
-    if (existing.has(low) || seen.has(low)) continue;
-    seen.add(low);
-    out.push({ name, cat: String(raw.cat || "通用能力").slice(0, 30), reason: String(raw.reason || "").slice(0, 200) });
+    const cat = String(raw.cat || "通用能力").slice(0, 30);
+    const reason = String(raw.reason || "").slice(0, 200);
+    // 技能名统一走 splitSkillName：拆分/截断拼接好的多个技能名
+    for (const name of splitSkillName(raw.name)) {
+      const low = name.toLowerCase();
+      if (existing.has(low) || seen.has(low)) continue;
+      seen.add(low);
+      out.push({ name, cat, reason });
+    }
   }
   return out.slice(0, 3);
 }

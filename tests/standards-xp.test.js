@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { levelOfScore, ensureStandards, dedupeSkills, mergeSkills, findSkillByName, sanitizeStandardized, needsStandardize } from "../server/standards.js";
+import { levelOfScore, ensureStandards, dedupeSkills, mergeSkills, findSkillByName, sanitizeStandardized, needsStandardize, splitSkillName, skillNameError } from "../server/standards.js";
 import { processScore, skillScore, recalcPerson, bossStats, killBoss, teamStrategy } from "../server/xp.js";
 
 test("standards: 分数化 5 级门槛 20/40/60/80", () => {
@@ -216,4 +216,40 @@ test("xp: teamStrategy 按组织树聚合（父节点含下级成员、depth、l
   assert.equal(out.teams[1].team, "平台研发组");
   assert.equal(out.teams[1].depth, 1);
   assert.equal(out.teams[1].members, 1);
+});
+
+test("standards: splitSkillName 把括号/斜杠/顿号/与 拼在一起的「技能」拆成单个短技能名", () => {
+  assert.deepEqual(splitSkillName("CI/CD与自动化工具（Jenkins/Ansible/Helm/Compose）"), ["CI/CD", "Jenkins", "Ansible", "Helm", "Compose"]);
+  assert.deepEqual(splitSkillName("Docker/Kubernetes"), ["Docker", "Kubernetes"]);
+  assert.deepEqual(splitSkillName("Python、Vue、Go"), ["Python", "Vue", "Go"]);
+  assert.deepEqual(splitSkillName("设计模式、微服务与大型重构"), ["设计模式", "微服务", "大型重构"]);
+  assert.deepEqual(splitSkillName("Nginx与网络诊断（postman/tcpdump/wireshark/TCP"), ["Nginx", "网络诊断", "postman", "tcpdump", "wireshark", "TCP"]);
+  // 合法缩写 / 单词保留
+  assert.deepEqual(splitSkillName("CI/CD"), ["CI/CD"]);
+  assert.deepEqual(splitSkillName("TCP/IP"), ["TCP/IP"]);
+  assert.deepEqual(splitSkillName("C++"), ["C++"]);
+  assert.deepEqual(splitSkillName("Node.js"), ["Node.js"]);
+  assert.deepEqual(splitSkillName("Spring Boot"), ["Spring Boot"]);
+  // 太长（且拆不出单个技能）丢弃，不截断
+  assert.deepEqual(splitSkillName("这一个技能名称实在是太长了已经超过二十个字了吧"), []);
+  // 不在白名单里的「大写/大写」也算分隔符（API/SDK 不是 CI/CD 这类固定缩写）
+  assert.deepEqual(splitSkillName("多云 API/SDK 对接"), ["多云 API", "SDK 对接"]);
+  assert.deepEqual(splitSkillName("OPA/Rego 策略规则开发"), ["OPA", "Rego 策略规则开发"]);
+});
+
+test("standards: skillNameError 拒绝括号/斜杠/逗号/顿号/与 拼接的技能名和超长名，放行单个短技能名", () => {
+  for (const bad of [
+    "Docker/Kubernetes",
+    "云原生部署（K8s/Helm）",
+    "设计模式、微服务",
+    "Jenkins, Ansible",
+    "数据库与 SQL 优化",
+    "这一个技能名称实在是太长了已经超过二十个字了吧",
+    "多云 API/SDK 对接",
+  ]) {
+    assert.ok(skillNameError(bad), `应拒绝：${bad}`);
+  }
+  for (const good of ["云安全平台", "CI/CD", "C++", "Node.js", "Spring Boot", "gRPC"]) {
+    assert.equal(skillNameError(good), "", `应放行：${good}`);
+  }
 });

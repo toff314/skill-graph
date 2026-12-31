@@ -252,3 +252,163 @@ export function onetRef(code, parts = {}) {
     url: `https://www.onetonline.org/link/summary/${code}`,
   };
 }
+
+/** 岗位 → O*NET-SOC 职业（静态 6 条） */
+export const ROLE_SOC = {
+  sec: "15-1212.00",
+  qa: "15-1253.00",
+  frontend: "15-1254.00",
+  backend: "15-1252.00",
+  ops: "15-1244.00",
+  pm: "15-1299.09",
+};
+
+/** 中文技能名 → O*NET 要素英文名（规则词表，命中后仍需 COE 确认） */
+export const ZH_ELEMENT = {
+  需求分析: ["Systems Analysis"],
+  技术方案: ["Technology Design"],
+  网络诊断: ["Troubleshooting"],
+  产品设计: ["Design"],
+  项目管理: ["Management of Personnel Resources"],
+};
+
+/** O*NET Level（0–7）→ 我方 L1–L5 */
+export function elementLevel(level) {
+  const n = Math.round(((Number(level) || 0) / 7) * 5);
+  return Math.min(5, Math.max(1, n));
+}
+
+/** 各表要素条数（概览页统计用） */
+export function onetTotals() {
+  const o = getOnet();
+  let skills = 0, knowledge = 0, tech = 0, tasks = 0;
+  for (const m of o.skills.values()) skills += m.size;
+  for (const m of o.knowledge.values()) knowledge += m.size;
+  for (const l of o.tech.values()) tech += l.length;
+  for (const l of o.tasks.values()) tasks += l.length;
+  return { occupations: o.occupations.size, skills, knowledge, tech, tasks };
+}
+
+/**
+ * 岗位基线：该岗位 SOC 的 O*NET 要素 → 我方 L 级 → 与 roleReqs 比对
+ * 返回 { soc: {code, title, description}, items, diffs }；roleId 不在 ROLE_SOC 返回 null
+ */
+export function roleBaseline(roleId, d) {
+  const soc = ROLE_SOC[roleId];
+  if (!soc) return null;
+  const o = getOnet();
+  const occ = o.occupations.get(soc) || { code: soc, title: "", description: "" };
+  const aligns = (d.onetAlign || []).filter((a) => a.soc === soc);
+  const reqs = new Map((d.roleReqs?.[roleId] || []).map(([sid, lv]) => [sid, lv]));
+  const names = new Map((d.skills || []).map((s) => [s.id, s.name]));
+  const byName = new Map();
+  for (const s of d.skills || []) {
+    for (const n of [s.name, ...(s.aliases || [])]) if (n) byName.set(String(n).toLowerCase(), s.id);
+  }
+  const ruleTech = new Set();
+  for (const t of o.tech.get(soc) || []) if (byName.has(String(t.name).toLowerCase())) ruleTech.add(t.name);
+
+  const items = [];
+  const addRows = (kind, element, meta) => {
+    const hits = aligns.filter((a) => a.kind === kind && a.element === element);
+    if (!hits.length) {
+      items.push({ kind, element, ...meta, skillId: null, skill: null, ours: -1, action: null });
+      return;
+    }
+    for (const a of hits) {
+      const cur = reqs.get(a.skillId);
+      const our = cur === undefined ? 0 : cur;
+      items.push({
+        kind, element, ...meta,
+        skillId: a.skillId,
+        skill: names.get(a.skillId) || a.skillId,
+        ours: cur === undefined ? -1 : cur,
+        action: our === 0 ? "add" : meta.baseline > our ? "raise" : "keep",
+      });
+    }
+  };
+
+  for (const kind of ["skill", "knowledge"]) {
+    const bucket = kind === "skill" ? o.skills : o.knowledge; // 缓存键是 skills（复数）
+    for (const [name, v] of bucket.get(soc) || new Map()) {
+      if (v.importance >= 3.5) {
+        addRows(kind, name, { importance: v.importance, level: v.level, hot: false, demand: false, baseline: elementLevel(v.level) });
+      }
+    }
+  }
+  for (const t of o.tech.get(soc) || []) {
+    if (!t.hot && !t.demand) continue;
+    const aligned = aligns.some((a) => a.kind === "tech" && a.element === t.name);
+    if (!aligned && !ruleTech.has(t.name)) continue;
+    addRows("tech", t.name, { importance: null, level: null, hot: !!t.hot, demand: !!t.demand, baseline: t.hot && t.demand ? 2 : 1 });
+  }
+  const diffMap = new Map();
+  for (const it of items) {
+    if (it.action !== "add" && it.action !== "raise") continue;
+    const cur = diffMap.get(it.skillId);
+    if (!cur || it.baseline > cur.baseline) diffMap.set(it.skillId, it);
+  }
+  return {
+    soc: { code: soc, title: occ.title, description: occ.description || "" },
+    items,
+    diffs: [...diffMap.values()], // 同一 skillId 多个要素对齐时取 baseline 最大的一条
+  };
+}
+
+/** 把 diffs 里被选中的技能合入 roleReqs（只升不降） */
+export function applyBaseline(reqs, diffs, skillIds) {
+  const out = (reqs || []).map(([sid, lv]) => [sid, lv]);
+  const want = new Set(skillIds || []);
+  const added = [];
+  const raised = [];
+  let skipped = 0;
+  for (const df of diffs) {
+    if (!want.has(df.skillId)) continue;
+    const i = out.findIndex(([sid]) => sid === df.skillId);
+    const cur = i === -1 ? 0 : out[i][1];
+    if (df.baseline <= cur) { skipped++; continue; }
+    if (i === -1) {
+      out.push([df.skillId, df.baseline]);
+      added.push({ skillId: df.skillId, skill: df.skill, from: 0, to: df.baseline });
+    } else {
+      out[i][1] = df.baseline;
+      raised.push({ skillId: df.skillId, skill: df.skill, from: cur, to: df.baseline });
+    }
+  }
+  return { reqs: out, added, raised, skipped };
+}
+
+/** 规则候选锚点：tech 同名（Workplace Example = 技能名/别名）+ 中文词表命中 */
+export function ruleAnchorCandidates(skills) {
+  const o = getOnet();
+  const byName = new Map();
+  for (const s of skills || []) {
+    for (const n of [s.name, ...(s.aliases || [])]) if (n) byName.set(String(n).toLowerCase(), s);
+  }
+  const out = [];
+  const seen = new Set();
+  const push = (c) => {
+    const k = [c.skillId, c.soc, c.element, c.kind].join("|");
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(c);
+  };
+  for (const soc of Object.values(ROLE_SOC)) {
+    const title = (o.occupations.get(soc) || {}).title || "";
+    for (const t of o.tech.get(soc) || []) {
+      const sk = byName.get(String(t.name).toLowerCase());
+      if (sk) push({ skillId: sk.id, skill: sk.name, soc, title, element: t.name, kind: "tech", hot: !!t.hot, demand: !!t.demand, source: "rule" });
+    }
+    for (const [zh, els] of Object.entries(ZH_ELEMENT)) {
+      const sk = byName.get(zh.toLowerCase());
+      if (!sk) continue;
+      for (const el of els) {
+        for (const kind of ["skill", "knowledge"]) {
+          const m = (kind === "skill" ? o.skills : o.knowledge).get(soc);
+          if (m && m.has(el)) push({ skillId: sk.id, skill: sk.name, soc, title, element: el, kind, hot: false, demand: false, source: "rule" });
+        }
+      }
+    }
+  }
+  return out;
+}

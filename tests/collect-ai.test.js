@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCollectedPrompt, sanitizeCollectedAnalysis, applyCollectedAnalysis, applyCollected, collectGitlab, gitlabApiBase, collectJixiao, jixiaoApiBase } from "../server/collect.js";
+import { buildCollectedPrompt, sanitizeCollectedAnalysis, applyCollectedAnalysis, applyCollected, collectGitlab, gitlabApiBase, collectJixiao, collectJixiaoViaBrowser, jixiaoApiBase } from "../server/collect.js";
 import { processScore } from "../server/xp.js";
 
 test("collect AI: prompt 带四类采集数据，要求固定 JSON", () => {
@@ -162,8 +162,61 @@ test("collect 绩效：applyCollected 写 person.jixiao 摘要 + 绩效证据；
   assert.equal(out.jixiao.matched, 1);
   assert.equal(person.jixiao.superior, "李四");
   assert.equal(person.jixiao.teamTotal, 5);
+  assert.equal(person.jixiao.myIndicators.length, 1, "完整指标（含内容）存进 person.jixiao 供绩效闭环页用");
+  assert.equal(person.jixiao.myIndicators[0].content, "负责资产台账");
+  assert.equal(person.jixiao.myIndicators[0].proportion, 30);
+  assert.equal(person.jixiao.superiorIndicators[0].title, "按时交付");
   assert.ok((person.skills.SK03.ev || []).some((e) => e.t === "绩效"));
   const p = buildCollectedPrompt({ jixiao: { periodName: "2026年度Q4绩效考核", myIndicators: [{ title: "CSPM 3.2 开发", content: "负责资产台账" }] } });
   assert.ok(p.includes("【绩效】"));
   assert.ok(p.includes("CSPM 3.2 开发"));
+});
+
+test("collect 绩效：collectJixiaoViaBrowser 走可信浏览器（CDP evaluate 页面内 fetch），结果与直连一致；出错也关浏览器", async () => {
+  const urls = [];
+  let closed = false;
+  const openPage = async (url) => {
+    assert.equal(url, "https://jixiao.example.com/");
+    return {
+      evaluate: async (expr) => {
+        const m = expr.match(/fetch\("([^"]+)"/);
+        const u = m ? m[1] : "";
+        urls.push(u);
+        let data = null;
+        if (u.includes("/person/my-review-periods")) data = [{ id: 83, name: "2026年度Q4绩效考核", status: "Ongoing" }];
+        else if (u.includes("/person/my-review-participant"))
+          data = {
+            name: "张三",
+            sold: { encodeId: "rid1", encodeSuperiorId: "sid1", superiorName: "李四", unitFullName: "平台研发组", status: "SelfReview", statusLabel: "自评中" },
+          };
+        else if (u.includes("/person/my-solid-participant-detail"))
+          data = { workResult: [{ title: "CSPM 3.2 开发", content: "负责资产台账", proportion: 30 }], processManagement: [] };
+        else if (u.includes("/person/my-super-indicator")) data = { staff: { name: "李四" }, superIndicators: [{ title: "按时交付", content: "" }] };
+        else if (u.includes("/person/my-team-member")) data = { total: 5, items: [] };
+        return JSON.stringify({ status: 200, text: JSON.stringify({ code: "0", data }) });
+      },
+      close: () => {
+        closed = true;
+      },
+    };
+  };
+  const out = await collectJixiaoViaBrowser("tok", "https://jixiao.example.com/", { openPage });
+  assert.equal(urls[0], "https://jixiao.example.com/api/performance/person/my-review-periods?status=MakingIndicators,Ongoing");
+  assert.equal(out.period, 83);
+  assert.equal(out.periodName, "2026年度Q4绩效考核");
+  assert.equal(out.myIndicators.length, 1);
+  assert.equal(out.myIndicators[0].content, "负责资产台账");
+  assert.equal(out.superiorIndicators.length, 1);
+  assert.equal(out.teamTotal, 5);
+  assert.equal(closed, true, "用完关掉浏览器");
+
+  let closed2 = false;
+  await assert.rejects(
+    () =>
+      collectJixiaoViaBrowser("tok", "https://jixiao.example.com/", {
+        openPage: async () => ({ evaluate: async () => JSON.stringify({ status: 401, text: "unauthorized" }), close: () => (closed2 = true) }),
+      }),
+    /HTTP 401/
+  );
+  assert.equal(closed2, true, "失败也要关浏览器");
 });

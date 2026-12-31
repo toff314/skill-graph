@@ -1,0 +1,203 @@
+STDOUT:
+237
+---
+name: write-paper
+description: >
+  问渠论文多Agent流水线（参考 write-zhihu-tech 架构）。P1主编(当前会话)执行 P0 选题论证 + P1 结构契约 + P2 文献调研
+  并全程调度；P3 分章起草 / P4 润色 / P5 同行评审派独立子会话（评审每轮全新、只读产物）；REVISE 用 task_id 定点修复，
+  回流 ≤3 轮。消费 paper-structure（结构契约）、paper-polish（润色）、review-paper（评审）、
+  paper-format（GB/T 排版与封面/目录/页码）、paper-assets（方法图/代码实证/公式）、form-docx（Word 生成）。
+  P2 文献调研走三渠道：websearch 网络核验 + papers 系统 + 站内已发表论文解析。适用于学位论文（大论文）、
+  期刊/会议论文（小论文）、研究报告与大作业。关键词：写论文、学位论文、毕业论文、小论文、课程论文、研究报告、大作业、论文流水线、
+  paper pipeline、thesis、开题、选题、IMRaD、论文评审。
+---
+
+# write-paper · 论文多Agent流水线
+
+## 核心架构
+
+```text
+P1 主编（当前会话）— 执行 P0/P1/P2 + 全程调度
+    │
+    │  阶段1（本会话，共享上下文是写作资产）：
+    │    P0 选题论证 → P1 结构契约 → P2 文献调研（≥8 轮搜索）
+    │
+    │  阶段2（派发写手子会话）：
+    │    P3 分章起草（每批 2–3 章并行）→ P4 润色
+    │
+    │  阶段3（评审子会话，每轮全新，禁止 task_id 复用）：
+    │    P5 同行评审（Originality / Methodology / Results / Writing 四维）→ review.json
+    │
+    │  REVISE 回流（≤3 轮）：task_id 恢复写手定点修复 → 全新评审复审
+    │
+    └─ 阶段4（本会话 + form-docx 技能）：P6 排版交付 + 机器校验
+```
+
+设计动机与 write-zhihu-tech 相同：P0–P2 共享上下文是写手资产；P3–P5 必须隔离，评审同会话会退化成橡皮图章。
+
+## 类型路由（先判类型，全流程规则不同）
+
+| 类型 | 触发 | 结构契约 | 交付版式 |
+|------|------|---------|---------|
+| 大论文（学位论文） | 博士/硕士学位论文 | GB/T 7713.1 五部分 + 章节约 | 封面（标题/姓名/专业/学校/学号/日期）+ 原创性声明 + 中英文摘要 + **目录** + 前置罗马页码/正文阿拉伯页码 |
+| 小论文（期刊/会议） | 有目标 venue | paper-structure structure_contract + IMRaD | venue 模板（无模板时：封面 + 目录 + 页码，署名行姓名/学号）；图题下、表题上 |
+| 研究报告 / 大作业（实证型） | 校内提交、含实验/计算/数据 | 简化 IMRaD（引言/方法/结果/讨论/结论） | **封面（标题/姓名/学号/专业/学校/日期）+ 目录 + 分节页码** + 标题下署名行（姓名、学号） |
+| 理论/政论型课程论文 | 校内提交、以文本阐释与观点论证为主（思政课论文、读书报告、文献评论、课程论文） | **论证五段**（引言—理论阐释—经验/案例分析—讨论—结语），每部分必须在 outline.md 中给出核心论点与支撑安排 | 同研究报告版式：**封面 + 目录 + 分节页码 + 署名行**；课程另有格式要求（字体/字号/行距/脚注）时**课程要求优先于 paper-format 默认值**，并把差异写进 outline.md 的「格式契约」节 |
+
+结构、编号、封面、目录、页码细则一律查 paper-format 技能，禁止凭记忆写格式。
+
+## 铁律
+
+1. P1 定稿结构契约（outline.md）后，P3 写手不得私自增删章节；确需调整的回流给主编改契约。
+2. P3/P4 写手必须在独立子会话；P5 评审每轮全新子会话、只读产物，不接触写手推理。
+3. P5 四维评审缺一不可，任何 🔴 Major 问题未修复不得 PASS；评审标准按目标 venue 校准（无 venue 按学科顶刊）。
+4. **所有类型交付必有：封面页（单独一页）+ 目录页（单独一页）+ 分节页码**（封面无页码、目录罗马数字、正文阿拉伯数字从 1 起）；小论文/报告/大作业另加标题下署名行（姓名、学号）。缺任一项 P5 判 hard_failure。
+5. 参考文献只允一种体系（理工默认 GB/T 7714 顺序编码制），全文一致；顺序编码不得跳号、重号，入表必被引。
+6. 公式正斜体、图表编号一致性、摘要第三人称，为 P6 机器校验硬项。
+7. 姓名敏感：草稿一律占位符（姓名/学号留空待用户填）；交付前跑 write-zhihu-tech 的 `scripts/scan_names.py`。
+8. 承诺-交付一致：大纲承诺的实验/对比/消融，正文必须兑现，否则改大纲。
+9. **研究 apparatus 标配（P1 定契约时就必须排进 outline，P5 缺任一类即 hard_failure）**：研究报告/大作业按「完整 IMRaD（引言/方法/结果/讨论/结论）+ 图≥3（方法图 + 数据图，mermaid→PNG 或 ECharts，禁止 ASCII 字符画）+ 表≥3（三线表）+ 公式≥3（OMML 优先，变量斜体）+ 可跑 labs≥1（out.log 支撑正文每个「实测」数字，check_labs.py 通过）+ 正文 ≥10 页」对标。深度对标物：同课程/同类型已交付报告（如问库内既有实践报告），不许以「挪改原文」代替重构——公式推导、定量分析、代码实证必须从素材重新生产。生产规范一律读 paper-assets，禁止凭记忆。
+10. **理论/政论型课程论文的等价 apparatus（与铁律 9 同级 hard_failure，阈值不因「文科」缩水）**：按论证五段对标——
+    - **引文核验 ≥8 处**：正文引述课程文献原文 ≥8 处，每处带出处（篇名/日期/出处页码或节次），且逐字可回查——evidence/ 目录必须存原文全文存档，P6 用 `check_quotes.py`（或 grep 双向核对）验证「正文引文 ⊆ 原文」，一条对不上即 hard_failure。**禁止凭记忆引述、禁止改写后仍加引号**；转述不加引号并明确标注「大意为」。
+    - **表 ≥3（三线表）**：典型配置——①文献结构梳理表；②核心概念/框架映射表（原文概念 ↔ 当代场景 ↔ 作者经验）；③素材对照表（一手素材编号 ↔ 正文论点）。表是政论文的「数据图」，必须有且编号被正文引用。
+    - **图 ≥2（框架图）**：mermaid→PNG，禁止 ASCII 字符画。典型配置——①文献论证结构图；②分析框架图（理论 → 场景 → 案例的映射关系）。政论文不硬求数据图，但框架图承担同样的「让读者 10 秒看懂」职责，质量标准不降。
+    - **evidence ≥1 组**：evidence/ 目录必须包含 ①课程文献原文全文存档（抓取来源+日期）；②作者一手素材清单（每条带编号，正文引用时写「（evidence-E2）」式锚点）——等价于实证型的 out.log：正文每个「我观察到」「据我经验」都要能回指一手素材，无锚点的自我经验陈述是空话，P5 判 Major。
+    - **正文 ≥10 页**：与铁律 9 同一标准，按课程字数要求折算（5000 字 ≈ 9 页 + 封面目录 ≥ 10 页，达标）；字数不足时砍修饰不砍论证链。
+    - **正文零元话语（政论型专属 hard_failure）**：论文正文**不得出现对课程/考核/作业要求的解读性字眼**——如「课程要求」「课程要求论文」「本课程要求」「课程考核」「作业要求」「大作业」「课程论文定位」「分数/评分/成绩」「请结合……」等；「结合自身实际」可作为章节标题的通用表述保留，但不得写成「课程要求结合自身实际」式的元叙述。写作视角是「我在论证一个问题」，不是「我在完成一份作业」。P5 评审须 grep `课程要求|本课程|课程考核|作业要求|课程论文|大作业` 正文命中即 hard_failure。
+    - **豁免声明必须在 P0 完成**：topic.md 显式写「类型判定」节（政论型豁免公式/labs、列出等价物），P1 把等价 apparatus 排进 outline 槽位，P5/P6 按政论文清单校准。**禁止静默豁免**——P0 没写判定节的，P5 直接 hard_failure。
+    - **课程格式 > 技能默认**：课程指定字体/字号/行距/脚注规则（如「宋体小四单倍行距、脚注每页重编」）时，逐条写进 outline.md「格式契约」节并进 P6 机器校验；paper-format 的默认值让位于课程要求，但封面/目录/分节页码三项铁律 4 的硬门禁不减。
+11. **引用反幻觉（P2/P3/P6 三处生效，借鉴 claim-ledger 实践）**：禁止凭记忆生成参考文献——refs.bib 中每条必须经 P2 渠道核验（网络交叉 ≥2 源，或用户提供的 fixtures/文献清单）；核验不过的线索一律写 `[CITATION NEEDED]` 占位，**不得入 refs.bib、不得带编号出现在正文**。正文每个实质性数字、结论、因果断言必须可回指锚点（文献 [n] / evidence-E# / labs out.log），无法回指的改为弱化表述或删除；P6 机器校验逐条抽查，抽查不过即 hard_failure。
+12. **段落级写作方法论（P3 写手必读）**：一段只承载一个信息点，段首第一句是该段论点句；每章成稿后做一次 reverse outlining（逐段写回一句话提纲，与 outline.md 对应论点核对映射），映射不上或一段双论点的段落就地拆并。
+13. **断点状态与降级路径（借鉴跨会话断点续跑实践）**：每完成一个阶段（P0–P6）立即更新任务目录下 `state.json`（{stage, done:[产物], next, notes}），任何会话中断后可从 state.json 恢复续跑，不重做已完成阶段。**子会话工具不可用时**（如 task 工具被禁用）：P3/P4/P5 由主编在本会话以「全新隔离上下文」纪律代行——P3/P4 先只读契约与素材、写作时不回看自己的调度推理，P5 评审只读产物文件并显式声明「评审视角」，并在 writer_notes.md / review.json 顶部标注 `DEGRADED: no-subagent`，供 P6 与用户知悉架构红利未全额兑现。**DEGRADED 标注只进 writer_notes.md / review.json，严禁写进 final.md / paper.md / chapter-*.md / checklist.json 等交付物与校验产物**（评审证据在 run-notes 与 review.json，交付物保持干净）。
+
+## 执行流程
+
+### Step 1: P0 选题论证（本会话）
+
+产出 `topic.md`：研究问题一句话、创新性论证（与近 3 年工作的差异）、可行性（数据/算力/周期）、风险与退路、目标类型与 venue。选题不过（创新点空泛或不可行）就不进入 P1，直接向用户说明。
+
+### Step 2: P1 结构契约（本会话）
+
+产出 `outline.md` + `structure.json`：
+
+- 大论文：按 GB/T 7713.1 五部分展开到 3 级标题，每章标注：核心论点、支撑实验/文献、预估页数；绪论编号 0。
+- 小论文：按 paper-structure 的 narrative 契约展开 IMRaD + 页数预算（读 `<SKILLS_ROOT>/paper-structure/references/structure_contract.md`）。SKILLS_ROOT = 本技能父级 skills 目录（如 /root/.config/opencode/skills），派发子会话前用绝对路径替换所有占位。
+- 每个图/表/公式在契约里预留编号槽位（图 X、表 Y、式(Z)）。
+
+### Step 3: P2 文献调研（三渠道，≥8 轮独立搜索）
+
+产出 `research.md` + `refs.bib`（GB/T 7714 格式预录入）+ `coverage.json`。要求：近 5 年文献占主导；投期刊则引该刊文献；每章至少 3 篇可支撑文献。GB/T 7714 著录类型硬规则：期刊 [J]、会议 [C]//（含论文集名与页码）、学位论文 [D]（类型词首字母大写为「学位论文」语境，著录须含 城市: 授予单位, 年；英文条目 "M.S. thesis"/"Ph.D. dissertation" 规范大小写并补授予单位）、arXiv 预印本一律标 [EB/OL]（含 URL 与引用日期）**不得标 [J]**。
+
+**三渠道缺一不可**：
+
+1. **网络核验**：`tools/web-search-cli/agent-harness/cli-anything-websearch search -q "<query1>,<query2>" -c 5 -j`（需 BRAVE_API_KEY/TAVILY_API_KEY 与代理）。每条参考文献必须交叉 ≥2 个独立来源（出版社页/ACM/arXiv/官方库）后才可入表；作者、年份、卷期页逐项核对，发现原稿错误直接更正并记录。
+2. **papers 系统**：`/home/yuanwu/papers/output/`（`search/` 主题检索快照、`daily/` 日报、`papers/<id>/paper.json`），以及 askfount `qu_sources`（module="paper"）。用于找同主题近作、评测方法与基线，线索写进 research.md 的「补充线索」，不强行塞入正文。
+3. **站内已发表论文解析**：askfount `contents` 表中已发布的论文精读/解析类文章（标题含「论文/精读/MRAD/结构」等），作为结构范式与写作口径参考；引用时注明文章 slug。
+
+三渠道都走不通的线索：按铁律 11 写 `[CITATION NEEDED]`，coverage.json 记录 {claim, status:"unverified"}，绝不硬凑一条参考文献。coverage.json 必须含 `channels` 字段逐渠道留痕（如 `"web_verification": "ok | replaced-by-fixtures（原因）| unavailable（原因）"`）——渠道不可用时写明原因，不得静默省略。
+
+### Step 4: P3/P4 派发写手
+
+同一消息并行派发（每批 ≤3 章）：
+
+```python
+task(
+    subagent_type="general",
+    description="P3写手: <论文> 第X-Y章",
+    prompt="""你是 paper_writer 子 Agent。用 Read 读取（绝对路径）：
+- <WRITE_PAPER_ROOT>/SKILL.md（本流水线铁律；WRITE_PAPER_ROOT = 本技能安装目录的绝对路径，派发前用 pwd/realpath 解析，禁止照抄相对前缀）
+- <SKILLS_ROOT>/paper-format/SKILL.md（格式硬规则）
+- <SKILLS_ROOT>/paper-assets/SKILL.md（方法图/代码清单/labs/公式生产规范）
+- <SKILLS_ROOT>/paper-structure/references/structure_contract.md（叙事契约）
+- <任务目录>/topic.md、outline.md、research.md、refs.bib
+任务目录：<任务目录>/
+写作纪律（铁律 12）：一段一个信息点，段首第一句是论点句；每章成稿后做 reverse outlining（逐段一句话提纲对照 outline.md 论点，映射不上的段落拆并）。引用纪律（铁律 11）：正文断言必须带锚点（[n] / evidence-E# / labs），无锚点断言弱化或删除；禁止凭记忆补参考文献，缺引用写 [CITATION NEEDED]。
+产出 chapter-XX.md 与 assets/（方法图、代码清单、labs、公式），英文论文先出中文底稿再按 paper-polish 规则转写，禁止中英混排。""")
+```
+
+P4 润色：逐章过 paper-polish 五维（语法/用词/语态/逻辑衔接/句式），中文论文过 review-grammar；改动最小化，产出 `polished.md` 与 `writer_notes.md`（显式标注刻意取舍）。
+
+### Step 5: P5 评审（全新子会话）
+
+评审必须同时看**文字与代码**：只审文字不审代码，数字矛盾与证据缺失无法发现。
+
+```python
+task(
+    subagent_type="general",
+    description="P5评审: <论文> 第N轮",
+    prompt="""你是 paper_reviewer 子 Agent，全新会话。用 Read 读取：
+- <SKILLS_ROOT>/review-paper/SKILL.md（四维评审规范与输出格式）
+- <SKILLS_ROOT>/paper-format/SKILL.md（格式审查依据）
+- <SKILLS_ROOT>/paper-assets/SKILL.md（代码↔正文对账、公式斜体、图表编号硬门禁）
+- <任务目录>/outline.md、research.md、polished.md、writer_notes.md、assets/、labs/
+按 Overall Assessment + 四维评分 + Major/Minor 清单 + 优先级表输出 review.json（PASS / REVISE / REJECT），
+硬门禁：封面页（单独一页、字段齐全、无页码）、目录页（单独一页、条目与标题 1:1）、分节页码（目录罗马/正文阿拉伯从 1）三项缺一即 hard_failure；
+代码数字与正文不一致、`check_labs.py` 失败、公式变量斜体抽查不过、表非三线表、**方法/架构图用 ASCII 字符画或缺失源文件** → hard_failure。
+类型校准：先读 topic.md 的「类型判定」节——
+- 实证型（铁律 9）：按上述默认清单审。
+- 理论/政论型（铁律 10）：改按等价清单审 hard_failure——引文逐字核验不过（正文引文在 evidence/ 原文存档中 grep 不命中）、表 <3 或非三线表、图 <2 或 ASCII 字符画/缺源文件、evidence/ 缺原文存档或一手素材清单、正文出现无 evidence 锚点的自我经验陈述（Major）、正文 <10 页、P0 缺「类型判定」节 → 均为 hard_failure；同时检查课程格式契约（outline.md「格式契约」节）逐条落实。**正文零元话语检查**：grep 正文含「课程要求|本课程|课程考核|作业要求|课程论文|大作业|评分|成绩」任一词即 hard_failure（详见铁律 10「正文零元话语」条）；「结合自身实际」作章节标题可接受，作「课程要求结合…」式元叙述不接受。
+引用反幻觉抽查（铁律 11，全类型必做）：从正文抽 ≥5 个实质性数字/结论断言，逐一验证可回指锚点（文献 [n] 且该条在 refs.bib 中经核验 / evidence-E# / labs out.log）；任一断言无锚点或锚点悬空（[n] 指向未核验条目）→ Major；refs.bib 出现 [CITATION NEEDED] 或凭记忆生成的条目 → hard_failure。
+读者盲测（PASS 前最后一项）：以「第一次读这篇论文的目标读者」视角通读全文（不看 outline/research），10 秒内能否从目录看懂论文要回答什么问题、每章回答什么；找出一处读不懂/需要回翻的段落 → 记 Minor 并给出改法，找出 ≥3 处 → REVISE。
+"""")
+```
+
+### Step 6: 回流与定稿
+
+| status | 动作 |
+|--------|------|
+| PASS | Step 7 |
+| REVISE | task_id 恢复写手定点修复 review.json 的 required_fixes → 回 Step 5 派全新评审 |
+| REJECT 或满 3 轮 | 停止，向用户上报 |
+
+### Step 7: P6 排版交付
+
+- 调 paper-format 定版式，调 form-docx 技能生成 Word，**所有类型统一三节结构**：封面节（无页码）+ 目录节（罗马页脚）+ 正文节（阿拉伯页脚从 1 起）；目录用 TOC 域或静态条目（与标题 1:1）；小论文/报告/大作业正文标题下补署名行（姓名/学号）。
+- 机器校验（全部通过才算交付）：
+  - `python3 <SKILLS_ROOT>/write-zhihu-tech/scripts/scan_names.py <final.md>` → 退出码 0
+  - 铁律 9 apparatus 清点（实证型）：图≥3 / 表≥3 / 公式≥3 / labs≥1（out.log 存在且与正文数字一致）/ 正文页数 ≥10
+  - 铁律 10 apparatus 清点（理论/政论型，按 topic.md 类型判定选择）：引文 ≥8 处逐字可回查（`check_quotes.py`：正文引文 ⊆ evidence/ 原文存档，一条不命中即 fail）/ 表≥3 三线表 / 图≥2 真实 PNG 且非 ASCII / evidence/ 含原文存档 + 一手素材清单（每条带编号且被正文引用）/ 正文页数 ≥10 / outline.md 有「格式契约」节且课程格式逐条落实
+  - 图表编号与正文引用一一对应（脚本或 grep 双向核对）；图 1–N 均为真实图片（PNG/SVG），无 ASCII 字符画
+  - 参考文献编号一致性硬门禁：`python3 <WRITE_PAPER_ROOT>/scripts/check_refs.py <任务目录>` 退出码 0（编号连续 1..N、正文无幽灵引用、无未标注「未引用」的孤儿条目、refs.bib 条目数 ≥ 文献表条目数）——跨产物（正文/refs.bib/structure.json）编号漂移即 fail，不接受人工目测
+  - 铁律 11 引用反幻觉终检：refs.bib 无 [CITATION NEEDED]、无未核验条目；正文无悬空 [n]（每个 [n] 可回指 refs.bib 且该条目在 P2 有核验记录）；coverage.json 中 unverified 的 claim 在正文均已弱化或删除
+  - 所有类型：封面节存在且无页码、目录条目数 == 正文标题数、目录罗马页码、正文阿拉伯页码从 1 起（四项目检 + checklist.json）
+- `./scripts/render`（form-docx 技能）转 PDF 目检；无渲染器时在交付说明中显式注明「视觉 QA 已跳过」。
+
+## 文件存储规范
+
+```text
+<任务目录>/（web-system/data/local/papers/YYYYMMDD-<slug>/）
+├── topic.md / rubric.json        # P0（理论/政论型必须含「类型判定」节）
+├── outline.md / structure.json   # P1（政论型必须含「格式契约」节）
+├── research.md / refs.bib / coverage.json   # P2（三渠道）
+├── chapter-XX.md / polished.md / writer_notes.md   # P3/P4
+├── assets/                       # 方法图/代码清单/labs/公式/audit.md（paper-assets）
+├── evidence/                     # 政论型：课程文献原文全文存档 + 一手素材清单（编号锚点）
+├── code/                         # 代码包（解压）与 code_audit.md
+├── review.md / review.json       # P5（每轮一份，review-N.json）
+├── final.md                      # 定稿
+├── checklist.json                # P6 机器校验结果
+└── thesis.docx / paper.docx（+ render-preview/ PDF/PNG）
+```
+
+## 机器可判定链路
+
+| 阶段 | 产物 | 用途 |
+|------|------|------|
+| P0 | topic.md | 选题是否进入写作 |
+| P1 | structure.json | 章节/图表槽位契约 |
+| P2 | coverage.json | 搜索轮次与文献覆盖 |
+| P5 | review.json | PASS / REVISE / REJECT + 修复清单 |
+| P6 | checklist.json | 格式硬项与机器校验结果 |
+
+## 关联技能
+
+- 结构与会议惯例：paper-structure；润色：paper-polish；评审：review-paper
+- 资产生产与代码对账：paper-assets；格式与版式：paper-format；Word 生成：form-docx
+- 轮次纪律与上下文隔离范式：write-zhihu-tech
+
+## 附：铁律 10 的落地记录（2026-11-19）
+
+- 新增类型路由第 4 行（理论/政论型课程论文：论证五段 + 课程格式优先）；铁律 10 七条（引文≥8 逐字回查 / 表≥3 / 图≥2 / evidence≥1 组 / 正文≥10 页 / P0 豁免声明必填 / 课程格式>默认）；P5 评审按 topic.md「类型判定」分流校准；P6 双清单机器校验；存储规范加 evidence/。
+- `scripts/check_quotes.py` 已实测：引文提取（三对引号、≥8 汉字、去重）、归一化匹配（空白/引号/全半角/省略号兼容，**不容忍改写**）。真引文 11/11 PASS（exit 0）；改写后加引号的句子正确 FAIL（exit 1）。
+- P2 补充：政论文献获取优先**官网转载链**（政府部委官网/求是网/共产党员网/人民网），注意甄别「讲话本体」与「解读文章」（例：《群众路线是党的生命线和根本工作路线》是 2013-06-18 讲话，尹汉宁《红旗文稿》同名文是解读，引语只能出自前者）。原文存档必须注明抓取来源与日期，存入 evidence/。
+

@@ -1,0 +1,43 @@
+STDOUT:
+meta: {"id": "qianxin", "name": "奇安信", "org": "", "unitShort": "", "period": "", "updated": "2026-12-29", "note": "", "version": "2.0.0", "tenant": "<dict 2>", "evidenceSources": "<list 0>", "gradeBands": "<list 3>", "gradeNote": "按《安全任职资格与评级表》A/B/C ↔ P4/P3/P2；与 L1–L5 的映射为草案，需 COE 确认", "gradeStandards": "<dict 7>"}
+
+people:
+ - p1 袁兀 后端开发 P3 T7 云安全管理事业部 skills: 61 keys: ['id', 'name', 'role', 'title', 'load', 'gradeP', 'gradeT', 'unit', 'orgId', 'email', 'repo', 'jixiaoAuth', 'projects', 'scoreHistory', 'resume', 'creds', 'tengyun', 'wiki', 'jira', 'collect', 'gitlab', 'jixiao']
+ - p2 张伟 安全研究 P2+ T5 云安全管理事业部 skills: 39 keys: ['id', 'name', 'role', 'title', 'load', 'gradeP', 'gradeT', 'unit', 'orgId', 'email', 'repo', 'jixiaoAuth', 'projects', 'creds', 'wiki', 'gitlab', 'jira', 'scoreHistory', 'collect']
+ - p3 郭贤 测试 P2+ T5 云安全管理事业部 skills: 18 keys: ['id', 'name', 'role', 'title', 'load', 'gradeP', 'gradeT', 'unit', 'orgId', 'email', 'repo', 'jixiaoAuth', 'projects', 'creds', 'wiki', 'gitlab', 'jira', 'scoreHistory', 'collect']
+ - p4 曹清华 运维/交付 P3- T6 云安全管理事业部 skills: 20 keys: ['id', 'name', 'role', 'title', 'load', 'gradeP', 'gradeT', 'unit', 'orgId', 'email', 'repo', 'jixiaoAuth', 'projects', 'scoreHistory', 'resume']
+
+people[0] keys: ['id', 'name', 'role', 'title', 'load', 'gradeP', 'gradeT', 'unit', 'orgId', 'email', 'repo', 'jixiaoAuth', 'skills', 'projects', 'scoreHistory', 'resume', 'creds', 'tengyun', 'wiki', 'jira', 'collect', 'gitlab', 'jixiao']
+people[1] keys: ['id', 'name', 'role', 'title', 'load', 'gradeP', 'gradeT', 'unit', 'orgId', 'email', 'repo', 'jixiaoAuth', 'skills', 'projects', 'creds', 'wiki', 'gitlab', 'jira', 'scoreHistory', 'collect']
+p1 袁兀 skill ids: ['SK01', 'SK03', 'SK04', 'SK05', 'SK08', 'SK09', 'SK10', 'SK11', 'SK16', 'SK18', 'SK19', 'SK20', 'SK21', 'SK22', 'SK23', 'SK24', 'SK25', 'SK26', 'SK27', 'SK28'] n= 61
+p2 张伟 skill ids: ['SK05', 'SK09', 'SK16', 'SK21', 'SK22', 'SK24', 'SK27', 'SK28', 'SK31', 'SK03', 'SK32', 'SK33', 'SK34', 'SK35', 'SK36', 'SK19', 'SK38', 'SK39', 'SK37', 'SK41'] n= 39
+p3 郭贤 skill ids: ['SK21', 'SK22', 'SK31', 'SK40', 'SK24', 'SK18', 'SK38', 'SK23', 'SK37', 'SK41', 'SK42', 'SK57', 'SK58', 'SK59', 'SK60', 'SK61', 'SK62', 'SK44'] n= 18
+p4 曹清华 skill ids: ['SK01', 'SK03', 'SK04', 'SK05', 'SK09', 'SK18', 'SK23', 'SK30', 'SK32', 'SK36', 'SK41', 'SK44', 'SK48', 'SK52', 'SK53', 'SK57', 'SK62', 'SK63', 'SK64', 'SK65'] n= 20
+
+roles: [{"id": "sec", "name": "安全研究"}, {"id": "qa", "name": "测试"}, {"id": "frontend", "name": "前端开发"}, {"id": "backend", "name": "后端开发"}, {"id": "ops", "name": "运维/交付"}, {"id": "pm", "name": "产品/项目管理"}]
+roleReqs: {}
+
+projects:
+ - P-NEW1 CSPM 3.2.0 进行中 need: 16 team: ['p1', 'p2'] ['id', 'name', 'status', 'description', 'need', 'team', 'createdAt']
+
+jds count: 15
+  jd: None   skills: 0 ['jobId', 'title', 'company', 'city', 'salary', 'experience', 'degree', 'skills', 'description', 'url', 'fetchedAt']
+  jd: None   skills: 0 ['jobId', 'title', 'company', 'city', 'salary', 'experience', 'degree', 'skills', 'description', 'url', 'fetchedAt']
+  jd: None   skills: 0 ['jobId', 'title', 'company', 'city', 'salary', 'experience', 'degree', 'skills', 'description', 'url', 'fetchedAt']
+  jd: None   skills: 0 ['jobId', 'title', 'company', 'city', 'salary', 'experience', 'degree', 'skills', 'description', 'url', 'fetchedAt']
+  jd: None   skills: 0 ['jobId', 'title', 'company', 'city', 'salary', 'experience', 'degree', 'skills', 'description', 'url', 'fetchedAt']
+
+skillCandidates: [{"id": "SCmy9usyaa", "name": "Neo4j", "cat": "后端", "reason": "项目数据层使用 Neo4j，且明确要求 Neo4j 的数据建模、迁移和查询优化能力。", "source": "项目 AI 拆解：CSPM 3.2.0", "status": "pending", "createdAt": "2026-12-30"}, {"id": "SCmy9uszj9s1", "name": "OPA", "cat": "云安全", "reason": "平台策略规则使用 OPA Rego 引擎，并要求成员具备安全合规基线与策略规则编写能力。", "source": "项目 AI 拆解：CSPM 3.2.0", "status": "pending", "createdAt": "2026-12-30"}, {"id": "SCmy9uszj9s2", "name": "Rego 策略规则开发", "cat": "云安全", "reason": "平台策略规则使用 OPA Rego 引擎，并要求成员具备安全合规基线与策略规则编写能力。", 
+
+orgs sample: [{"id": "ORG1", "name": "产研中心", "parentId": null, "leaderId": null, "order": 1}, {"id": "ORG2", "name": "产品市场一BG", "parentId": "ORG1", "leaderId": null, "order": 1}, {"id": "ORG3", "name": "交付中心", "parentId": null, "leaderId": null, "order": 2}]
+orgs count: 178
+users: [{"id": "u1", "username": "admin", "role": "admin", "personId": null, "salt": "d1ff3ce611c9ff57", "hash": "d8961ff100ede0c1a8e9ded400d28884accbe44b73e340911fd697433f0fd147"}, {"id": "u2", "username": "yuanwu", "role": "employee", "salt": "d321d6e065123d43", "hash": "a5c4252e745cd8829781493d79c86873591ac889ecb4399d2ede1be2e0b0a451", "personId": "p1", "createdAt": "2026-12-30T06:48:49.010Z"}, {"id": "u3", "username": "zhangwei", "role": "employee", "salt": "8b8756ef4e241825", "hash": "b150a376ab465523d626b7533e534633c15956b9dd53c3d40389579f9a3b3a60", "personId": "p2", "createdAt": "2026-12-30T08
+pluginInstalled: ['boss', 'git', 'jixiao', 'grade', 'neo4j', 'onet', 'tengyun', 'resume', 'wiki']
+pluginConfig: {"jixiao": {"baseUrl": "https://jixiao.qianxin-inc.cn/"}, "neo4j": {"uri": "http://10.58.144.3:7474", "user": "neo4j", "password": "O1GUJCYHPDc3", "database": "cspm"}, "tengyun": {"mcpServer": "https://mcpx.qianxin-inc.cn/tengyun/99834e093ad6451e842282971fc9c361"}, "wiki": {"mcpServer": "https://mcp
+llm: {"baseUrl": "https://api.kimi.com/coding", "apiKey": "sk-kimi-OLHVPiebUELxNGj7i8pSUhAhI6ff82xAsPWPhgqzTFaFDsK1MY4aHK22t5enEKbJ", "model": "k2.6"}
+strategyPlans: 0
+skill first 10: [('SK01', 'PHP', '后端', False, False), ('SK03', 'Golang', '后端', False, False), ('SK04', 'Rust', '后端', False, False), ('SK05', 'MySQL', '后端', False, False), ('SK08', 'PostgreSQL', '后端', False, False), ('SK09', 'Redis', '后端', False, False), ('SK10', 'Elasticsearch', '后端', False, False), ('SK11', 'ClickHouse', '后端', False, False), ('SK16', 'CIEM', '云安全', False, False), ('SK18', '容器', '云安全', False, False), ('SK19', 'Terraform', '云安全', False, False), ('SK20', 'gRPC', '后端', False, False), ('SK21', '防火墙', '云安全', False, False), ('SK22', 'WAF', '云安全', False, False), ('SK23', '安全运营', '云安全', False, False)]
+skills categories: {'测试': 3, '产品/项目管理': 1, '云安全': 31, '后端': 20, '通用能力': 5, '运维交付': 7}
+levels: [{"n": 1, "name": "L1 了解", "desc": "了解基本概念，能在指导下完成任务", "min": 1, "max": 19}, {"n": 2, "name": "L2 熟练", "desc": "能独立完成任务", "min": 20, "max": 39}, {"n": 3, "name": "L3 精通", "desc": "能负责模块设计、解决复杂问题", "min": 40, "max": 59}, {"n": 4, "name": "L4 专家", "desc": "能主导架构、技术攻关、带教他人", "min": 60, "max": 79}, {"n": 5, "name": "L5 引领", "desc": "公司 / 行业级影响力", "min": 80, "max": 100}]
+categories: ['云安全', '后端', '前端', '测试', '运维交付', '产品/项目管理', '通用能力']
+audits sample: [{"id": "Amy9rmt42bwp1", "at": "2026-12-30T06:40:18.914Z", "actor": "系统", "action": "auth.login", "target": "u1", "detail": "admin"}, {"id": "Amy9r3xwkc07t", "at": "2026-12-30T06:25:38.660Z", "actor": "系统", "action": "auth.login", "target": "u1", "detail": "admin"}, {"id": "Amy9r3u5vwhsg", "at": "2026-12-30T06:25:33.811Z", "actor": "系统", "action": "auth.login", "target": "u1", "detail": "admin"}]

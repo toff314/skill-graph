@@ -215,9 +215,14 @@ export function teamStrategy(d) {
     for (const [name, members] of byTeam) rows.push({ team: name, members });
   }
 
+  // 成员集合与下级完全相同的父节点折叠：避免同一团队在 4 级组织里重复出现
+  const sigOf = (r) => r.members.map((p) => p.id).sort().join(",");
+  const rowsForView = rows.filter((r) => !rows.some((c) => c.parentId && c.parentId === r.id && sigOf(c) === sigOf(r)));
+
   const teams = [];
-  for (const r of rows) {
+  for (const r of rowsForView) {
     const members = r.members;
+    if (!members.length) continue; // 空组织不占战力排行（避免 178 个空节点的列表）
     let sum = 0;
     const maxBySkill = new Map();
     for (const p of members) {
@@ -252,7 +257,7 @@ export function teamStrategy(d) {
   }
 
   const gaps = [];
-  for (const r of rows) {
+  for (const r of rowsForView) {
     const members = r.members;
     const roles = [...new Set(members.map((p) => p.role).filter(Boolean))];
     for (const rid of roles) {

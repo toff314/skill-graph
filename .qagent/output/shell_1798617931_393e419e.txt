@@ -1,0 +1,306 @@
+STDOUT:
+ server/app.js     |  61 +++++++++++++++++++++++++----
+ src/api.js        |   1 +
+ src/views/Jd.vue  | 101 +++++++++++++++++++++++++++++++++++++++++++++---
+ tests/api.test.js | 113 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 263 insertions(+), 13 deletions(-)
+diff --git a/server/app.js b/server/app.js
+index 513636a..abe5ffc 100644
+--- a/server/app.js
++++ b/server/app.js
+@@ -14,7 +14,7 @@ import { peopleForRole, activePeople, orgScopePeople, orgSubtreeIds } from "./vi
+ import { analyzeResumeWithLlm, extractResumeText } from "./resume.js";
+ import { hashPassword, verifyPassword, newToken, publicUser } from "./auth.js";
+ import { analyzeJds, analyzeJdsWithLlm, applyJdAnalysis, categoryOfKeyword, ensureCategory, extractJdSkillsWithLlm } from "./jd.js";
+-import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm } from "./standards.js";
++import { dedupeSkills, mergeSkills, standardizeSkillsWithLlm, findSkillByName } from "./standards.js";
+ import { findSimilarSkill, rememberAlias } from "./skillgrep.js";
+ import { fetchTengyunDepartments, applyDepartmentsToOrgs } from "./orgsync.js";
+ import { suggestPlanItems, planWithProgress } from "./strategy.js";
+@@ -1425,9 +1425,9 @@ export function createApp(store) {
+     return {
+       jobId: String(j.jobId || j.encryptJobId || "").slice(0, 80),
+       title: String(j.title || j.jobName || "").slice(0, 120),
+-      company: (j.company && j.company.name) || "",
++      company: (j.company && j.company.name) || (typeof j.company === "string" ? j.company : ""),
+       city: (j.location && j.location.cityName) || j.city || "",
+-      salary: (j.salary && j.salary.raw) || "",
++      salary: (j.salary && j.salary.raw) || (typeof j.salary === "string" ? j.salary : ""),
+       experience: j.experience || "",
+       degree: j.degree || "",
+       skills: Array.isArray(j.skills) ? j.skills.slice(0, 30).map((x) => String(x).slice(0, 40)) : [],
+@@ -1440,7 +1440,12 @@ export function createApp(store) {
+   // 用 BOSS 登录态直接按关键词拉 JD（BOSS 搜索接口）→ 合并进 store.data.jds
+   app.post("/api/boss/jd/search", requirePerm("skill:write"), async (req, res) => {
+     const parsed = z
+-      .object({ keyword: z.string().trim().min(1).max(40), city: z.string().trim().max(12).optional(), detail: z.boolean().optional() })
++      .object({
++        keyword: z.string().trim().min(1).max(40),
++        city: z.string().trim().max(12).optional(),
++        detail: z.boolean().optional(),
++        company: z.string().trim().max(120).optional(),
++      })
+       .safeParse(req.body);
+     if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
+     const session = store.data.bossSession;
+@@ -1453,13 +1458,18 @@ export function createApp(store) {
+         city: parsed.data.city || "101010100",
+         detail: parsed.data.detail !== false,
+       });
++      // 按公司拉取（keyword=公司名）：只留 brandName 与公司名一致的那些 JD
++      const company = parsed.data.company;
++      const picked = company ? jobs.filter((x) => x.company === company) : jobs;
+       const d = store.data;
+       d.jds = d.jds || [];
+       let added = 0;
+       let updated = 0;
+-      for (const raw of jobs) {
++      const touched = [];
++      for (const raw of picked) {
+         const job = normalizeJd(raw);
+         if (!job.jobId && !job.title) continue;
++        touched.push(job);
+         const idx = d.jds.findIndex((x) => x.jobId === job.jobId);
+         if (idx >= 0) {
+           d.jds[idx] = job;
+@@ -1470,9 +1480,23 @@ export function createApp(store) {
+         }
+       }
+       if (d.jds.length > 2000) d.jds = d.jds.slice(-2000);
+-      store.audit(req.actor, "jd.search", parsed.data.keyword, `+${added} / ~${updated}（共 ${d.jds.length}）`);
++      // 拉取后自动拆技能标签：BOSS 搜索接口常常不返回 skills，用 AI（失败降级规则关键词）补齐写回 j.skills
++      const jdSkills = await extractJdSkillsWithLlm(touched, d.llm);
++      for (const it of jdSkills.items || []) {
++        const j = d.jds.find((x) => x.jobId === it.jobId);
++        if (j && it.skills && it.skills.length) {
++          j.skills = [...new Set([...(j.skills || []), ...it.skills])].slice(0, 30);
++        }
++      }
++      store.audit(req.actor, "jd.search", parsed.data.keyword, `+${added} / ~${updated}（共 ${d.jds.length}）；拆技能 ${jdSkills.updated} 条（${jdSkills.mode}）`);
+       store.save();
+-      ok(res, { fetched: jobs.length, added, updated, total: d.jds.length });
++      ok(res, {
++        fetched: picked.length,
++        added,
++        updated,
++        total: d.jds.length,
++        jdSkills: { mode: jdSkills.mode, model: jdSkills.model || "", updated: jdSkills.updated || 0 },
++      });
+     } catch (e) {
+       store.save(); // 网关校验可能已刷新 session cookie，失败也落盘
+       fail(res, 500, "BOSS_JD", `拉取 JD 失败：${e.message}`);
+@@ -1563,6 +1587,29 @@ export function createApp(store) {
+     ok(res, { ...out, totalSkills: d.skills.length, roles: d.roles.length });
+   });
+ 
++  // 公司对标：某公司的 JD 技能要求 vs 我们的岗位技能矩阵（roleReqs）→ 建议新增 / 提升
++  app.post("/api/jd/benchmark", requirePerm("skill:write"), (req, res) => {
++    const parsed = z.object({ company: z.string().trim().min(1).max(120) }).safeParse(req.body || {});
++    if (!parsed.success) return fail(res, 400, "VALIDATION", zodMessage(parsed.error));
++    const d = store.data;
++    const company = parsed.data.company;
++    const jobs = (d.jds || []).filter((j) => j.company === company);
++    if (!jobs.length) return fail(res, 400, "VALIDATION", `还没有「${company}」的 JD（先按公司拉取）`);
++    const out = analyzeJds(jobs);
++    const diffs = [];
++    for (const r of out.roles) {
++      const ours = new Map((d.roleReqs[r.id] || []).map(([sid, min]) => [sid, min]));
++      for (const q of r.reqs) {
++        const sk = findSkillByName(d.skills, q.skill);
++        const ourMin = sk ? ours.get(sk.id) || 0 : 0;
++        const action = ourMin === 0 ? "add" : q.min > ourMin ? "raise" : "keep";
++        if (action === "keep") continue;
++        diffs.push({ roleId: r.id, roleName: r.name, skill: q.skill, skillId: sk ? sk.id : "", ours: ourMin, theirs: q.min, action });
++      }
++    }
++    ok(res, { company, jobs: jobs.length, skills: out.skills, roles: out.roles, diffs });
++  });
++
+   // 我的采集凭据（per-person：每个人填自己的 git/jixiao/tengyun/wiki token；别人看不到）
+   const credsSchema = z.object({
+     gitToken: z.string().trim().max(1000).optional(),
+diff --git a/src/api.js b/src/api.js
+index 313038c..2f924d6 100644
+--- a/src/api.js
++++ b/src/api.js
+@@ -111,6 +111,7 @@ export const api = {
+   bossCompanySearch: (body) => request("POST", "/api/boss/company/search", body),
+   analyzeJd: () => request("POST", "/api/jd/analyze"),
+   applyJd: (analysis) => request("POST", "/api/jd/apply", analysis ? { analysis } : {}),
++  jdBenchmark: (body) => request("POST", "/api/jd/benchmark", body),
+   // 我的采集凭据（每人填自己的 token）
+   saveCreds: (body) => request("PUT", "/api/me/creds", body),
+   // BOSS 扫码登录
+diff --git a/src/views/Jd.vue b/src/views/Jd.vue
+index 3a98db1..efd0c5f 100644
+--- a/src/views/Jd.vue
++++ b/src/views/Jd.vue
+@@ -1,5 +1,5 @@
+ <script setup>
+-import { computed, ref } from "vue";
++import { computed, ref, watch } from "vue";
+ import { useAppStore } from "../store.js";
+ import { api } from "../api.js";
+ 
+@@ -117,6 +117,60 @@ const jdKeyword = ref("");
+ const companyKeyword = ref("");
+ const companies = ref([]);
+ 
++// 公司对标：选一家有 JD 的公司 → 公司 JD 技能要求 vs 我方岗位技能矩阵
++const companyOptions = computed(() => [...new Set(jds.value.map((j) => j.company).filter(Boolean))]);
++const benchCompany = ref("");
++const benchResult = ref(null);
++watch(
++  companyOptions,
++  (v) => {
++    if (!benchCompany.value && v.length) benchCompany.value = v[0];
++  },
++  { immediate: true }
++);
++
++async function pullCompanyJd(name) {
++  busy.value = true;
++  try {
++    const out = await api.bossJdSearch({ keyword: name, company: name });
++    const sk = out.jdSkills ? `；技能标签已拆（${out.jdSkills.mode === "llm" ? "AI" : "规则"}）` : "";
++    store.toast(`拉取「${name}」JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}${sk}`, "ok");
++    await store.load();
++  } catch (e) {
++    store.toast(e.message || "拉取失败", "error");
++  } finally {
++    busy.value = false;
++  }
++}
++
++async function benchmark() {
++  if (!benchCompany.value) return;
++  busy.value = true;
++  try {
++    benchResult.value = await api.jdBenchmark({ company: benchCompany.value });
++  } catch (e) {
++    store.toast(e.message || "对标失败", "error");
++  } finally {
++    busy.value = false;
++  }
++}
++
++async function applyBenchmark() {
++  const b = benchResult.value;
++  if (!b) return;
++  busy.value = true;
++  try {
++    const out = await api.applyJd({ skills: b.skills, roles: b.roles });
++    store.toast(`已合入：新增技能 ${out.addedSkills.length} 项、岗位 ${out.addedRoles.length} 个`, "ok");
++    benchResult.value = null;
++    await store.load();
++  } catch (e) {
++    store.toast(e.message || "合入失败", "error");
++  } finally {
++    busy.value = false;
++  }
++}
++
+ async function searchCompany() {
+   const kw = companyKeyword.value.trim();
+   if (!kw) return store.toast("请输入公司关键词（如：示例公司）", "error");
+@@ -139,7 +193,8 @@ async function searchJd() {
+   busy.value = true;
+   try {
+     const out = await api.bossJdSearch({ keyword: kw });
+-    store.toast(`拉取 JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}（共 ${out.total}）`, "ok");
++    const sk = out.jdSkills ? `；技能标签已拆（${out.jdSkills.mode === "llm" ? "AI" : "规则"}）` : "";
++    store.toast(`拉取 JD ${out.fetched} 条：新增 ${out.added}，更新 ${out.updated}（共 ${out.total}）${sk}`, "ok");
+     analysis.value = null;
+     await store.load();
+   } catch (e) {
+@@ -195,10 +250,13 @@ async function apply() {
+       <h3>公司搜索结果 <span class="hint">{{ companies.length }} 家</span>
+         <button class="btn ghost small" @click="companies = []">收起</button>
+       </h3>
+-      <div v-for="c in companies" :key="c.code || c.name" class="kv-row">
+-        <span class="k"><b>{{ c.name }}</b></span>
+-        <span class="v small muted">code {{ c.code || "—" }}</span>
+-      </div>
++        <div v-for="c in companies" :key="c.code || c.name" class="kv-row">
++          <span class="k"><b>{{ c.name }}</b></span>
++          <span class="v small muted"
++            >code {{ c.code || "—" }}
++            <button class="btn ghost small" :disabled="busy" @click="pullCompanyJd(c.name)">拉该公司 JD</button>
++          </span>
++        </div>
+     </div>
+ 
+     <div v-if="!jds.length" class="card">
+@@ -247,6 +305,37 @@ async function apply() {
+         </div>
+       </div>
+ 
++      <div v-if="companyOptions.length" class="card" style="margin-bottom: 14px">
++        <h3>公司对标 <span class="hint">公司 JD 技能要求 vs 我方岗位技能矩阵</span></h3>
++        <div class="inline-actions">
++          <select v-model="benchCompany" style="width: 220px">
++            <option v-for="c in companyOptions" :key="c" :value="c">{{ c }}</option>
++          </select>
++          <button class="btn primary small" :disabled="busy" @click="benchmark">对标</button>
++          <button v-if="benchResult && benchResult.diffs.length" class="btn ghost small" :disabled="busy" @click="applyBenchmark">
++            一键合入岗位技能矩阵
++          </button>
++        </div>
++        <template v-if="benchResult">
++          <p class="small muted" style="margin: 8px 0">
++            {{ benchResult.jobs }} 条 JD · {{ benchResult.skills.length }} 个技能 · 差距 {{ benchResult.diffs.length }} 项
++          </p>
++          <table v-if="benchResult.diffs.length" class="dict-table">
++            <thead><tr><th>岗位</th><th>技能</th><th>我方</th><th>对方</th><th>建议</th></tr></thead>
++            <tbody>
++              <tr v-for="d in benchResult.diffs" :key="d.roleId + '|' + d.skill">
++                <td>{{ d.roleName }}</td>
++                <td>{{ d.skill }}</td>
++                <td>{{ d.ours ? "L" + d.ours : "—" }}</td>
++                <td>L{{ d.theirs }}</td>
++                <td><span class="badge" :class="d.action === 'add' ? 'warn' : 'danger'">{{ d.action === "add" ? "新增" : "提升" }}</span></td>
++              </tr>
++            </tbody>
++          </table>
++          <p v-else class="small muted" style="margin: 8px 0">我方岗位技能矩阵已覆盖（无需要补齐的要求）</p>
++        </template>
++      </div>
++
+       <div class="card">
+         <h3>JD 列表 <span class="hint">最新 {{ Math.min(jds.length, 100) }} 条</span></h3>
+         <table class="dict-table">
+diff --git a/tests/api.test.js b/tests/api.test.js
+index 3b2a810..b85c050 100644
+--- a/tests/api.test.js
++++ b/tests/api.test.js
+@@ -988,3 +988,116 @@ test("账号：管理员可改角色 / 绑定成员档案；manager 绑定有组
+   assert.equal((await req("DELETE", `/api/orgs/${dept.id}`, undefined, "coe")).status, 200);
+   assert.equal((await req("DELETE", `/api/orgs/${other.id}`, undefined, "coe")).status, 200);
+ });
++
++test("BOSS JD 拉取后自动拆技能标签并写回 j.skills（BOSS 接口 skills 为空时）", async () => {
++  const origFetch = globalThis.fetch;
++  store.data.bossSession = { cookies: [{ name: "bst", value: "x" }], token: "t", at: new Date().toISOString() };
++  try {
++    globalThis.fetch = async (url, opts) => {
++      const u = String(url);
++      if (u.includes("zhipin.com")) {
++        return {
++          json: async () => ({
++            code: 0,
++            zpData: {
++              jobList: [
++                {
++                  encryptJobId: "J-TEST-1",
++                  jobName: "云安全架构师",
++                  brandName: "测试公司",
++                  cityName: "北京",
++                  salaryDesc: "30-50K",
++                  jobExperience: "3-5年",
++                  jobDegree: "本科",
++                  skills: [],
++                  description: "",
++                },
++              ],
++            },
++          }),

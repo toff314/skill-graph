@@ -1,0 +1,23 @@
+import json
+d = json.load(open(r"D:\work\skill-graph\server\data\db.json", encoding="utf-8"))
+print("top keys:", list(d.keys()))
+meta = d.get("meta", {})
+print("meta keys:", list(meta.keys())[:40])
+print("tenant:", meta.get("tenant"), meta.get("tenantName"))
+for k in ["skills","people","roles","projects","jds","perf","performance","xpEvents","audits","users","orgs","strategyPlans","skillCandidates","scoreHistory"]:
+    v = d.get(k)
+    if isinstance(v, list): print(k, len(v))
+    elif isinstance(v, dict): print(k, list(v.keys())[:20])
+    else: print(k, type(v))
+print("--- sample people[0]:")
+if d.get("people"): print(json.dumps(d["people"][0], ensure_ascii=False)[:1500])
+print("--- sample skill:")
+if d.get("skills"): print(json.dumps(d["skills"][0], ensure_ascii=False)[:800])
+print("--- sample role:")
+if d.get("roles"): print(json.dumps(d["roles"][0], ensure_ascii=False)[:800])
+print("--- sample project:")
+if d.get("projects"): print(json.dumps(d["projects"][0], ensure_ascii=False)[:800])
+print("--- perf keys:")
+if isinstance(d.get("perf"), dict): print({k: (type(v).__name__, len(v) if hasattr(v,'__len__') else v) for k,v in d["perf"].items()})
+if isinstance(d.get("perf"), dict):
+    for k,v in d["perf"].items(): print(k, json.dumps(v, ensure_ascii=False)[:500])

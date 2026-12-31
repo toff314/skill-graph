@@ -297,6 +297,33 @@ async function rejectSkill() {
 }
 
 const canLeader = computed(() => ["manager", "hrbp", "coe", "admin"].includes(store.role));
+
+// 成长目标（天赋树）：员工自己点「想升级到 Lx」，领导也可以给成员点
+const aspiration = computed(() => {
+  const a = (person.value && person.value.aspirations) || {};
+  return evidence.value ? a[evidence.value.sid] || null : null;
+});
+async function setAspiration(targetLevel) {
+  if (!evidence.value) return;
+  const out = await store.run(
+    () => api.saveAspiration(person.value.id, evidence.value.sid, { targetLevel }),
+    targetLevel ? `已设定成长目标：${evidence.value.sk.name} → L${targetLevel}` : "已取消成长目标"
+  );
+  if (out) loadGame();
+}
+
+// 自评 / 领导评输入：非 0–10 的数字 → 页面报错并恢复原值（不静默忽略）
+async function onRate(field, e) {
+  const raw = e.target.value;
+  const n = Number(raw);
+  if (raw === "" || !Number.isFinite(n) || n < 0 || n > 10) {
+    store.toast(`${field === "leader" ? "领导评" : "自评"}只能是 0–10 的数字（当前输入：${raw === "" ? "空" : raw}）`, "error");
+    e.target.value = ((evidence.value && evidence.value.s[field]) || 0);
+    return;
+  }
+  await rateSkill({ [field]: n });
+}
+
 async function rateSkill(body) {
   if (!evidence.value) return;
   const pid = person.value.id;
@@ -508,7 +535,7 @@ const spark = computed(() => {
       </div>
 
       <div class="card">
-        <h3>技能树</h3>
+        <h3>技能树 <span class="hint">🎯 = 想升级的成长目标</span></h3>
         <div class="skill-tree">
           <div v-for="g in groups" :key="g.c" class="tg">
             <div class="tg-title"><span>{{ g.c }}</span><span>{{ g.items.length }}</span></div>
@@ -527,7 +554,10 @@ const spark = computed(() => {
                   <span>L{{ person.skills[sid].level || 0 }}</span>
                 </div>
                 <div class="sk-body">
-                  <div class="sk-name">{{ skillOf(D, sid).name }}</div>
+                  <div class="sk-name">
+                    {{ skillOf(D, sid).name }}
+                    <span v-if="person.aspirations && person.aspirations[sid]" class="sk-aim" :title="`成长目标 L${person.aspirations[sid].targetLevel}（${person.aspirations[sid].by === 'self' ? '本人自选' : '领导推荐'}）`">🎯 L{{ person.aspirations[sid].targetLevel }}</span>
+                  </div>
                   <div class="sk-score small muted">{{ Math.round(person.skills[sid].score || 0) }} 分</div>
                   <div class="xpbar"><i :style="{ width: Math.min(100, person.skills[sid].score || 0) + '%' }"></i></div>
                 </div>
@@ -550,12 +580,23 @@ const spark = computed(() => {
         </span>
         <label v-if="isSelf" class="small">
           自评（0–10）
-          <input type="number" min="0" max="10" step="1" :value="evidence.s.self || 0" style="width: 64px" @change="(e) => rateSkill({ self: Number(e.target.value) })" />
+          <input type="number" min="0" max="10" step="1" :value="evidence.s.self || 0" style="width: 64px" @change="(e) => onRate('self', e)" />
         </label>
         <label v-if="canLeader" class="small">
           领导评（0–10）
-          <input type="number" min="0" max="10" step="1" :value="evidence.s.leader || 0" style="width: 64px" @change="(e) => rateSkill({ leader: Number(e.target.value) })" />
+          <input type="number" min="0" max="10" step="1" :value="evidence.s.leader || 0" style="width: 64px" @change="(e) => onRate('leader', e)" />
         </label>
+      </div>
+      <div v-if="isSelf || canLeader" style="display: flex; gap: 10px; align-items: center; margin: 0 0 8px; flex-wrap: wrap">
+        <span class="small muted">成长目标（想升级到）</span>
+        <select :value="aspiration ? aspiration.targetLevel : 0" @change="(e) => setAspiration(Number(e.target.value))">
+          <option :value="0">不设定</option>
+          <option v-for="l in 5" :key="l" :value="l" :disabled="l <= (evidence.s.level || 0)">L{{ l }}</option>
+        </select>
+        <span v-if="aspiration" class="small">
+          🎯 L{{ aspiration.targetLevel }}
+          <span class="muted">（{{ aspiration.by === "self" ? "本人自选" : "领导推荐" }} · {{ aspiration.at }}）</span>
+        </span>
       </div>
       <div v-if="isSelf || canLeader" style="display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap">
         <span class="small muted">证据状态：{{ STATUS_TXT[evidence.s.status] }}</span>
@@ -710,5 +751,6 @@ const spark = computed(() => {
 }
 .sk-body { min-width: 110px; }
 .sk-node .sk-name { font-size: 13px; font-weight: 600; }
+.sk-aim { margin-left: 4px; font-size: 11px; color: #b45309; background: #fef3c7; border-radius: 999px; padding: 0 5px; font-weight: 600; }
 .sk-node .xpbar { height: 5px; }
 </style>

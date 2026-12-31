@@ -1,0 +1,14 @@
+import fs from "node:fs";
+const db = JSON.parse(fs.readFileSync("D:/work/skill-graph/server/data/db.json", "utf8"));
+const session = db.bossSession;
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+const cookies = (session.cookies || []).map((c) => `${c.name}=${c.value}`).join("; ");
+const h = { "accept-language": "zh-CN,zh;q=0.9", "user-agent": UA, cookie: cookies };
+const resp = await fetch("https://www.zhipin.com/gongsi/18091642.html", { headers: h, redirect: "follow" });
+const html = await resp.text();
+console.log("status:", resp.status, "len:", html.length, "final url:", resp.url);
+console.log("has 薪酬:", /薪酬|薪资|工资/.test(html), "has salary:", /salary/i.test(html));
+const m = html.match(/<script[^>]*src="([^"]+\.js)"/g) || [];
+console.log("scripts:", m.slice(0, 10).join("\n"));
+const api = [...new Set(html.match(/\/wapi\/[^"'\s]+/g) || [])];
+console.log("wapi:", api.slice(0, 20).join("\n"));

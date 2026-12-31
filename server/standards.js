@@ -75,6 +75,8 @@ export function findSkillByName(skills, name) {
   return (skills || []).find((s) => [s.name, ...(s.aliases || [])].some((n) => normSkillName(n) === k)) || null;
 }
 
+export { SKILL_NAME_MAX, splitSkillName, skillNameError } from "./skillname.js";
+
 function dedupeEv(list) {
   const seen = new Set();
   const out = [];

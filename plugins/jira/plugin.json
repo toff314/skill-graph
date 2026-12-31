@@ -1,0 +1,26 @@
+{
+  "id": "jira",
+  "name": "Jira（MCP）",
+  "version": "1.0.0",
+  "kind": "collector",
+  "description": "通过个人 Jira MCP（jira_search）拉取指派给我的 issue → jira.json",
+  "author": "core",
+  "tenants": [
+    "qianxin"
+  ],
+  "requires": [
+    "Jira MCP（个人凭据 creds.jiraMcpUrl，在「我的档案 → 采集配置」填写）"
+  ],
+  "entry": {
+    "type": "agent",
+    "doc": "README.md"
+  },
+  "outputs": [
+    "jira.json"
+  ],
+  "capabilities": [
+    "jira"
+  ],
+  "docs": "README.md",
+  "config": []
+}

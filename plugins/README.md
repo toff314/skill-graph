@@ -18,6 +18,7 @@ plugins/
 ├── tengyun/             ← 示例公司：工时系统（collector · agent）
 ├── jixiao/              ← 示例公司：绩效（collector · agent）
 ├── wiki/                ← 示例公司：知识库（collector · agent）
+├── jira/                ← 示例公司：Jira（collector · agent）
 ├── git/                 ← 通用：Git 提交（collector · script）
 ├── resume/              ← 通用：简历解析（collector · script）
 ├── boss/                ← 通用：BOSS 直聘 JD（jd · script），内含 boss-cli / 扩展 / har-capture

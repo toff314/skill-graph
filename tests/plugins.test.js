@@ -5,7 +5,7 @@ import { listPlugins, readTenantInstalled, pluginsForTenant } from "../server/pl
 test("plugins: 扫描 plugins/ 清单，字段完整且 id = 目录名", () => {
   const list = listPlugins();
   const ids = list.map((p) => p.id);
-  for (const id of ["tengyun", "jixiao", "wiki", "git", "resume", "boss", "onet"]) {
+  for (const id of ["tengyun", "jixiao", "wiki", "jira", "git", "resume", "boss", "onet"]) {
     assert.ok(ids.includes(id), `缺少插件 ${id}`);
   }
   for (const p of list) {
@@ -49,6 +49,7 @@ test("plugins: config 只放租户级全局参数（text/secret）；个人数�
   assert.ok(byId.git.config.some((c) => c.key === "baseUrl"), "git 的全局配置只有 GitLab 地址（repo/email 属个人数据）");
   assert.equal(byId.git.config.length, 1, "git 的 repo/email 属个人数据，不是插件配置");
   assert.equal(byId.resume.config.length, 0, "简历属个人数据");
+  assert.equal(byId.jira.config.length, 0, "Jira MCP 地址属个人凭据（creds.jiraMcpUrl），不是插件配置");
   assert.equal(byId.onet.config.length, 0, "O*NET 自带默认目录，无需配置");
   assert.ok(byId.onet.install && String(byId.onet.install.command).includes("fetch-onet"), "onet 安装=下载到默认目录");
 });

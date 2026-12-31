@@ -197,7 +197,7 @@ const credsCfg = computed(() =>
   [
     { key: "tengyunMcpUrl", plugin: "tengyun", label: "工时 MCP 地址", placeholder: "https://mcp.example.com/tengyun/<你的token>" },
     { key: "wikiMcpUrl", plugin: "wiki", label: "Wiki MCP 地址", placeholder: "https://mcp.example.com/wiki/v1/<你的token>" },
-    { key: "jiraMcpUrl", plugin: "", label: "Jira MCP 地址（可选）", placeholder: "https://mcp.example.com/jira/v2/<你的token>" },
+    { key: "jiraMcpUrl", plugin: "jira", label: "Jira MCP 地址（可选）", placeholder: "https://mcp.example.com/jira/v2/<你的token>" },
     { key: "gitToken", plugin: "git", label: "Git Token", placeholder: "GitLab Personal Access Token" },
     { key: "jixiaoToken", plugin: "jixiao", label: "绩效系统 Token（authorization）", placeholder: "jixiao authorization 头" },
   ].filter((c) => !c.plugin || hasPlugin(c.plugin))
